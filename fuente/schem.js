@@ -190,12 +190,12 @@ S.Editor = class {
     <div class="ed-left"><div class="pal-h">Componentes</div><div class="pal" id="pal"></div></div>
     <div class="ed-main"><div class="tb">
       <button class="b prim" data-a="run">▶ Simular</button><button class="b" data-a="step">Paso</button><button class="b" data-a="reset">Reiniciar</button>
-      <label class="inl">Vel. <select data-a="speed"><option value="0.01">0,01×</option><option value="0.1">0,1×</option><option value="1" selected>1×</option><option value="10">10×</option><option value="100">100×</option></select></label>
-      <label class="inl">Paso <select data-a="dt"><option value="1e-5">10 µs</option><option value="5e-5" selected>50 µs</option><option value="1e-4">100 µs</option><option value="1e-3">1 ms</option></select></label>
+      <label class="inl two">Vel.<select data-a="speed"><option value="0.01">0,01×</option><option value="0.1">0,1×</option><option value="1" selected>1×</option><option value="10">10×</option><option value="100">100×</option></select></label>
+      <label class="inl two">Paso<select data-a="dt"><option value="1e-5">10 µs</option><option value="5e-5" selected>50 µs</option><option value="1e-4">100 µs</option><option value="1e-3">1 ms</option></select></label>
       <button class="b" data-a="auto" title="Ajusta velocidad, paso y ventana del analizador al reloj del circuito, para que la señal cruce la pantalla en unos 6 s">Autoajuste</button>
-      <label class="inl" ${this.fpga ? "hidden" : ""}><input type="checkbox" data-a="ap" checked> alimentar integrados</label>
+      <label class="inl ap2" ${this.fpga ? "hidden" : ""}><input type="checkbox" data-a="ap" checked><span>alimentar<br>integrados</span></label>
       <span class="sp"></span><span class="tstat" id="tstat">t = 0</span>
-      <button class="b" data-a="tt">Tabla de verdad</button><button class="b" data-a="fit">Ajustar vista</button><button class="b" data-a="clear">Vaciar</button><button class="b" data-a="png">Captura</button>
+      <button class="b l2" data-a="tt">Tabla de<br>verdad</button><button class="b l2" data-a="fit">Ajustar<br>vista</button><button class="b" data-a="clear">Vaciar</button><button class="b" data-a="png">Captura</button>
     </div>
     <div class="cv"><svg id="sv" xmlns="${NS}"></svg><div class="hint" id="hint">Arrastra componentes del catálogo al lienzo. Arrastra de una patilla a otra para cablear. Doble clic en un componente para editar sus valores. Rueda: zoom.</div></div>
     <div class="tpanel"><canvas id="tc"></canvas><div class="tp-b"><button class="b sm" data-a="tfollow">Seguir</button><button class="b sm" data-a="tcur" data-cur="0">Cursor A</button><button class="b sm" data-a="tcur" data-cur="1">Cursor B</button><button class="b sm" data-a="tanalog">Analógico</button><span class="mut">Rueda: zoom · clic: cursor A · Mayús+clic: cursor B</span></div></div></div>

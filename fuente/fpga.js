@@ -30,6 +30,7 @@ class FpgaUI {
     el.querySelector('.lutd').addEventListener('click', (e) => { const i = e.target.closest('[data-li]'), c = e.target.closest('[data-lc]'); if (i) this.lutx[+i.dataset.li] ^= 1; else if (c) this.lut[+c.dataset.lc] ^= 1; else return; lutR(); });
     lutR();
     { const side = Object.assign(document.createElement('div'), { className: 'fp-side' }), board = el.querySelector('.fp-board'); board.before(side); side.appendChild(el.querySelector('.fp-ed .ed-right')); side.appendChild(board); }
+    this.initSplit();
     this.drawBoard();
     el.querySelector('#fpal').onchange = (e) => { this.activeLow = e.target.checked; this.sync(true); };
     el.querySelector('.fp-board').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; if (b.dataset.f === 'ver') this.verilog(); if (b.dataset.f === 'rep') { this.verilog(); this.app.caps.fpga = this.ed.svgToDataURL(); this.app.go('report'); } });
@@ -40,6 +41,21 @@ class FpgaUI {
   setMode(m) { this.mode = m; const el = this.el; el.classList.toggle('pldm', m !== 'fpga'); el.querySelector('.fp-ed').hidden = el.querySelector('.fp-side').hidden = m !== 'fpga'; this.pld.el.hidden = m !== 'pld'; this.asic.el.hidden = m !== 'asic';
     el.querySelectorAll('.fp-modes [data-m]').forEach(b => b.classList.toggle('prim', b.dataset.m === m)); this.pld.bar.querySelectorAll('[data-k]').forEach(b => b.classList.toggle('prim', m === 'pld' && b.dataset.k === this.pld.key));
     if (m === 'pld') this.pld.render(); else if (m === 'asic') this.asic.render(); else this.ed.dirty = true; }
+  initSplit() {
+    const el = this.el, side = el.querySelector('.fp-side'), er = side.querySelector('.ed-right'), K = 'dsim_fp_layout'; let L = {};
+    try { L = JSON.parse(localStorage.getItem(K) || '{}') || {}; } catch (e) { }
+    const save = () => { try { localStorage.setItem(K, JSON.stringify(L)); } catch (e) { } };
+    const hv = Object.assign(document.createElement('div'), { className: 'fp-gv', title: 'Arrastra para cambiar el ancho · doble clic: restablecer' }), hh = Object.assign(document.createElement('div'), { className: 'fp-gh', title: 'Arrastra para cambiar el reparto · doble clic: restablecer' });
+    side.prepend(hv); er.after(hh);
+    const apply = () => { el.style.gridTemplateColumns = L.w ? `minmax(0,1fr) ${L.w}px` : ''; if (L.h) { er.style.height = L.h + 'px'; er.style.maxHeight = 'none'; } else { er.style.height = ''; er.style.maxHeight = ''; } };
+    const drag = (h, move, reset) => { h.addEventListener('pointerdown', (e) => { if (matchMedia('(max-width:900px)').matches) return; e.preventDefault(); h.setPointerCapture(e.pointerId); h.classList.add('on'); const r0 = side.getBoundingClientRect(), e0 = er.getBoundingClientRect();
+        const mv = (ev) => { move(ev, r0, e0); apply(); }, up = () => { h.classList.remove('on'); h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); save(); this.ed.dirty = true; };
+        h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); });
+      h.addEventListener('dblclick', () => { reset(); apply(); save(); this.ed.dirty = true; }); };
+    drag(hv, (ev, r0) => { L.w = Math.round(Math.min(Math.max(r0.right - ev.clientX, 260), Math.max(300, el.clientWidth - 420))); }, () => { delete L.w; });
+    drag(hh, (ev, r0) => { L.h = Math.round(Math.min(Math.max(ev.clientY - r0.top, 60), r0.height - 120)); }, () => { delete L.h; });
+    apply();
+  }
   parts(kind, pin) { return this.ed.doc.parts.filter(p => p.kind === kind && p.props.pin === pin); }
   setPush(b, down) { this.held = this.held || {}; this.held[b] = down; this.parts('PUSH', b).forEach(p => this.ed.setSrc(p, (down ? 1 : 0) ^ (this.activeLow ? 1 : 0))); this.ed.dirty = true; }
   toggleDip(i) { this.parts('SW', 'D' + i).forEach(p => { p.props.on = p.props.on ? 0 : 1; this.ed.setSrc(p, p.props.on); }); this.ed.dirty = true; }
