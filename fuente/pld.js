@@ -5,11 +5,11 @@ const INK = '#1F2421', MUTE = '#696C69', HI = '#B85D34', SAL = '#6A7B6C', BD = '
 const NOUT = 4, PERO = 4;
 const KEYS = ['PROM', 'PLA', 'PALH', 'PALL', 'GAL'];
 const DEVS = {
-  PROM: { short: 'PROM', name: 'PROM 16×4', nPT: 16, lits: 8, otp: true, andP: false, orP: true, nota: 'Plano AND fijo (decodificador de las 16 combinaciones) + plano OR programable. Es una memoria: cada salida es una tabla de verdad completa.' },
-  PLA: { short: 'PLA', name: 'PLA 4×12×4', nPT: 12, lits: 8, otp: true, andP: true, orP: true, nota: 'Plano AND y plano OR programables: 12 términos producto que se reparten entre las 4 salidas.' },
-  PALH: { short: 'PAL-H', name: 'PAL 4×4×4 (activo a 1)', nPT: 16, lits: 8, otp: true, andP: true, orP: false, nota: 'Plano AND programable, plano OR fijo: 4 términos por salida, sin compartir. Salida activa a nivel alto (como un PAL16H8).' },
-  PALL: { short: 'PAL-L', name: 'PAL 4×4×4 (activo a 0)', nPT: 16, lits: 8, otp: true, andP: true, orP: false, low: true, nota: 'Igual que el PAL-H pero con inversor fijo en cada salida (como un PAL16L8): lo que programas sale negado.' },
-  GAL: { short: 'GAL', name: 'GAL 4×4×4 con OLMC', nPT: 16, lits: 16, otp: false, andP: true, orP: false, nota: 'Como el PAL, pero cada salida lleva una macrocelda programable (OLMC): polaridad, salida combinacional o registrada (biestable D) y realimentación. Borrable y reprogramable.' }
+  PROM: { short: 'PROM', name: 'PROM 16×4', nPT: 16, lits: 8, otp: true, andP: false, orP: true, and: 'fijo', or: 'programable', sal: 'combinacional, activa a 1', adv: ["Cualquier función de 4 variables sin simplificar: basta copiar la tabla de verdad.", "Las 4 salidas comparten los 16 minitérminos del decodificador.", "Se entiende como una memoria: la entrada es la dirección y la salida, el dato."], lim: ["Siempre gasta 2ⁿ términos: con cada entrada nueva se duplica el tamaño.", "Sin simplificación posible, es el dispositivo más grande para la misma función."], uso: 'Tablas de conversión de código, decodificadores, funciones aritméticas pequeñas.', nota: 'Plano AND fijo (decodificador de las 16 combinaciones) + plano OR programable. Es una memoria: cada salida es una tabla de verdad completa.' },
+  PLA: { short: 'PLA', name: 'PLA 4×12×4', nPT: 12, lits: 8, otp: true, andP: true, orP: true, and: 'programable', or: 'programable', sal: 'combinacional, activa a 1', adv: ["Máxima flexibilidad: tú decides qué términos hay y a qué salidas van.", "Los términos producto se comparten entre salidas: pocos términos si hay partes comunes.", "Cabe una función compleja con muchos menos términos que en una PROM."], lim: ["Dos planos programables: más fusibles, más retardo y más coste.", "Sin registros ni polaridad programable; poco usado comercialmente."], uso: 'Lógica de control con términos repetidos (decodificación de instrucciones).', nota: 'Plano AND y plano OR programables: 12 términos producto que se reparten entre las 4 salidas.' },
+  PALH: { short: 'PAL-H', name: 'PAL 4×4×4 (activo a 1)', nPT: 16, lits: 8, otp: true, andP: true, orP: false, and: 'programable', or: 'fijo', sal: 'combinacional, activa a 1', adv: ["Rápido, barato y fácil de programar: sólo se programa el plano AND.", "Estándar de los años 80 (PAL16H8): ideal para lógica de «pegamento»."], lim: ["Cada salida tiene sus 4 términos: no se comparten, hay que repetirlos.", "Si una función necesita más de 4 términos, no cabe.", "Polaridad fija; sin registros."], uso: 'Decodificadores de direcciones y lógica combinacional con pocos términos.', nota: 'Plano AND programable, plano OR fijo: 4 términos por salida, sin compartir. Salida activa a nivel alto (como un PAL16H8).' },
+  PALL: { short: 'PAL-L', name: 'PAL 4×4×4 (activo a 0)', nPT: 16, lits: 8, otp: true, andP: true, orP: false, low: true, and: 'programable', or: 'fijo', sal: 'combinacional con inversor fijo (activa a 0)', adv: ["Útil para señales activas a nivel bajo (/CS, /OE, /RESET).", "Si una función tiene pocos ceros, se programa el complemento y cabe."], lim: ["Lo que programas sale negado: hay que pensar en el complemento.", "Mismos límites que el PAL-H: 4 términos por salida, sin compartir."], uso: 'Selección de chips con salidas activas a 0 (PAL16L8).', nota: 'Igual que el PAL-H pero con inversor fijo en cada salida (como un PAL16L8): lo que programas sale negado.' },
+  GAL: { short: 'GAL', name: 'GAL 4×4×4 con OLMC', nPT: 16, lits: 16, otp: false, andP: true, orP: false, and: 'programable', or: 'fijo', sal: 'OLMC programable: polaridad, combinacional o registrada', adv: ["Polaridad elegible por salida: cabe la función o su complemento, lo que dé menos términos.", "Salida registrada (biestable D) y realimentación: contadores y máquinas de estados.", "Borrable y reprogramable (E²CMOS): un solo chip sustituye a varios PAL.", "Un mismo chip sirve para muchos diseños; ideal para prácticas."], lim: ["Mismo límite de términos por salida que el PAL.", "Más caro que un PAL simple; el reloj es común a todas las macroceldas."], uso: 'Sustituto moderno del PAL (GAL16V8/22V10): contadores, secuenciadores, decodificación.', nota: 'Como el PAL, pero cada salida lleva una macrocelda programable (OLMC): polaridad, salida combinacional o registrada (biestable D) y realimentación. Borrable y reprogramable.' }
 };
 const mkS = (k) => ({ and: Array.from({ length: DEVS[k].nPT }, () => new Array(DEVS[k].lits).fill(0)), or: Array.from({ length: NOUT }, () => new Array(DEVS[k].nPT).fill(0)), reg: [0, 0, 0, 0], pol: [0, 0, 0, 0], locked: false, chips: 1, cycles: 0 });
 const cloneS = (S) => JSON.parse(JSON.stringify(S));
@@ -176,7 +176,7 @@ const bits = (a) => a.join('');
 class PldUI {
   constructor(el, app) {
     this.el = el; this.app = app; this.key = 'PLA'; this.S = {}; KEYS.forEach(k => this.S[k] = mkS(k)); this.x = [0, 0, 0, 0]; this.q = [0, 0, 0, 0]; this.ex = 'libre'; this.eq = ''; this.log = []; this.msg = ''; this.auto = false; this.nclk = 0;
-    el.innerHTML = `<div class="pld"><div class="pld-l"><div class="pld-bar" id="pld-dev"></div><div class="pld-sv"><svg id="pldsv" width="100%"></svg></div><p class="mut sm" id="pld-leg"></p></div>
+    el.innerHTML = `<div class="pld"><div class="pld-l"><div class="pld-bar" id="pld-dev"></div><div id="pld-info" class="pld-info"></div><div class="pld-sv"><svg id="pldsv" width="100%"></svg></div><p class="mut sm" id="pld-leg"></p></div>
       <div class="pld-r"><div class="pal-h">Ejercicio</div><select id="pld-ex" class="sel"></select><p id="pld-text" class="sm"></p>
         <div class="pal-h">Pines de prueba</div><div id="pld-pins"></div>
         <div id="pld-eqbox"><div class="pal-h">Ecuaciones</div><textarea id="pld-eq" spellcheck="false" rows="4" placeholder="F0 = A&B | !C&D"></textarea></div>
@@ -239,7 +239,8 @@ class PldUI {
   draw() {
     const k = this.key, D = DEVS[k], S = this.cur, ev = evaluate(k, S, this.x, this.q), nm = this.names, cw = 18, rh = 18, X0 = 50, TOP = 92, nL = D.lits, nR = D.nPT;
     const xc = (c) => X0 + c * cw + cw / 2, yr = (r) => TOP + r * rh + rh / 2, bottom = TOP + nR * rh, plX = X0 + nL * cw;
-    let s = '', maxX = plX + 30;
+    let s = '', bg = '', maxX = plX + 30;
+    const PRG = 'rgba(184,93,52,.10)', PRS = 'rgba(184,93,52,.38)', FIX = 'rgba(105,108,105,.15)', FXS = 'rgba(105,108,105,.4)', mid = (TOP + bottom) / 2;
     const T = (x, y, t, o = {}) => `<text x="${x}" y="${y}" font-size="${o.s || 9}" fill="${o.c || INK}" text-anchor="${o.a || 'middle'}" ${o.b ? 'font-weight="700"' : ''} pointer-events="none">${esc(t)}</text>`;
     const sh = (n) => n.length > 6 ? n.slice(0, 5) + '…' : n, col = (v) => v ? HI : '#1F242155', lw = (v) => v ? 1.8 : 1;
     const lits = litVec(this.x, ev.fb, nL);
@@ -254,6 +255,10 @@ class PldUI {
     // columnas (continuación) y filas
     for (let c = 0; c < nL; c++) if (c < 8 || true) s += `<path d="M${xc(c)},${TOP - 6} V${bottom}" stroke="${col(lits[c])}" stroke-width="${lw(lits[c])}" fill="none"/>`;
     const orX0 = plX + 28, xo = (o) => orX0 + o * (cw + 6) + cw / 2, gx = plX + 22;
+    const andP = D.andP, rot = (x, t, prog) => `<text transform="rotate(-90 ${x} ${mid})" x="${x}" y="${mid}" font-size="9" font-weight="700" text-anchor="middle" fill="${prog ? HI : MUTE}" pointer-events="none">${t}</text>`;
+    bg += `<rect x="${X0}" y="${TOP - 6}" width="${nL * cw}" height="${bottom - TOP + 6}" rx="3" fill="${andP ? PRG : FIX}" stroke="${andP ? PRS : FXS}"/>` + rot(11, 'AND · ' + (andP ? 'PROGRAMABLE' : 'FIJO'), andP);
+    if (k === 'PLA' || k === 'PROM') bg += `<rect x="${xo(0) - cw / 2 - 3}" y="${TOP - 6}" width="${xo(3) - xo(0) + cw + 6}" height="${bottom - TOP + 6}" rx="3" fill="${D.orP ? PRG : FIX}" stroke="${D.orP ? PRS : FXS}"/>` + rot(xo(3) + cw / 2 + 15, 'OR · ' + (D.orP ? 'PROGRAMABLE' : 'FIJO'), D.orP);
+    else { bg += `<rect x="${gx - 5}" y="${TOP}" width="60" height="${bottom - TOP}" rx="3" fill="${FIX}" stroke="${FXS}"/>` + T(gx + 25, bottom + 14, 'OR · FIJO', { s: 8, c: MUTE, b: 1 }); }
     for (let r = 0; r < nR; r++) {
       const act = ev.pt[r], x2 = (k === 'PLA' || k === 'PROM') ? xo(3) + cw / 2 + 4 : gx + 4;
       s += `<path d="M${X0 - 8},${yr(r)} H${x2}" stroke="${col(act)}" stroke-width="${lw(act)}" fill="none"/>` + T(X0 - 14, yr(r) + 3, 'T' + r, { a: 'end', s: 7, c: MUTE });
@@ -275,7 +280,7 @@ class PldUI {
         }
         const yy = bottom + 28, v = ev.pins[o]; s += `<path d="M${xo(o)},${bottom + 14} V${yy - 8}" stroke="${col(v)}" fill="none"/><circle cx="${xo(o)}" cy="${yy}" r="7" fill="${v ? HI : BG}" stroke="${INK}"/>` + T(xo(o), yy + 20, sh(nm.out[o]), { b: 1, s: 9 });
       }
-      maxX = xo(3) + 40; yEnd = bottom + 52;
+      maxX = xo(3) + 44; yEnd = bottom + 52;
     } else {
       for (let o = 0; o < NOUT; o++) {
         const y0 = TOP + o * PERO * rh + 3, y1 = TOP + (o + 1) * PERO * rh - 3, ym = (y0 + y1) / 2, v = ev.sum[o];
@@ -286,7 +291,7 @@ class PldUI {
           s += `<circle cx="${px + 8}" cy="${ym}" r="7" fill="${pv ? HI : BG}" stroke="${INK}"/>` + T(px + 22, ym + 3, nm.out[o], { b: 1, a: 'start' }); maxX = Math.max(maxX, px + 90);
         } else {
           const ox = gx + 56, pv = ev.pins[o], reg = S.reg[o], pol = S.pol[o], px = ox + 100;
-          s += `<rect x="${ox - 4}" y="${y0 - 2}" width="124" height="${y1 - y0 + 4}" rx="4" fill="${SOFT}" stroke="${SAL}"/>` + T(ox + 20, y1 - 3, 'OLMC ' + o, { s: 7, c: SAL });
+          s += `<rect x="${ox - 4}" y="${y0 - 2}" width="124" height="${y1 - y0 + 4}" rx="4" fill="${PRG}" stroke="${PRS}"/>` + T(ox + 20, y1 - 3, 'OLMC ' + o, { s: 7, c: SAL });
           s += `<path d="M${gx + 50},${ym} H${ox + 12}" stroke="${col(v)}" fill="none"/><circle cx="${ox + 20}" cy="${ym}" r="7" fill="${BG}" stroke="${INK}"/><path d="M${ox + 15},${ym} h10 M${ox + 20},${ym - 5} v10" stroke="${INK}" fill="none"/>`;
           s += `<g class="tg" data-t="pol" data-o="${o}" style="cursor:pointer"><rect x="${ox + 12}" y="${ym - 24}" width="16" height="13" rx="2" fill="${pol ? HI : BG}" stroke="${INK}"/>${T(ox + 20, ym - 14, pol, { c: pol ? '#fff' : INK, b: 1, s: 9 })}</g><path d="M${ox + 20},${ym - 11} V${ym - 7}" stroke="${INK}" fill="none"/>`;
           s += `<path d="M${ox + 27},${ym} H${ox + 40}" stroke="${col(v ^ pol)}" fill="none"/><rect x="${ox + 40}" y="${ym - 11}" width="24" height="22" rx="2" fill="${reg ? '#fff' : 'none'}" stroke="${INK}" ${reg ? '' : 'stroke-dasharray="3 2" opacity=".55"'}/>` + T(ox + 52, ym + 4, 'D  Q', { s: 8, c: reg ? INK : MUTE }) + `<path d="M${ox + 40},${ym + 7} l4,-3 l-4,-3" stroke="${INK}" fill="none" ${reg ? '' : 'opacity=".4"'}/>`;
@@ -302,18 +307,21 @@ class PldUI {
       if (k === 'GAL') for (let o = 0; o < NOUT; o++) { const xt = xc(8 + 2 * o), xcm = xc(9 + 2 * o), xm = (xt + xcm) / 2, fv = ev.fb[o]; s += `<path d="M${xm - 6},${bottom + 22} H${xm + 6} L${xm},${bottom + 10} Z" fill="${BG}" stroke="${INK}"/><path d="M${xt},${bottom + 4} H${xm}" stroke="${col(fv)}" fill="none"/><path d="M${xt},${bottom + 4} V${bottom}" stroke="${col(fv)}" fill="none"/><path d="M${xm},${bottom + 4} H${xcm - 0} V${bottom + 4}" stroke="${col(1 - fv)}" fill="none"/><circle cx="${xcm}" cy="${bottom + 8}" r="3" fill="${BG}" stroke="${INK}"/><path d="M${xcm},${bottom + 4} V${bottom + 5} M${xcm},${bottom + 11} V${bottom}" stroke="${col(1 - fv)}" fill="none"/>` + T(xm, bottom + 33, sh(nm.out[o]), { s: 8, c: MUTE }); yEnd = bottom + 70; }
       else yEnd = bottom + 20;
     }
-    const sv = this.el.querySelector('#pldsv'); sv.setAttribute('viewBox', `0 0 ${maxX + 20} ${yEnd + 16}`); sv.setAttribute('style', 'max-height:' + Math.min(720, (yEnd + 16) * 1.6) + 'px'); sv.style.setProperty('--w', (maxX + 20) + 'px'); sv.innerHTML = s; this._dim = { w: maxX + 20, h: yEnd + 16 };
+    const sv = this.el.querySelector('#pldsv'); sv.setAttribute('viewBox', `0 0 ${maxX + 20} ${yEnd + 16}`); sv.setAttribute('style', 'max-height:' + Math.min(720, (yEnd + 16) * 1.6) + 'px'); sv.style.setProperty('--w', (maxX + 20) + 'px'); sv.innerHTML = bg + s; this._dim = { w: maxX + 20, h: yEnd + 16 };
   }
   /* ----- paneles ----- */
   render() {
     const $ = (s) => this.el.querySelector(s), k = this.key, D = DEVS[k], S = this.cur, e = EX.find(z => z.id === this.ex);
     this.el.querySelectorAll('#pld-dev [data-k]').forEach(b => { b.classList.toggle('prim', b.dataset.k === k); });
     $('#pld-dn').textContent = D.name; $('#pld-ex').value = this.ex; $('#pld-text').textContent = e.text; $('#pld-eqbox').hidden = this.ex !== 'libre'; if ($('#pld-eq') !== document.activeElement) $('#pld-eq').value = this.eq;
-    $('#pld-leg').innerHTML = `${esc(D.nota)}<br>Cruz = fusible conectado (el literal participa en el término). Término sin cruces = no usado (vale 0). Clic en una cruz para programarla; clic en una entrada para cambiarla.`;
-    this.draw(); this.renderPins(); this.renderChip(); this.renderRes(); this.renderCmp(); this.renderEq(); this.renderTT();
+    $('#pld-leg').innerHTML = `${esc(D.nota)}<br>Zona <b style="color:#B85D34">tintada en terracota</b> = plano programable; <b>gris</b> = plano fijo (de fábrica). Cruz = fusible conectado. Término sin cruces = no usado (vale 0). Clic en una cruz para programarla; clic en una entrada para cambiarla.`;
+    this.renderInfo(); this.draw(); this.renderPins(); this.renderChip(); this.renderRes(); this.renderCmp(); this.renderEq(); this.renderTT();
     const ev = evaluate(k, S, this.x, this.q); this.el.querySelector('#pld-res').dataset.osc = ev.osc ? 1 : 0;
     this.app.pldText = this.hasWork() ? this.reportText() : '';
   }
+  renderInfo() { const D = DEVS[this.key], c = (t, v) => `<span class="pld-chip ${v === 'fijo' ? 'fx' : v.startsWith('prog') ? 'pr' : ''}"><i></i>${t}: <b>${v}</b></span>`;
+    const lm = (a) => a.map(t => `<li>${esc(t)}</li>`).join('');
+    this.el.querySelector('#pld-info').innerHTML = `<div class="pld-chips">${c('Plano AND', D.and)}${c('Plano OR', D.or)}<span class="pld-chip"><i></i>Salida: <b>${esc(D.sal)}</b></span><span class="pld-chip"><i></i>${D.otp ? '<b>un solo uso</b> (fusibles)' : '<b>reprogramable</b> (E²CMOS)'}</span></div><p class="sm">${esc(D.nota)}</p><div class="pld-cols"><div><b class="okc">Ventajas</b><ul>${lm(D.adv)}</ul></div><div><b class="koc">Limitaciones</b><ul>${lm(D.lim)}</ul></div></div><p class="sm mut">Uso típico: ${esc(D.uso)}</p>`; }
   renderPins() { const nm = this.names, ev = evaluate(this.key, this.cur, this.x, this.q);
     this.el.querySelector('#pld-pins').innerHTML = `<div class="pld-pins">${this.x.map((v, i) => `<button class="b sm ${v ? 'prim' : ''}" data-sw="${i}">${esc(nm.in[i])} = ${v}</button>`).join('')}</div><div class="pld-pins">${ev.pins.map((v, o) => `<span class="pld-led"><i class="${v ? 'on' : ''}"></i>${esc(nm.out[o])}</span>`).join('')}</div>` +
       (this.key === 'GAL' ? `<div class="pld-pins"><button class="b sm" data-p="clk">▲ CLK</button><label class="chk"><input type="checkbox" ${this.auto ? 'checked' : ''} data-p="auto"> reloj automático</label></div>` : '') + (ev.osc ? '<p class="warn sm">⚠ La realimentación combinacional no se estabiliza (oscila).</p>' : ''); }

@@ -161,3 +161,7 @@ header .brand{cursor:pointer}
  #tabs{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none}#tabs::-webkit-scrollbar{display:none}#tabs button{flex:none;white-space:nowrap}
  header.top{overflow-x:auto;white-space:nowrap;scrollbar-width:none}header.top::-webkit-scrollbar{display:none}header.top>*{flex:none}
 }
+
+.pld-info{border:1px solid var(--bd);border-radius:6px;padding:8px 10px;margin:8px 0;background:var(--bg)}.pld-info p{margin:4px 0}.pld-info ul{margin:2px 0 0;padding-left:18px;font-size:12px}.pld-info li{margin:1px 0}
+.pld-chips{display:flex;flex-wrap:wrap;gap:6px}.pld-chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;border:1px solid var(--bd);border-radius:12px;padding:2px 9px}.pld-chip i{width:10px;height:10px;border-radius:2px;background:#fff;border:1px solid #8884}.pld-chip.pr i{background:rgba(184,93,52,.35);border-color:#B85D34}.pld-chip.fx i{background:rgba(105,108,105,.3);border-color:#696C69}
+.pld-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media (max-width:900px){.pld-cols{grid-template-columns:1fr}}
