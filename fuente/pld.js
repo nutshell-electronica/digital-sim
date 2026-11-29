@@ -176,7 +176,7 @@ const bits = (a) => a.join('');
 class PldUI {
   constructor(el, app) {
     this.el = el; this.app = app; this.key = 'PLA'; this.S = {}; KEYS.forEach(k => this.S[k] = mkS(k)); this.x = [0, 0, 0, 0]; this.q = [0, 0, 0, 0]; this.ex = 'libre'; this.eq = ''; this.log = []; this.msg = ''; this.auto = false; this.nclk = 0;
-    el.innerHTML = `<div class="pld"><div class="pld-l"><div class="pld-bar" id="pld-dev"></div><div id="pld-info" class="pld-info"></div><div class="pld-sv"><svg id="pldsv" width="100%"></svg></div><p class="mut sm" id="pld-leg"></p></div>
+    el.innerHTML = `<div class="pld"><div class="pld-l"><div id="pld-info" class="pld-info"></div><div class="pld-sv"><svg id="pldsv" width="100%"></svg></div><p class="mut sm" id="pld-leg"></p></div>
       <div class="pld-r"><div class="pal-h">Ejercicio</div><select id="pld-ex" class="sel"></select><p id="pld-text" class="sm"></p>
         <div class="pal-h">Pines de prueba</div><div id="pld-pins"></div>
         <div id="pld-eqbox"><div class="pal-h">Ecuaciones</div><textarea id="pld-eq" spellcheck="false" rows="4" placeholder="F0 = A&B | !C&D"></textarea></div>
@@ -187,6 +187,7 @@ class PldUI {
         <div class="pal-h">Ecuaciones del mapa</div><pre id="pld-eqs" class="code sm"></pre>
         <div class="pal-h">Tabla de verdad / secuencia</div><div id="pld-tt"></div>
         <div class="row"><button class="b sm prim" data-p="rep">Enviar al informe</button></div></div></div>`;
+    this.bar = Object.assign(document.createElement('div'), { className: 'pld-bar', id: 'pld-dev' });
     this.buildStatic(); this.bind(); this.render();
   }
   get names() { const e = EX.find(z => z.id === this.ex); return { in: e.in, out: e.out }; }
@@ -195,11 +196,11 @@ class PldUI {
   buildStatic() {
     const $ = (s) => this.el.querySelector(s);
     $('#pld-ex').innerHTML = EX.map(e => `<option value="${e.id}">${esc(e.title)}</option>`).join('');
-    $('#pld-dev').innerHTML = KEYS.map(k => `<button class="b sm" data-k="${k}" title="${esc(DEVS[k].nota)}">${DEVS[k].short}</button>`).join('') + '<span class="pld-name" id="pld-dn"></span>';
+    this.bar.innerHTML = KEYS.map(k => `<button class="b sm" data-k="${k}" title="${esc(DEVS[k].nota)}">${DEVS[k].short}</button>`).join('');
   }
   bind() {
     const $ = (s) => this.el.querySelector(s), svg = $('#pldsv');
-    $('#pld-dev').addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (b) { this.key = b.dataset.k; this.q = [0, 0, 0, 0]; this.log = []; this.msg = ''; this.render(); this.changed(); } });
+    this.bar.addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (b) { this.app.fpgaUI && this.app.fpgaUI.setMode('pld'); this.key = b.dataset.k; this.q = [0, 0, 0, 0]; this.log = []; this.msg = ''; this.render(); this.changed(); } });
     $('#pld-ex').onchange = (e) => { this.ex = e.target.value; this.msg = ''; this.render(); this.changed(); };
     $('#pld-eq').oninput = (e) => { this.eq = e.target.value; this.msg = ''; this.renderCmp(); this.changed(); };
     svg.addEventListener('click', (e) => this.onSvg(e.target));
@@ -212,7 +213,7 @@ class PldUI {
       if (a === 'clr') { if (this.cur.locked) { this.msg = 'El chip está programado: no se puede borrar.'; this.render(); return; } const l = this.cur; this.S[this.key] = Object.assign(mkS(this.key), { chips: l.chips, cycles: l.cycles }); this.q = [0, 0, 0, 0]; this.msg = ''; this.render(); this.changed(); return; }
       if (a === 'burn') { if (!confirm(DEVS[this.key].otp ? 'Programar quema los fusibles de forma IRREVERSIBLE. Después ya no podrás modificar este chip (tendrás que pedir uno nuevo). ¿Programar?' : 'Programar el GAL (puedes borrarlo y reprogramarlo más veces).')) return; this.cur.locked = true; if (!DEVS[this.key].otp) this.cur.cycles++; this.msg = DEVS[this.key].otp ? 'Chip programado: los fusibles quemados ya no se pueden restaurar.' : 'GAL programado (ciclo ' + this.cur.cycles + ').'; this.render(); this.changed(); return; }
       if (a === 'new') { const c = this.cur.chips + 1; this.S[this.key] = Object.assign(mkS(this.key), { chips: c }); this.q = [0, 0, 0, 0]; this.msg = 'Chip nuevo en blanco (nº ' + c + ').'; this.render(); this.changed(); return; }
-      if (a === 'erase') { this.S[this.key] = Object.assign(mkS(this.key), { chips: this.cur.chips, cycles: this.cur.cycles }); this.q = [0, 0, 0, 0]; this.msg = 'GAL borrado (ciclos de programación: ' + this.cur.cycles + ' de ≈100 000).'; this.render(); this.changed(); return; }
+      if (a === 'erase') { this.S[this.key] = Object.assign(mkS(this.key), { chips: this.cur.chips, cycles: this.cur.cycles }); this.q = [0, 0, 0, 0]; this.msg = 'GAL borrado (ciclos de programación: ' + this.cur.cycles + ').'; this.render(); this.changed(); return; }
       if (a === 'rep') { this.app.pldText = this.reportText(); this.app.caps.pld = this.capture(); this.app.go('report'); }
     });
     this._t = setInterval(() => { if (this.auto && this.el.offsetParent) this.pulse(); }, 700);
@@ -312,8 +313,8 @@ class PldUI {
   /* ----- paneles ----- */
   render() {
     const $ = (s) => this.el.querySelector(s), k = this.key, D = DEVS[k], S = this.cur, e = EX.find(z => z.id === this.ex);
-    this.el.querySelectorAll('#pld-dev [data-k]').forEach(b => { b.classList.toggle('prim', b.dataset.k === k); });
-    $('#pld-dn').textContent = D.name; $('#pld-ex').value = this.ex; $('#pld-text').textContent = e.text; $('#pld-eqbox').hidden = this.ex !== 'libre'; if ($('#pld-eq') !== document.activeElement) $('#pld-eq').value = this.eq;
+    const onp = !this.app.fpgaUI || this.app.fpgaUI.mode === 'pld'; this.bar.querySelectorAll('[data-k]').forEach(b => { b.classList.toggle('prim', onp && b.dataset.k === k); });
+    $('#pld-ex').value = this.ex; $('#pld-text').textContent = e.text; $('#pld-eqbox').hidden = this.ex !== 'libre'; if ($('#pld-eq') !== document.activeElement) $('#pld-eq').value = this.eq;
     $('#pld-leg').innerHTML = `${esc(D.nota)}<br>Zona <b style="color:#B85D34">tintada en terracota</b> = plano programable; <b>gris</b> = plano fijo (de fábrica). Cruz = fusible conectado. Término sin cruces = no usado (vale 0). Clic en una cruz para programarla; clic en una entrada para cambiarla.`;
     this.renderInfo(); this.draw(); this.renderPins(); this.renderChip(); this.renderRes(); this.renderCmp(); this.renderEq(); this.renderTT();
     const ev = evaluate(k, S, this.x, this.q); this.el.querySelector('#pld-res').dataset.osc = ev.osc ? 1 : 0;
@@ -321,7 +322,7 @@ class PldUI {
   }
   renderInfo() { const D = DEVS[this.key], c = (t, v) => `<span class="pld-chip ${v === 'fijo' ? 'fx' : v.startsWith('prog') ? 'pr' : ''}"><i></i>${t}: <b>${v}</b></span>`;
     const lm = (a) => a.map(t => `<li>${esc(t)}</li>`).join('');
-    this.el.querySelector('#pld-info').innerHTML = `<div class="pld-chips">${c('Plano AND', D.and)}${c('Plano OR', D.or)}<span class="pld-chip"><i></i>Salida: <b>${esc(D.sal)}</b></span><span class="pld-chip"><i></i>${D.otp ? '<b>un solo uso</b> (fusibles)' : '<b>reprogramable</b> (E²CMOS)'}</span></div><p class="sm">${esc(D.nota)}</p><div class="pld-cols"><div><b class="okc">Ventajas</b><ul>${lm(D.adv)}</ul></div><div><b class="koc">Limitaciones</b><ul>${lm(D.lim)}</ul></div></div><p class="sm mut">Uso típico: ${esc(D.uso)}</p>`; }
+    this.el.querySelector('#pld-info').innerHTML = `<div class="pld-hd"><b>${esc(D.name)}</b></div><div class="pld-chips">${c('Plano AND', D.and)}${c('Plano OR', D.or)}<span class="pld-chip"><i></i>Salida: <b>${esc(D.sal)}</b></span><span class="pld-chip"><i></i>${D.otp ? '<b>un solo uso</b> (fusibles)' : '<b>reprogramable</b> (E²CMOS)'}</span></div><p class="sm">${esc(D.nota)}</p><div class="pld-cols"><div><b class="okc">Ventajas</b><ul>${lm(D.adv)}</ul></div><div><b class="koc">Limitaciones</b><ul>${lm(D.lim)}</ul></div></div><p class="sm mut">Uso típico: ${esc(D.uso)}</p>`; }
   renderPins() { const nm = this.names, ev = evaluate(this.key, this.cur, this.x, this.q);
     this.el.querySelector('#pld-pins').innerHTML = `<div class="pld-pins">${this.x.map((v, i) => `<button class="b sm ${v ? 'prim' : ''}" data-sw="${i}">${esc(nm.in[i])} = ${v}</button>`).join('')}</div><div class="pld-pins">${ev.pins.map((v, o) => `<span class="pld-led"><i class="${v ? 'on' : ''}"></i>${esc(nm.out[o])}</span>`).join('')}</div>` +
       (this.key === 'GAL' ? `<div class="pld-pins"><button class="b sm" data-p="clk">▲ CLK</button><label class="chk"><input type="checkbox" ${this.auto ? 'checked' : ''} data-p="auto"> reloj automático</label></div>` : '') + (ev.osc ? '<p class="warn sm">⚠ La realimentación combinacional no se estabiliza (oscila).</p>' : ''); }
@@ -345,6 +346,126 @@ class PldUI {
   load(j) { if (!j) return this.reset(); this.key = KEYS.includes(j.key) ? j.key : 'PLA'; KEYS.forEach(k => { this.S[k] = (j.S && j.S[k]) ? Object.assign(mkS(k), j.S[k]) : mkS(k); }); this.x = j.x || [0, 0, 0, 0]; this.q = j.q || [0, 0, 0, 0]; this.ex = EX.some(e => e.id === j.ex) ? j.ex : 'libre'; this.eq = j.eq || ''; this.log = []; this.msg = ''; this.render(); }
   reset() { this.key = 'PLA'; KEYS.forEach(k => this.S[k] = mkS(k)); this.x = [0, 0, 0, 0]; this.q = [0, 0, 0, 0]; this.ex = 'libre'; this.eq = ''; this.log = []; this.msg = ''; this.auto = false; this.render(); }
 }
+
+/* ---------- ASIC: circuito fijo, sin fusibles ---------- */
+function sopOf(spec) {
+  const N = 1 << spec.vs.length, tt = tables(spec), keyOf = (p) => impCols(p, spec.vs).join(','), shared = new Set(), rows = new Map(), outs = [];
+  spec.outs.forEach((o, i) => { const ones = []; tt[i].forEach((v, m) => v && ones.push(m));
+    if (!ones.length) { outs.push({ k: o.k, reg: o.reg, c: 0, terms: [] }); return; }
+    if (ones.length === N) { outs.push({ k: o.k, reg: o.reg, c: 1, terms: [] }); return; }
+    const terms = coverSet(ones, primesOf(ones), shared, keyOf).map(p => { const kk = keyOf(p); shared.add(kk); if (!rows.has(kk)) rows.set(kk, impCols(p, spec.vs)); return kk; });
+    outs.push({ k: o.k, reg: o.reg, terms }); });
+  return { rows: [...rows.entries()].map(([kk, cols]) => ({ kk, cols })), outs };
+}
+const TECH = [
+  { k: 'PROM', n: 'PROM', cuando: 'Fusibles (el usuario)', rep: 'No', cap: '2ⁿ posiciones (pocas entradas)', nre: 'Bajo', un: 'Bajo' },
+  { k: 'PLA', n: 'PLA', cuando: 'Fusibles (el usuario)', rep: 'No', cap: 'Decenas de términos', nre: 'Bajo', un: 'Medio' },
+  { k: 'PAL', n: 'PAL', cuando: 'Fusibles (el usuario)', rep: 'No', cap: 'Decenas de puertas', nre: 'Bajo', un: 'Bajo' },
+  { k: 'GAL', n: 'GAL', cuando: 'Celdas E²CMOS (el usuario)', rep: 'Sí, con un programador', cap: 'Cientos de puertas', nre: 'Bajo', un: 'Bajo' },
+  { k: 'FPGA', n: 'FPGA', cuando: 'Bitstream cargado al arrancar (el usuario)', rep: 'Sí, ilimitado', cap: 'Miles de LUT (iCE40HX4K: 3 520)', nre: 'Bajo', un: 'Medio-alto' },
+  { k: 'ASIC', n: 'ASIC', cuando: 'Máscaras de fabricación (la fábrica)', rep: 'No: un error obliga a rehacer las máscaras', cap: 'Miles a miles de millones de transistores', nre: 'Muy alto', un: 'Muy bajo (con volumen)' }
+];
+const eur = (v) => v >= 1e6 ? (v / 1e6).toFixed(2).replace('.', ',') + ' M€' : v >= 1e4 ? Math.round(v).toLocaleString('es-ES') + ' €' : v.toFixed(v < 100 ? 2 : 0).replace('.', ',') + ' €';
+class AsicUI {
+  constructor(el, app) {
+    this.el = el; this.app = app; this.ex = 'share'; this.vol = 5000; this.cost = { gal: { nre: 0, u: 3 }, fpga: { nre: 0, u: 8 }, asic: { nre: 150000, u: 0.3 } };
+    el.innerHTML = `<div class="pld"><div class="pld-l"><div class="pld-info" id="as-info"></div><div class="pld-sv"><svg id="assv" width="100%"></svg></div><p class="mut sm">Cada puerta existe físicamente: no hay matriz ni fusibles. La función queda fijada por las máscaras y la fábrica la graba en el silicio.</p>
+      <div class="pal-h">Del PROM al ASIC</div><div id="as-spec"></div></div>
+      <div class="pld-r"><div class="pal-h">Ejercicio</div><select id="as-ex" class="sel">${EX.filter(e => e.spec).map(e => `<option value="${e.id}">${esc(e.title)}</option>`).join('')}</select><p id="as-text" class="sm"></p>
+        <div class="pal-h">Recursos de este circuito</div><div id="as-met" class="sm"></div>
+        <div class="pal-h">La misma función en cada tecnología</div><div id="as-cmp"></div>
+        <div class="pal-h">¿Cuándo compensa fabricar un ASIC?</div><div id="as-cost"></div>
+        <div class="row"><button class="b sm prim" data-a="rep">Enviar al informe</button></div></div></div>`;
+    el.querySelector('#as-ex').onchange = (e) => { this.ex = e.target.value; this.render(); this.app.touch && this.app.touch('fpga'); };
+    el.addEventListener('input', (e) => { const t = e.target; if (t.id === 'as-vol') { this.vol = Math.round(Math.pow(10, +t.value / 10)); this.renderCost(true); } else if (t.dataset.c) { const [tk, f] = t.dataset.c.split('.'); this.cost[tk][f] = Math.max(0, parseFloat(String(t.value).replace(',', '.')) || 0); this.renderCost(true); } });
+    el.addEventListener('click', (e) => { if (e.target.closest('[data-a=rep]')) { this.app.asicText = this.reportText(); this.app.caps.asic = this.capture(); this.app.go('report'); } });
+    this.render();
+  }
+  get e() { return EX.find(z => z.id === this.ex); }
+  get names() { return { in: this.e.in, out: this.e.out }; }
+  analyse() {
+    const spec = this.e.spec, sop = sopOf(spec), nm = this.names, used = new Set(); sop.rows.forEach(r => r.cols.forEach(c => used.add(c)));
+    let nots = 0, ands = 0, ors = 0, ffs = 0, tr = 0, lut = 0; spec.vs.forEach(v => { if (used.has(2 * v + 1)) nots++; }); tr += nots * 2;
+    sop.rows.forEach(r => { if (r.cols.length >= 2) { ands++; tr += 2 * r.cols.length + 2; } });
+    sop.outs.forEach(o => { if (o.terms.length >= 2) { ors++; tr += 2 * o.terms.length + 2; } if (o.reg) { ffs++; tr += 20; } const vs = new Set(); o.terms.forEach(kk => sop.rows.find(r => r.kk === kk).cols.forEach(c => vs.add(c >> 1))); if (vs.size) lut += vs.size <= 4 ? 1 : Math.ceil((vs.size - 1) / 3); });
+    const lev = (nots ? 1 : 0) + (ands ? 1 : 0) + (ors ? 1 : 0);
+    return { spec, sop, nm, nots, ands, ors, ffs, tr, lut, lev };
+  }
+  vname(v) { return v < 4 ? this.e.in[v] : this.e.out[v - 4]; }
+  draw(a) {
+    const { spec, sop } = a, nm = this.names, cols = []; spec.vs.forEach(v => cols.push(2 * v, 2 * v + 1));
+    const RX0 = 70, RW = 20, TOPR = 80, rx = (c) => RX0 + cols.indexOf(c) * RW, gxA = RX0 + cols.length * RW + 12, GW = 34;
+    let s = '', y = TOPR + 8; const T = (x, yy, t, o = {}) => `<text x="${x}" y="${yy}" font-size="${o.s || 10}" fill="${o.c || INK}" text-anchor="${o.a || 'middle'}" ${o.b ? 'font-weight="700"' : ''}>${esc(t)}</text>`;
+    const dot = (x, yy) => `<circle cx="${x}" cy="${yy}" r="2.4" fill="${INK}"/>`, ln = (d, c) => `<path d="${d}" stroke="${c || INK}" stroke-width="1.3" fill="none"/>`;
+    const AND = (x, yy, h) => `<path d="M${x},${yy} h${GW / 2} a${GW / 2},${h / 2} 0 0 1 0,${h} h-${GW / 2} z" fill="#fff" stroke="${INK}" stroke-width="1.4"/>`;
+    const OR = (x, yy, h, w) => `<path d="M${x},${yy} Q${x + 10},${yy + h / 2} ${x},${yy + h} C${x + w * .6},${yy + h} ${x + w * .85},${yy + h * .7} ${x + w},${yy + h / 2} C${x + w * .85},${yy + h * .3} ${x + w * .6},${yy} ${x},${yy} Z" fill="#fff" stroke="${INK}" stroke-width="1.4"/>`;
+    // productos
+    const prods = sop.rows.map((r, j) => { const n = r.cols.length, h = n >= 2 ? Math.max(26, n * 8 + 6) : 14, y0 = y; y += h + 12; return { r, n, h, y0, ym: y0 + h / 2 }; });
+    const xP = (j) => gxA + GW + 18 + j * 12, gxO = gxA + GW + 18 + prods.length * 12 + 16, OW = 38;
+    const outs = []; let yo = TOPR + 8; sop.outs.forEach(o => { const n = o.terms.length, h = n >= 2 ? Math.max(26, n * 8 + 6) : 16, rowH = Math.max(h, o.reg ? 38 : 16), y0 = yo + (rowH - h) / 2; outs.push({ o, n, h, y0, ym: y0 + h / 2 }); yo += rowH + 14; });
+    const bottom = Math.max(y, yo) + 4, W = gxO + OW + 150;
+    let bg = `<rect x="2" y="2" width="${W}" height="${bottom + 70}" rx="6" fill="rgba(105,108,105,.10)" stroke="${FXS()}"/>` + T(10, 18, 'ASIC · circuito fijo, sin fusibles', { a: 'start', b: 1, s: 11, c: MUTE });
+    // entradas e inversores
+    spec.vs.forEach(v => { const xt = rx(2 * v), xc = rx(2 * v + 1), xm = (xt + xc) / 2;
+      if (v < 4) s += T(xt, 34, nm.in[v], { b: 1, s: 11 }) + ln(`M${xt},38 V${TOPR}`); else s += T(xt, 34, nm.out[v - 4], { b: 1, s: 11 }) + T(xt, 46, 'realim.', { s: 8, c: MUTE }) + ln(`M${xt},50 V${TOPR}`);
+      s += ln(`M${xt},56 H${xm} V60`) + `<path d="M${xm - 5},60 H${xm + 5} L${xm},69 Z" fill="#fff" stroke="${INK}" stroke-width="1.3"/><circle cx="${xm}" cy="${72}" r="2.6" fill="#fff" stroke="${INK}"/>` + ln(`M${xm},74.6 V77 H${xc} V${TOPR - 1}`) + dot(xt, 56); });
+    for (const c of cols) s += ln(`M${rx(c)},${TOPR - 1} V${bottom}`, 'rgba(31,36,33,.55)');
+    prods.forEach((p, j) => { const gx = gxA;
+      p.r.cols.forEach((c, t) => { const yi = p.n === 1 ? p.ym : p.y0 + 5 + t * (p.h - 10) / (p.n - 1); s += ln(`M${rx(c)},${yi} H${gx}`) + dot(rx(c), yi); });
+      if (p.n >= 2) s += AND(gx, p.y0, p.h) + ln(`M${gx + GW},${p.ym} H${xP(j)}`); else s += ln(`M${gx},${p.ym} H${xP(j)}`);
+      s += ln(`M${xP(j)},${p.ym} V${bottom}`, 'rgba(184,93,52,.75)') + dot(xP(j), p.ym) + T(gx + GW / 2, p.y0 - 2, 'P' + j, { s: 7, c: MUTE }); });
+    let fbN = 0;
+    outs.forEach(({ o, n, h, y0, ym }) => { let xo = gxO + OW;
+      if (!n) s += T(gxO, ym + 4, o.c ? '1' : '0', { a: 'end', b: 1, s: 12 }) + ln(`M${gxO},${ym} H${xo + 12}`);
+      else if (n === 1) { const j = prods.findIndex(p => p.r.kk === o.terms[0]); s += ln(`M${xP(j)},${ym} H${xo + 12}`) + dot(xP(j), ym); }
+      else { o.terms.forEach((kk, t) => { const j = prods.findIndex(p => p.r.kk === kk), yi = y0 + 5 + t * (h - 10) / (n - 1); s += ln(`M${xP(j)},${yi} H${gxO}`) + dot(xP(j), yi); }); s += OR(gxO, y0, h, OW) + ln(`M${xo},${ym} H${xo + 12}`); }
+      let qx = xo + 12;
+      if (o.reg) { const bx = xo + 12, by = ym - 17; s += `<rect x="${bx}" y="${by}" width="34" height="34" rx="3" fill="#fff" stroke="${INK}" stroke-width="1.4"/>` + T(bx + 7, ym + 4, 'D', { s: 9 }) + T(bx + 27, ym + 4, 'Q', { s: 9 }) + `<path d="M${bx},${by + 24} l5,-3 l-5,-3" stroke="${INK}" fill="none"/>` + T(bx + 17, by + 46, 'CLK', { s: 7, c: MUTE }); qx = bx + 34; s += ln(`M${qx},${ym} H${qx + 12}`); qx += 12; }
+      s += `<circle cx="${qx + 6}" cy="${ym}" r="5.5" fill="#fff" stroke="${INK}" stroke-width="1.4"/>` + T(qx + 16, ym + 4, nm.out[o.k], { a: 'start', b: 1 });
+      if (spec.vs.includes(4 + o.k)) { const c = 2 * (4 + o.k), yb = bottom + 10 + fbN * 8; fbN++; s += ln(`M${qx + 6},${ym + 5.5} V${yb} H${rx(c)} V${bottom}`, HI) + dot(qx + 6, ym) ; } });
+    const H = bottom + 14 + fbN * 8 + 12; bg = bg.replace(`height="${bottom + 70}"`, `height="${H - 4}"`);
+    const sv = this.el.querySelector('#assv'); sv.setAttribute('viewBox', `0 0 ${W + 6} ${H}`); sv.style.setProperty('--w', (W + 6) + 'px'); sv.setAttribute('style', sv.getAttribute('style') + ';max-height:' + Math.min(720, H * 1.5) + 'px'); sv.innerHTML = bg + s; this._dim = { w: W + 6, h: H };
+  }
+  render() {
+    const a = this.analyse(), e = this.e; this.a = a; const $ = (q) => this.el.querySelector(q);
+    $('#as-ex').value = this.ex; $('#as-text').textContent = e.text;
+    const lm = (l) => l.map(t => `<li>${esc(t)}</li>`).join('');
+    $('#as-info').innerHTML = `<div class="pld-hd"><b>ASIC (Application-Specific Integrated Circuit)</b></div><div class="pld-chips"><span class="pld-chip fx"><i></i>Todas las capas: <b>a medida y fijas</b></span><span class="pld-chip"><i></i>Se programa: <b>en la fábrica (máscaras)</b></span><span class="pld-chip"><i></i><b>no reprogramable</b></span></div>
+      <p class="sm">Es el extremo del sistema: en lugar de configurar un chip genérico, se fabrica un chip que sólo hace tu función. Hay desde el diseño totalmente a medida (full-custom) hasta las celdas estándar o las matrices de puertas (gate array), que sólo personalizan las capas de conexión; es el pariente en silicio de la matriz de fusibles.</p>
+      <div class="pld-cols"><div><b class="okc">Ventajas</b><ul>${lm(['Menor coste por unidad cuando el volumen es grande.', 'Más rápido y de menor consumo: no hay matriz de interconexión programable.', 'Mayor densidad: todo el silicio se dedica a tu circuito.', 'Puede mezclar lógica digital, analógica y memoria en un chip.'])}</ul></div><div><b class="koc">Limitaciones</b><ul>${lm(['Coste inicial (NRE) muy alto: máscaras, herramientas y verificación.', 'Meses entre el diseño y el primer chip.', 'Un error de diseño obliga a rehacer las máscaras.', 'No compensa para pocas unidades ni para prototipos.'])}</ul></div></div>
+      <p class="sm mut">Uso típico: procesadores, móviles, sensores fabricados por millones. Ejemplo clásico: la ULA del ZX Spectrum, una matriz de puertas con miles de puertas en un solo chip.</p>`;
+    this.draw(a);
+    const row = (n, v, c) => `<tr><td>${n}</td><td><b>${v}</b></td><td class="mut">${c || ''}</td></tr>`;
+    $('#as-met').innerHTML = `<table class="gt">${row('Inversores', a.nots, '')}${row('Puertas AND', a.ands, 'una por término distinto')}${row('Puertas OR', a.ors, 'una por salida con 2 o más términos')}${row('Biestables D', a.ffs, '')}${row('Transistores (CMOS)', '≈ ' + a.tr, 'NOT 2 · AND/OR 2n+2 · D 20')}${row('Niveles de puertas', a.lev, 'retardo del camino más largo')}</table>`;
+    const fr = fitAll(a.spec, a.nm), by = {}; fr.forEach(r => { by[r.key] = r; }); const ok = (r) => r.fits ? `<b class="okc">cabe</b> · ${r.total} términos` : `<b class="koc">no cabe</b>`;
+    $('#as-cmp').innerHTML = `<table class="gt pld-cmp"><tr><th>Tecnología</th><th>Resultado</th></tr>${['PROM', 'PLA', 'PALH', 'PALL', 'GAL'].map(k => `<tr><td>${DEVS[k].short}</td><td>${ok(by[k])}</td></tr>`).join('')}<tr><td>FPGA</td><td><b class="okc">cabe</b> · ${a.lut} LUT4 de 3 520 (${(a.lut / 35.2).toFixed(2).replace('.', ',')} %)</td></tr><tr><td>ASIC</td><td><b class="okc">cabe</b> · ≈ ${a.tr} transistores, fijos</td></tr></table><p class="mut sm">La FPGA y el ASIC admiten cualquier función de este tamaño; lo que cambia es cuánto silicio sobra y cuánto cuesta cada opción.</p>`;
+    this.renderSpec(); this.renderCost();
+  }
+  renderSpec() { this.el.querySelector('#as-spec').innerHTML = `<table class="gt pld-cmp"><tr><th></th><th>¿Quién fija la función?</th><th>¿Reprogramable?</th><th>Capacidad</th><th>Coste inicial</th><th>Coste por unidad</th></tr>${TECH.map(t => `<tr class="${t.k === 'ASIC' ? 'cur' : ''}"><td>${t.n}</td><td>${t.cuando}</td><td>${t.rep}</td><td>${t.cap}</td><td>${t.nre}</td><td>${t.un}</td></tr>`).join('')}</table><p class="mut sm">Cuanto más a medida es el dispositivo, menos flexible y más barato por unidad a gran volumen. La flexibilidad se paga con silicio sobrante y velocidad.</p>`; }
+  renderCost(keep) {
+    const c = this.cost, V = this.vol, tot = (t) => t.nre + t.u * V, T = [['gal', 'GAL / PAL', SAL], ['fpga', 'FPGA', INK], ['asic', 'ASIC', HI]], box = this.el.querySelector('#as-cost');
+    const best = T.reduce((b, t) => tot(c[t[0]]) < tot(c[b[0]]) ? t : b, T[0]);
+    const be = c.fpga.u > c.asic.u ? Math.max(0, (c.asic.nre - c.fpga.nre) / (c.fpga.u - c.asic.u)) : null;
+    const X = (v) => 30 + (Math.log10(Math.max(1, v)) / 7) * 280, Yv = (v) => 150 - (Math.log10(Math.max(1, v)) / 8) * 140;
+    let svg = `<svg viewBox="0 0 330 190" width="100%" style="max-width:420px"><rect x="30" y="10" width="280" height="140" fill="none" stroke="${BD}"/>`;
+    for (let e = 0; e <= 7; e += 1) if (e % 2 === 0) svg += `<path d="M${X(10 ** e)},150 v4" stroke="${INK}"/><text x="${X(10 ** e)}" y="165" font-size="9" text-anchor="middle" fill="${MUTE}">${e === 0 ? '1' : '10' + '⁰¹²³⁴⁵⁶⁷'[e]}</text>`;
+    [0, 2, 4, 6, 8].forEach(e => svg += `<path d="M26,${Yv(10 ** e)} h4 M30,${Yv(10 ** e)} h280" stroke="${e ? '#E2DFD8' : INK}"/><text x="24" y="${Yv(10 ** e) + 3}" font-size="9" text-anchor="end" fill="${MUTE}">${e === 0 ? '1 €' : '10' + '⁰¹²³⁴⁵⁶⁷⁸'[e]}</text>`);
+    T.forEach(([k, n, col]) => { let d = ''; for (let i = 0; i <= 40; i++) { const v = 10 ** (i * 7 / 40); d += (i ? 'L' : 'M') + X(v).toFixed(1) + ',' + Yv(c[k].nre + c[k].u * v).toFixed(1); } svg += `<path d="${d}" stroke="${col}" stroke-width="2" fill="none"/>`; });
+    svg += `<path d="M${X(V)},10 V150" stroke="${INK}" stroke-dasharray="3 3"/><text x="170" y="184" font-size="9" text-anchor="middle" fill="${MUTE}">unidades fabricadas (escala logarítmica)</text></svg>`;
+    const f = (k, n) => `<tr><td>${n}</td><td><input class="num" data-c="${k}.nre" value="${String(c[k].nre).replace('.', ',')}" inputmode="decimal"> €</td><td><input class="num" data-c="${k}.u" value="${String(c[k].u).replace('.', ',')}" inputmode="decimal"> €</td><td>${eur(tot(c[k]))}</td></tr>`;
+    if (keep) { box.querySelector('#as-res') && (box.querySelector('#as-res').innerHTML = this.resHTML(T, tot, best, be, V)); box.querySelector('#as-chart').innerHTML = svg; box.querySelectorAll('tr[data-r]').forEach(tr => { tr.children[3].textContent = eur(tot(c[tr.dataset.r])); }); return; }
+    box.innerHTML = `<div class="sm">Volumen: <b id="as-v">${V.toLocaleString('es-ES')}</b> unidades</div><input id="as-vol" type="range" min="0" max="70" value="${Math.round(Math.log10(V) * 10)}" style="width:100%"><div id="as-chart">${svg}</div><div class="sm" style="display:flex;gap:12px;flex-wrap:wrap">${T.map(([k, n, col]) => `<span><i style="display:inline-block;width:14px;height:3px;background:${col};vertical-align:middle"></i> ${n}</span>`).join('')}</div>
+      <table class="gt"><tr><th></th><th>Coste inicial</th><th>Por unidad</th><th>Total</th></tr>${T.map(([k, n]) => f(k, n).replace('<tr>', `<tr data-r="${k}">`)).join('')}</table><div id="as-res" class="sm">${this.resHTML(T, tot, best, be, V)}</div>
+      <p class="mut sm">Cifras orientativas y redondeadas, no de un presupuesto real: edítalas. El GAL sólo sirve para circuitos muy pequeños; se incluye como referencia de coste mínimo.</p>`;
+  }
+  resHTML(T, tot, best, be, V) { this.el.querySelector('#as-v') && (this.el.querySelector('#as-v').textContent = V.toLocaleString('es-ES')); return `Con ${V.toLocaleString('es-ES')} unidades, lo más barato es <b>${best[1]}</b> (${eur(tot(this.cost[best[0]]))}).` + (be !== null ? ` El ASIC supera a la FPGA a partir de unas <b>${Math.ceil(be).toLocaleString('es-ES')}</b> unidades.` : ' La FPGA no es más cara por unidad que el ASIC: no hay punto de cruce.'); }
+  reportText() { const a = this.a, e = this.e; return `Ejercicio: ${e.title}\nInversores ${a.nots} · AND ${a.ands} · OR ${a.ors} · biestables ${a.ffs} · transistores ≈ ${a.tr} · niveles ${a.lev}\nFPGA: ${a.lut} LUT4 de 3 520\nVolumen ${this.vol.toLocaleString('es-ES')} u.: ` + [['gal', 'GAL'], ['fpga', 'FPGA'], ['asic', 'ASIC']].map(([k, n]) => `${n} ${eur(this.cost[k].nre + this.cost[k].u * this.vol)}`).join(' · '); }
+  capture() { const sv = this.el.querySelector('#assv'); if (!sv || !this._dim) return null; const c = sv.cloneNode(true); c.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); c.setAttribute('width', this._dim.w); c.setAttribute('height', this._dim.h); c.setAttribute('font-family', 'Arial'); c.removeAttribute('style'); return { svg: new XMLSerializer().serializeToString(c), w: this._dim.w, h: this._dim.h }; }
+  toJSON() { return { ex: this.ex, vol: this.vol, cost: this.cost }; }
+  load(j) { j = j || {}; this.ex = EX.some(e => e.id === j.ex && e.spec) ? j.ex : 'share'; this.vol = j.vol || 5000; if (j.cost) ['gal', 'fpga', 'asic'].forEach(k => j.cost[k] && Object.assign(this.cost[k], j.cost[k])); this.render(); }
+  reset() { this.ex = 'share'; this.vol = 5000; this.cost = { gal: { nre: 0, u: 3 }, fpga: { nre: 0, u: 8 }, asic: { nre: 150000, u: 0.3 } }; this.render(); }
+}
+const FXS = () => 'rgba(105,108,105,.4)';
 root.PLD = { DEVS, KEYS, EX, mkS, evaluate, clock, fit, fitAll, check, parseEq, eqText, primesOf, fuseCount, fuseTotal, usedTerms, mkSpec };
-root.PldUI = PldUI;
+root.PldUI = PldUI; root.AsicUI = AsicUI;
 })(typeof window !== 'undefined' ? window : globalThis);
