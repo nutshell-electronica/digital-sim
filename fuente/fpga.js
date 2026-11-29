@@ -7,7 +7,12 @@ const esc2 = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 class FpgaUI {
   constructor(el, app) {
     this.el = el; this.app = app; this.activeLow = false;
-    el.innerHTML = `<div class="fp-modes"></div><div class="fp-ed"></div><div class="fp-board"><div class="pal-h">Placa Alhambra II (virtual)</div>
+    el.innerHTML = `<div class="fp-modes"></div><div class="fp-ed"></div><div class="fp-board"><div class="pld-info"><div class="pld-hd"><b>FPGA (Field-Programmable Gate Array)</b></div><div class="pld-chips"><span class="pld-chip pr"><i></i>Lógica: <b>LUT programables</b></span><span class="pld-chip pr"><i></i>Conexiones: <b>programables</b></span><span class="pld-chip"><i></i>Se programa: <b>bitstream al arrancar</b></span><span class="pld-chip"><i></i><b>reprogramable sin límite</b></span></div>
+<p class="sm">No tiene planos AND/OR: está hecha de miles de bloques lógicos, cada uno con una <b>LUT</b> (tabla de consulta) y un biestable D, unidos por una red de conexiones programable. Diseñas con puertas o con Verilog y la herramienta lo traduce a los contenidos de las LUT.</p>
+<div class="pld-cols"><div><b class="okc">Ventajas</b><ul><li>Reprogramable cuantas veces quieras, sin programador ni fusibles.</li><li>Miles de bloques: cabe un diseño grande, con memoria y reloj.</li><li>Muchas operaciones en paralelo y de verdad simultáneas.</li><li>Sin coste inicial de fabricación: ideal para prototipos y series cortas.</li></ul></div><div><b class="koc">Limitaciones</b><ul><li>Más lenta, grande y con más consumo que un ASIC para la misma función.</li><li>Coste por unidad mayor que el de un ASIC a gran volumen.</li><li>Pierde la configuración al apagarse: la carga desde una memoria externa.</li></ul></div></div>
+<p class="sm mut">Uso típico: prototipado de ASIC, control en tiempo real, procesado de señal, vídeo, comunicaciones.</p>
+<details class="lutd" open><summary><b>¿Qué es una LUT?</b></summary><p class="sm">Una LUT4 es una pequeña memoria de 16 celdas (2⁴). Las 4 entradas son la dirección y la celda leída es la salida, de modo que con 16 bits cualquier función de 4 variables. Programar la FPGA es rellenar esas celdas. Prueba: cambia las entradas y haz clic en una celda para cambiar su valor.</p><div class="pld-pins" id="lut-in"></div><div class="lut-g" id="lut-g"></div><p class="sm" id="lut-o"></p></details></div>
+<div class="pal-h">Placa Alhambra II (virtual)</div>
       <svg id="fpsv" viewBox="0 0 508 454" width="100%"></svg>
       <label class="chk"><input type="checkbox" id="fpal"> invertir pulsadores (activos a nivel bajo)</label><p class="mut">Alhambra II real: SW1 (pin 34) y SW2 (pin 33) llevan pull-down externo, lógica positiva: <b>1 al pulsar, 0 en reposo</b>. LED0–LED7: pines 45, 44, 43, 42, 41, 39, 38, 37 (activos a 1). Reloj de 12 MHz en el pin 49. Fuente: documentación FPGAwars / Icestudio (pinout.json) y Cuadernos técnicos CT.10.</p>
       <p class="mut">Asigna a cada interruptor, pulsador y LED del diseño un pin de la placa (panel «Propiedades»). Con la FPGA, el circuito se configura, no se cablea: el diseño se traduce a Verilog y se sintetiza.</p>
@@ -17,6 +22,13 @@ class FpgaUI {
     const bar = el.querySelector('.fp-modes'); bar.appendChild(this.pld.bar); bar.insertAdjacentHTML('beforeend', '<button class="b sm prim" data-m="fpga" title="Lógica programable por configuración: Alhambra II (iCE40)">FPGA · Alhambra II</button><button class="b sm" data-m="asic" title="Circuito integrado a medida, fijo de fábrica">ASIC</button>');
     bar.addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (b) this.setMode(b.dataset.m); });
     this.ed = new Schem.Editor(el.querySelector('.fp-ed'), { fpga: true, onFrame: () => this.frame(), onChange: (k) => k === 'capture' || this.app.touch('fpga') });
+    this.lut = Array.from({ length: 16 }, (_, m) => +(((m >> 3) & (m >> 2) & 1) | ((m >> 1) & m & 1))); this.lutx = [0, 0, 0, 0];
+    const lutR = () => { const ad = this.lutx[0] * 8 + this.lutx[1] * 4 + this.lutx[2] * 2 + this.lutx[3];
+      el.querySelector('#lut-in').innerHTML = this.lutx.map((v, i) => `<button class="b sm ${v ? 'prim' : ''}" data-li="${i}">${'ABCD'[i]} = ${v}</button>`).join('');
+      el.querySelector('#lut-g').innerHTML = this.lut.map((v, m) => `<button class="lut-c ${m === ad ? 'cur' : ''} ${v ? 'one' : ''}" data-lc="${m}"><small>${m.toString(2).padStart(4, '0')}</small><b>${v}</b></button>`).join('');
+      el.querySelector('#lut-o').innerHTML = `Dirección <b>${ad.toString(2).padStart(4, '0')}</b> (${ad}) → la LUT entrega <b>F = ${this.lut[ad]}</b>`; };
+    el.querySelector('.lutd').addEventListener('click', (e) => { const i = e.target.closest('[data-li]'), c = e.target.closest('[data-lc]'); if (i) this.lutx[+i.dataset.li] ^= 1; else if (c) this.lut[+c.dataset.lc] ^= 1; else return; lutR(); });
+    lutR();
     this.drawBoard();
     el.querySelector('#fpal').onchange = (e) => { this.activeLow = e.target.checked; this.sync(true); };
     el.querySelector('.fp-board').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; if (b.dataset.f === 'ver') this.verilog(); if (b.dataset.f === 'rep') { this.verilog(); this.app.caps.fpga = this.ed.svgToDataURL(); this.app.go('report'); } });

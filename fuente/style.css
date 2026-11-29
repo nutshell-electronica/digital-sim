@@ -168,3 +168,6 @@ header .brand{cursor:pointer}
 
 .fp-modes{flex-wrap:wrap}.fp-modes .pld-bar{display:contents}.pld-hd{font-size:14px;margin-bottom:4px}.pld-hd b{color:var(--ac)}
 input.num{width:76px;font:12px Arial;border:1px solid var(--bd);border-radius:4px;padding:2px 4px;background:var(--bg)}
+
+.lutd{border-top:1px solid var(--bd);margin-top:6px;padding-top:6px}.lutd summary{cursor:pointer}.lut-g{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;margin:6px 0}
+.lut-c{border:1px solid var(--bd);border-radius:4px;background:var(--bg);padding:2px 0;cursor:pointer;display:flex;flex-direction:column;align-items:center;font:inherit}.lut-c small{font-size:8px;color:#696C69}.lut-c b{font-size:14px}.lut-c.one{background:rgba(184,93,52,.14)}.lut-c.cur{outline:2px solid var(--ac)}

@@ -33,7 +33,7 @@ App.init = function () {
   const sch = $('#pg-schem'); sch.classList.add('ed'); Schem.registerICs();
   App.schemEd = new Schem.Editor(sch, { onChange: (k, a) => App.onSchem(k, a) }); App.schem = App.schemEd;
   const bd = $('#pg-board'); bd.classList.add('ed'); App.boardEd = new Board.Editor(bd, { onChange: (k, a) => App.onBoard(k, a) }); App.board = App.boardEd;
-  buildMcuPage(); App.fpgaUI = new FpgaUI($('#pg-fpga'), App); $('#pg-fpga').classList.add('fp');
+  buildMcuPage(); App.fpgaUI = new FpgaUI($('#pg-fpga'), App); App.fpgaUI.setMode('fpga'); $('#pg-fpga').classList.add('fp');
   buildReport();
   $('#tabs').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (b) App.go(b.dataset.tab); };
   document.querySelector('header .menu').onclick = (e) => { const b = e.target.closest('[data-m]'); if (!b) return; if (b.dataset.m === 'prac') { openOv('ov-prac'); } else menu(b, b.dataset.m); };
