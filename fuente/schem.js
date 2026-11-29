@@ -200,7 +200,7 @@ S.Editor = class {
     <div class="cv"><svg id="sv" xmlns="${NS}"></svg><div class="hint" id="hint">Arrastra componentes del catálogo al lienzo. Arrastra de una patilla a otra para cablear. Doble clic en un componente para editar sus valores. Rueda: zoom.</div></div>
     <div class="tpanel"><canvas id="tc"></canvas><div class="tp-b"><button class="b sm" data-a="tfollow">Seguir</button><button class="b sm" data-a="tcur" data-cur="0">Cursor A</button><button class="b sm" data-a="tcur" data-cur="1">Cursor B</button><button class="b sm" data-a="tanalog">Analógico</button><span class="mut">Rueda: zoom · clic: cursor A · Mayús+clic: cursor B</span></div></div></div>
     <div class="ed-right"><div class="pal-h">Propiedades</div><div id="props" class="props"></div><div id="warns" class="warns"></div></div>`;
-    this.svg = r.querySelector('#sv'); this.palEl = r.querySelector('#pal'); this.propsEl = r.querySelector('#props');
+    this.svg = r.querySelector('#sv'); this.palEl = r.querySelector('#pal'); this.propsEl = r.querySelector('#props'); this.warnsEl = r.querySelector('#warns');
     if (window.ResizeObserver) new ResizeObserver(() => { this.dirty = true; }).observe(this.svg);
     this.timing = new Timing(r.querySelector('#tc'), { span: 0.02 });
     const groups = {}; Object.entries(KIND).filter(([id, k]) => !k.hidden && (!this.fpga || !(/^IC:/.test(id) || ['R', 'C', 'VM', 'D7'].includes(id)))).forEach(([id, k]) => (groups[k.group] = groups[k.group] || []).push(id));
@@ -379,7 +379,7 @@ S.Editor = class {
     pe.querySelectorAll('[data-pk]').forEach(i => i.onchange = () => { let v = i.value; if (i.tagName === 'SELECT' && !isNaN(+v) && v !== '') v = +v; p.props[i.dataset.pk] = v; this.changed(); });
     pe.querySelector('[data-del]').onclick = () => this.deleteSel();
   }
-  showWarns() { const W = this.cmp.nl.warnings.map(w => w.msg).concat(this.fireMsgs || []); this.root.querySelector('#warns').innerHTML = W.length ? '<div class="ph">Avisos</div>' + W.map(m => `<p class="warn">${esc(m)}</p>`).join('') : ''; }
+  showWarns() { const W = this.cmp.nl.warnings.map(w => w.msg).concat(this.fireMsgs || []); this.warnsEl.innerHTML = W.length ? '<div class="ph">Avisos</div>' + W.map(m => `<p class="warn">${esc(m)}</p>`).join('') : ''; }
   /* componentes que superan sus límites (corriente, potencia): se marcan con una llama */
   checkFire() { if (!this.sim) return; let ch = false;
     this.sim.parts.forEach(sp => { const id = sp.ref; if (!id || this.fire[id]) return; const p = this.doc.part(id); if (!p) return; const m = this.sim.overload(sp);

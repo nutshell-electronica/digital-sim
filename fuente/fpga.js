@@ -29,6 +29,7 @@ class FpgaUI {
       el.querySelector('#lut-o').innerHTML = `Dirección <b>${ad.toString(2).padStart(4, '0')}</b> (${ad}) → la LUT entrega <b>F = ${this.lut[ad]}</b>`; };
     el.querySelector('.lutd').addEventListener('click', (e) => { const i = e.target.closest('[data-li]'), c = e.target.closest('[data-lc]'); if (i) this.lutx[+i.dataset.li] ^= 1; else if (c) this.lut[+c.dataset.lc] ^= 1; else return; lutR(); });
     lutR();
+    { const side = Object.assign(document.createElement('div'), { className: 'fp-side' }), board = el.querySelector('.fp-board'); board.before(side); side.appendChild(el.querySelector('.fp-ed .ed-right')); side.appendChild(board); }
     this.drawBoard();
     el.querySelector('#fpal').onchange = (e) => { this.activeLow = e.target.checked; this.sync(true); };
     el.querySelector('.fp-board').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; if (b.dataset.f === 'ver') this.verilog(); if (b.dataset.f === 'rep') { this.verilog(); this.app.caps.fpga = this.ed.svgToDataURL(); this.app.go('report'); } });
@@ -36,7 +37,7 @@ class FpgaUI {
     sv.addEventListener('mousedown', e => { const t = e.target.closest('[data-btn]'); if (t) { this.setPush(t.dataset.btn, true); } const d = e.target.closest('[data-dip]'); if (d) this.toggleDip(+d.dataset.dip); });
     window.addEventListener('mouseup', () => { ['SW1', 'SW2'].forEach(b => { if (this.held && this.held[b]) this.setPush(b, false); }); });
   }
-  setMode(m) { this.mode = m; const el = this.el; el.classList.toggle('pldm', m !== 'fpga'); el.querySelector('.fp-ed').hidden = el.querySelector('.fp-board').hidden = m !== 'fpga'; this.pld.el.hidden = m !== 'pld'; this.asic.el.hidden = m !== 'asic';
+  setMode(m) { this.mode = m; const el = this.el; el.classList.toggle('pldm', m !== 'fpga'); el.querySelector('.fp-ed').hidden = el.querySelector('.fp-side').hidden = m !== 'fpga'; this.pld.el.hidden = m !== 'pld'; this.asic.el.hidden = m !== 'asic';
     el.querySelectorAll('.fp-modes [data-m]').forEach(b => b.classList.toggle('prim', b.dataset.m === m)); this.pld.bar.querySelectorAll('[data-k]').forEach(b => b.classList.toggle('prim', m === 'pld' && b.dataset.k === this.pld.key));
     if (m === 'pld') this.pld.render(); else if (m === 'asic') this.asic.render(); else this.ed.dirty = true; }
   parts(kind, pin) { return this.ed.doc.parts.filter(p => p.kind === kind && p.props.pin === pin); }
