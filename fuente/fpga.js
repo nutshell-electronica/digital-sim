@@ -47,7 +47,7 @@ class FpgaUI {
     const save = () => { try { localStorage.setItem(K, JSON.stringify(L)); } catch (e) { } };
     const hv = Object.assign(document.createElement('div'), { className: 'fp-gv', title: 'Arrastra para cambiar el ancho · doble clic: restablecer' }), hh = Object.assign(document.createElement('div'), { className: 'fp-gh', title: 'Arrastra para cambiar el reparto · doble clic: restablecer' });
     side.prepend(hv); er.after(hh);
-    const apply = () => { el.style.gridTemplateColumns = L.w ? `minmax(0,1fr) ${L.w}px` : ''; if (L.h) { er.style.height = L.h + 'px'; er.style.maxHeight = 'none'; } else { er.style.height = ''; er.style.maxHeight = ''; } };
+    const apply = () => { if (L.w) el.style.setProperty('--fpw', L.w + 'px'); else el.style.removeProperty('--fpw'); if (L.h) { er.style.height = L.h + 'px'; er.style.maxHeight = 'none'; } else { er.style.height = ''; er.style.maxHeight = ''; } };
     const drag = (h, move, reset) => { h.addEventListener('pointerdown', (e) => { if (matchMedia('(max-width:900px)').matches) return; e.preventDefault(); h.setPointerCapture(e.pointerId); h.classList.add('on'); const r0 = side.getBoundingClientRect(), e0 = er.getBoundingClientRect();
         const mv = (ev) => { move(ev, r0, e0); apply(); }, up = () => { h.classList.remove('on'); h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); save(); this.ed.dirty = true; };
         h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); });

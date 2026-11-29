@@ -185,3 +185,5 @@ input.num{width:76px;font:12px Arial;border:1px solid var(--bd);border-radius:4p
 @media (max-width:900px){.fp-gv,.fp-gh{display:none}}
 .tb label.ap2[hidden]{display:none}.tb{gap:6px}.tb .b{padding:6px 9px}.tb .b.l2{padding:3px 7px}
 .tb{gap:5px}.tb .b{padding:6px 8px}.fp{grid-template-columns:minmax(0,1fr) minmax(380px,29%)}
+
+.fp{grid-template-columns:minmax(0,1fr) var(--fpw,minmax(380px,29%))}.fp.pldm{grid-template-columns:minmax(0,1fr)}
