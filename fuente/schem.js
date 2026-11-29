@@ -193,7 +193,6 @@ S.Editor = class {
       <label class="inl two">Vel.<select data-a="speed"><option value="0.01">0,01×</option><option value="0.1">0,1×</option><option value="1" selected>1×</option><option value="10">10×</option><option value="100">100×</option></select></label>
       <label class="inl two">Paso<select data-a="dt"><option value="1e-5">10 µs</option><option value="5e-5" selected>50 µs</option><option value="1e-4">100 µs</option><option value="1e-3">1 ms</option></select></label>
       <button class="b" data-a="auto" title="Ajusta velocidad, paso y ventana del analizador al reloj del circuito, para que la señal cruce la pantalla en unos 6 s">Autoajuste</button>
-      <label class="inl ap2" ${this.fpga ? "hidden" : ""}><input type="checkbox" data-a="ap" checked><span>alimentar<br>integrados</span></label>
       <span class="sp"></span><span class="tstat" id="tstat">t = 0</span>
       <button class="b l2" data-a="tt">Tabla de<br>verdad</button><button class="b l2" data-a="fit">Ajustar<br>vista</button><button class="b" data-a="clear">Vaciar</button><button class="b" data-a="png">Captura</button>
     </div>
@@ -216,7 +215,6 @@ S.Editor = class {
     r.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (a && a.tagName !== 'SELECT' && a.tagName !== 'INPUT') this.action(a.dataset.a, a); });
     r.querySelector('[data-a=speed]').onchange = e => this.speed = +e.target.value;
     r.querySelector('[data-a=dt]').onchange = e => { this.dt = +e.target.value; this.recompile(); };
-    r.querySelector('[data-a=ap]').onchange = e => { this.autoPower = e.target.checked; this.recompile(); };
     const sv = this.svg;
     sv.addEventListener('mousedown', e => this.md(e)); window.addEventListener('mousemove', e => this.mm(e)); window.addEventListener('mouseup', e => this.mu(e));
     sv.addEventListener('wheel', e => { e.preventDefault(); const p = this.toDoc(e), f = e.deltaY > 0 ? 1.1 : 0.9; this.view.x = p.x - (p.x - this.view.x) * f; this.view.y = p.y - (p.y - this.view.y) * f; this.view.k *= f; this.dirty = true; }, { passive: false });
