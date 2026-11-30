@@ -332,6 +332,7 @@ B.Editor = class {
       if (hk) { const k2 = hk.dataset.k; if (k2 === wf.from && !wf.pts.length) { this.wf = null; this.hint('Cable cancelado.'); this.dirty = true; return; }
         const b = this.board, w = { id: 'b' + b.nid++, type: 'WIRE', a: wf.from, b: k2, color: wf.color || this.autoColor(wf.from, k2) }; if (wf.pts.length) w.pts = wf.pts.slice(); b.items.push(w); this.sel = w.id; this.wf = null; this.hint(''); this.changed(); return; }
       wf.pts.push(nudge(p)); this.hint('Codo añadido. Sigue picando para más codos y termina en un agujero (Esc cancela).'); this.dirty = true; return; }
+    const sdr = t.closest && t.closest('[data-sdrag]'); if (sdr && this.running && e.button === 0 && !this.tool && !e.shiftKey && !e.altKey) { const it = this.board.items.find(i => i.id === sdr.dataset.sid); if (it) { e.preventDefault(); this.sel = it.id; this.showProps(); this.dr = { id: it.id, kind: 'sdrag', mode: sdr.dataset.sdrag, moved: false, mv: false, sx: e.clientX, sy: e.clientY }; if (this.dr.mode === 'joy') this.applyStim(it, 'sw', 1); else this.sdMove(this.dr, e); this.dirty = true; return; } }
     const mcb = t.closest && t.closest('[data-mcubox]'); if (mcb && !hk && !this.tool && e.button === 0) { this.sel = 'mcu'; if (this.mcuHide) { this.mcuHide = false; this.showProps(); } const mp = this.board.mcu.pos || { x: 0, y: 0 }; this.dr = { id: null, kind: 'mcu', ox: p.x - mp.x, oy: p.y - mp.y, moved: false, sx: e.clientX, sy: e.clientY }; this.hint('Placa seleccionada: arrástrala para moverla · Supr la elimina · doble clic abre su programa.'); this.showProps(); this.dirty = true; return; }
     const mj = t.closest && t.closest('[data-mbj]'); if (mj) { const m = this.board.mb, k = mj.dataset.mbj, seq = [5, 3.3, 0], i = seq.indexOf(m[k]); m[k] = seq[(i + 1) % 3]; this.changed(); return; }
     const lc = t.closest && t.closest('[data-lach]'); if (lc) { this.dr = { id: lc.dataset.item, kind: 'lach', idx: lc.dataset.lach, moved: false, sx: e.clientX, sy: e.clientY }; this.sel = lc.dataset.item; this.dirty = true; return; }
@@ -366,6 +367,7 @@ B.Editor = class {
     this.mouse = this.toDoc(e);
     if (this.wc && Math.abs(e.clientX - this.wc.sx) + Math.abs(e.clientY - this.wc.sy) > 5) this.wc.moved = true;
     const d = this.dr;
+    if (d && d.kind === 'sdrag') { this.sdMove(d, e); return; }
     if (d) {
       if (Math.abs(e.clientX - d.sx) + Math.abs(e.clientY - d.sy) > 4) d.moved = true;
       if (d.moved && d.kind === 'gmove') { const m = this.mouse, cur = this.nearestHole(m), g = B.parseKey(d.grab), c = B.parseKey(cur), dc = c.col - g.col, dr = ROWS.indexOf(c.row) - ROWS.indexOf(g.row), dx = B.hx(c.col) - B.hx(g.col), dy = ROWY[c.row] - ROWY[g.row], dbb = c.bb - g.bb, nw = {};
@@ -402,6 +404,7 @@ B.Editor = class {
     if (this.mq) { const q = this.mq; this.mq = null;
       if (Math.abs(e.clientX - q.sx) + Math.abs(e.clientY - q.sy) > 5) this.pickBox(q);
       this.showProps(); this.dirty = true; }
+    if (this.dr && this.dr.kind === 'sdrag') { const d = this.dr, it = this.board.items.find(i => i.id === d.id); this.dr = null; if (it && d.mode === 'joy') { if (it.stim.sw) this.applyStim(it, 'sw', 0); if (!e.shiftKey) { this.applyStim(it, 'x', 0); this.applyStim(it, 'y', 0); } } }
     if (this.dr) { const d = this.dr; this.dr = null; if (d.moved) { this.changed(); } }
     if (this.wc) { const w = this.wc; this.wc = null; this.pend = null; if (!w.moved) { this.wf = { from: w.from, pts: [] }; this.hint('Cable: pica en zonas libres para crear codos y termina en un agujero. Esc cancela.'); } else if (!this.nearestKey(this.toDoc(e))) { this.wf = { from: w.from, pts: [nudge(this.toDoc(e))] }; this.hint('Codo añadido. Sigue picando y termina en un agujero. Esc cancela.'); } if (w.moved) { const k2 = this.nearestKey(this.toDoc(e)); if (k2 && k2 !== w.from) { const b = this.board; b.items.push({ id: 'b' + b.nid++, type: 'WIRE', a: w.from, b: k2, color: this.autoColor(w.from, k2) }); this.sel = 'b' + (b.nid - 1); this.changed(); } } this.dirty = true; }
     if (this.pressed) { const it = this.pressed; this.pressed = null; const ix = this.refs[it.id]; if (this.sim.parts[ix]) this.sim.parts[ix].closed = false; this.dirty = true; }
@@ -514,15 +517,30 @@ B.Editor = class {
       if (q.type === 'bool') h += `<label class="chk hs-c"><input type="checkbox" data-sk="${q.k}" ${v ? 'checked' : ''}> ${esc(q.label)}</label>`;
       else if (q.type === 'btn') h += `<button class="b sm" data-sk="${q.k}">${esc(q.label)}</button>`;
       else if (q.type === 'sel') h += `<label class="hs-c">${esc(q.label)} <select data-sk="${q.k}">${q.opts.map((o, n) => `<option value="${n + (q.base || 0)}" ${(+v) === n + (q.base || 0) ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
-      else h += `<label class="hs-c">${esc(q.label)} <b data-sv="${q.k}">${this.fmtStim(it, q.k)}</b><input type="range" data-sk="${q.k}" ${q.log ? `min="${Math.log10(q.min)}" max="${Math.log10(q.max)}" step="0.01" value="${Math.log10(Math.max(v, q.min))}"` : `min="${q.min}" max="${q.max}" step="${q.step || 1}" value="${v}"`}></label>`; });
+      else h += `<label class="hs-c">${esc(q.label)} ${q.names ? `<b data-sv="${q.k}">${this.fmtStim(it, q.k)}</b>` : `<input type="text" inputmode="decimal" class="num2" data-sn="${q.k}" value="${this.numStim(q, v)}" title="Valor exacto (Intro para aplicar)">${q.unit ? `<small>${esc(q.unit)}</small>` : ''}`}<input type="range" data-sk="${q.k}" ${q.log ? `min="${Math.log10(q.min)}" max="${Math.log10(q.max)}" step="0.01" value="${Math.log10(Math.max(v, q.min))}"` : `min="${q.min}" max="${q.max}" step="${q.step || 1}" value="${v}"`}></label>`; });
     return h; }
+  applyStim(it, k, v) { it.stim[k] = v; const ix = this.refs[it.id], sp = typeof ix === 'number' ? this.sim.parts[ix] : null; if (sp) sp.stim[k] = v; this.dirty = true;
+    const host = this._shost, box = host && host.querySelector('.hs[data-hid="' + it.id + '"]'); if (!box) return; const c = SC().CAT[it.kind].stim.find(q => q.k === k), o = box.querySelector('[data-sv="' + k + '"]'); if (o) o.textContent = this.fmtStim(it, k);
+    const n = box.querySelector('[data-sn="' + k + '"]'); if (n && n !== document.activeElement) n.value = this.numStim(c, v);
+    const r = box.querySelector('input[type=range][data-sk="' + k + '"]'); if (r) r.value = c.log ? Math.log10(Math.max(v, c.min)) : v;
+    const ck = box.querySelector('input[type=checkbox][data-sk="' + k + '"]'); if (ck) ck.checked = !!v; }
+  numStim(c, v) { const d = c.step && c.step < 1 ? (c.step < 0.1 ? 2 : 1) : 0; return Math.abs(v) >= 1000 ? Math.round(v) : +(+v).toFixed(d); }
+  sdMove(d, e) {
+    const el = this.root.querySelector(`[data-sdrag][data-sid="${d.id}"]`), it = this.board.items.find(i => i.id === d.id); if (!el || !it) return; const m = el.getScreenCTM(); if (!m) return;
+    const sv = el.ownerSVGElement, pt = sv.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const l = pt.matrixTransform(m.inverse()), dx = l.x - (+el.getAttribute('cx')), dy = l.y - (+el.getAttribute('cy'));
+    if (d.mode === 'pot') { const a = Math.atan2(dx, -dy) * 180 / Math.PI; this.applyStim(it, 'pos', Math.round(Math.min(100, Math.max(0, (a + 135) / 2.7)) * 10) / 10); }
+    else if (d.mode === 'joy') { if (!d.mv) { if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 4) return; d.mv = true; if (it.stim.sw) this.applyStim(it, 'sw', 0); }
+      let ux = dx / .16, uy = -dy / .16; const r = Math.hypot(ux, uy); if (r > 100) { ux *= 100 / r; uy *= 100 / r; } this.applyStim(it, 'x', Math.round(ux)); this.applyStim(it, 'y', Math.round(uy)); }
+  }
   stimStrip(host) {
+    this._shost = host;
     const its = this.board.items.filter(i => i.type === 'SENS' && SC().CAT[i.kind] && (SC().CAT[i.kind].stim || []).length), sig = its.map(i => i.id + i.kind).join() + '|' + this.sel;
     if (host._sig !== sig) { host._sig = sig; const cnt = {}, tot = {}; its.forEach(i => tot[i.kind] = (tot[i.kind] || 0) + 1);
       host.innerHTML = its.map(i => { cnt[i.kind] = (cnt[i.kind] || 0) + 1; return `<div class="hs${this.sel === i.id ? ' on' : ''}" data-hid="${i.id}"><b class="hn" title="Seleccionar en la placa">${esc(SC().CAT[i.kind].name)}${tot[i.kind] > 1 ? ' ' + cnt[i.kind] : ''}</b>${this.stimHTML(i)}</div>`; }).join('');
       host.querySelectorAll('.hs').forEach(box => { const it = this.board.items.find(x => x.id === box.dataset.hid); if (!it) return;
         box.querySelector('.hn').onclick = () => { this.sel = it.id; this.dirty = true; this.showProps(); };
-        box.querySelectorAll('[data-sk]').forEach(i => { const k = i.dataset.sk, ap = (v) => { it.stim[k] = v; const ix = this.refs[it.id], sp = typeof ix === 'number' ? this.sim.parts[ix] : null; if (sp) sp.stim[k] = v; this.dirty = true; const o = box.querySelector('[data-sv="' + k + '"]'); if (o) o.textContent = this.fmtStim(it, k); };
+        box.querySelectorAll('[data-sn]').forEach(n => { const k = n.dataset.sn, c = SC().CAT[it.kind].stim.find(q => q.k === k); n.onchange = () => { let v = parseFloat(String(n.value).replace(',', '.')); if (!isFinite(v)) { n.value = this.numStim(c, it.stim[k]); return; } v = Math.min(c.max, Math.max(c.min, v)); this.applyStim(it, k, v); n.value = this.numStim(c, v); }; n.onkeydown = (ev) => { if (ev.key === 'Enter') n.blur(); }; });
+        box.querySelectorAll('[data-sk]').forEach(i => { const k = i.dataset.sk, ap = (v) => this.applyStim(it, k, v);
           if (i.type === 'range') i.oninput = () => { const c = SC().CAT[it.kind].stim.find(q => q.k === k); ap(c.log ? Math.round(Math.pow(10, +i.value) * 100) / 100 : +i.value); }; else if (i.type === 'checkbox') i.onchange = () => ap(i.checked ? 1 : 0); else if (i.tagName === 'SELECT') i.onchange = () => ap(+i.value); else i.onclick = () => ap(1); }); }); }
     host.hidden = !its.length;
   }

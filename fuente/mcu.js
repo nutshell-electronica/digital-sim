@@ -284,7 +284,7 @@ M.exampleCircuit = function (id, bd) {
   const led = (col, pin, color) => { w(sk(pin), hl(col)); R(hl(col, 'e'), hl(col + 4, 'e'), '330'); items.push({ type: 'LED', a: hl(col + 4, 'c'), b: hl(col + 6, 'c'), color: color || 'red' }); w(hl(col + 6, 'b'), G); };
   const push = (col, pin) => { items.push({ type: 'PUSH', col, r: 5 }); w(sk(pin), hl(col)); w(hl(col, 'j'), G); };
   const sens = (kind, col, extra) => { const d = SC.defaults(kind); items.push(Object.assign({ type: 'SENS', kind, col, r: 5, stim: d.stim, o: d.o }, extra || {})); return (dx) => hl(col + dx); };
-  const pot = (col, pin) => { const p = sens('POT', col); w(p(0), VA); w(p(4), G); w(p(2), sk(pin)); };
+  const pot = (col, pin) => { const p = sens('POT', col); w(p(0), VA); w(p(2), G); w(p(1), sk(pin)); };
   const AN = P.AN, AN2 = P.AN2;
   const bus = () => ({ sda: uno ? 'A4' : 8, scl: uno ? 'A5' : 9 });
   switch (id) {
@@ -316,7 +316,7 @@ M.exampleCircuit = function (id, bd) {
     case 'oled': { const b = bus(), o = sens('OLED', 5); w(o(0), G); w(o(1), V3); w(o(2), sk(b.scl)); w(o(3), sk(b.sda)); break; }
     case 'rfid': case 'rfid_dump': { const r = sens('RC522', 5), sp = uno ? { k: 13, mi: 12, mo: 11 } : { k: 12, mi: 13, mo: 11 }; w(r(0), sk(10)); w(r(1), sk(sp.k)); w(r(2), sk(sp.mo)); w(r(3), sk(sp.mi)); w(r(5), G); w(r(6), sk(P.B)); w(r(7), V3);
       if (id === 'rfid') { led(20, P.L, 'green'); led(27, P.L2, 'red'); } break; }
-    case 'mcp3008': { sens('MCP3008', 5); const p = sens('POT', 22), hi = (dx) => hl(5 + dx, 'j'); w(p(0), VA); w(p(4), G); w(p(2), hl(5));
+    case 'mcp3008': { sens('MCP3008', 5); const p = sens('POT', 22), hi = (dx) => hl(5 + dx, 'j'); w(p(0), VA); w(p(2), G); w(p(1), hl(5));
       w(hi(0), VA); w(hi(1), VA); w(hi(2), G); w(hi(7), G); w(hi(3), sk(uno ? 13 : 12)); w(hi(4), sk(uno ? 12 : 13)); w(hi(5), sk(11)); w(hi(6), sk(P.B)); break; }
     default: return null;
   }

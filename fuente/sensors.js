@@ -29,18 +29,18 @@ const statsOf = (sv) => (sv && sv.st) || {};
 const reg = (kind, c) => { c.kind = kind; CAT[kind] = c; if (c.model) SENS[kind] = c.model; return c; };
 
 /* Potenciómetro rotativo 10 kΩ */
-reg('POT', { name: 'Potenciómetro', group: 'Sensores', desc: 'Potenciómetro rotativo lineal. Con A a +V y B a GND, la patilla central (cursor) da una tensión entre 0 y +V proporcional al giro (en sentido horario el cursor se acerca a A).',
-  pins: [{ n: 'A', dx: 0 }, { n: 'W', dx: 2 }, { n: 'B', dx: 4 }], box: { x: -20, y: -104, w: 112, h: 108 },
-  stim: [{ k: 'pos', label: 'Giro del eje', unit: '%', min: 0, max: 100, step: 1, def: 50 }], props: [{ k: 'r', label: 'Valor', opts: ['1k', '10k', '100k'], def: '10k' }],
+reg('POT', { name: 'Potenciómetro', group: 'Sensores', desc: 'Potenciómetro rotativo lineal con 3 patillas consecutivas (A, W, B). Con A a +V y B a GND, la patilla central W (cursor) da una tensión entre 0 y +V proporcional al giro (en sentido horario el cursor se acerca a A). Mientras simulas, arrastra la aguja sobre el dibujo; también puedes usar el deslizador o escribir el valor en la barra superior.',
+  pins: [{ n: 'A', dx: 0 }, { n: 'W', dx: 1 }, { n: 'B', dx: 2 }], box: { x: -24, y: -76, w: 84, h: 80 },
+  stim: [{ k: 'pos', label: 'Giro del eje', unit: '%', min: 0, max: 100, step: 0.1, def: 50 }], props: [{ k: 'r', label: 'Valor', opts: ['1k', '10k', '100k'], def: '10k' }],
   model(s, p) { const R = Math.max(parseV(p.o.r) || 1e4, 100), x = clamp((p.stim.pos || 0) / 100, 0, 1); lnk(p, 0, 1, 1 / Math.max(R * (1 - x), 0.5)); lnk(p, 1, 2, 1 / Math.max(R * x, 0.5)); },
-  readout: (it, sv) => `Giro ${it.stim.pos}% · ${it.o.r}Ω`,
+  readout: (it, sv) => `Giro ${String(+(+it.stim.pos).toFixed(1)).replace('.', ',')}% · ${it.o.r}Ω`,
   draw(it, sv) { const a = -135 + 270 * (it.stim.pos / 100);
-    return `<rect x="-20" y="-66" width="112" height="60" rx="3" fill="#2b5d9e" stroke="#163a6b"/><text x="36" y="-12" font-size="8" font-weight="700" text-anchor="middle" fill="#cfe0f5">${esc(it.o.r)} Ω · B</text>
+    return `<g transform="translate(18,0) scale(.7) translate(-36,0)"><rect x="-20" y="-66" width="112" height="60" rx="3" fill="#2b5d9e" stroke="#163a6b"/><text x="36" y="-12" font-size="10" font-weight="700" text-anchor="middle" fill="#cfe0f5">${esc(it.o.r)} Ω</text>
       <circle cx="36" cy="-58" r="44" fill="#1d1f21" stroke="#000"/><circle cx="36" cy="-58" r="36" fill="#2a2d30"/>${Array.from({ length: 21 }, (_, i) => { const t = (-135 + 13.5 * i) * Math.PI / 180; return `<line x1="${36 + 38 * Math.sin(t)}" y1="${-58 - 38 * Math.cos(t)}" x2="${36 + 43 * Math.sin(t)}" y2="${-58 - 43 * Math.cos(t)}" stroke="#d8d8d0" stroke-width="${i % 5 === 0 ? 1.8 : .8}"/>`; }).join('')}
-      <g transform="rotate(${a} 36 -58)"><circle cx="36" cy="-58" r="28" fill="#3a3e42" stroke="#111"/><rect x="33.5" y="-84" width="5" height="22" rx="2" fill="#f2efe4"/><circle cx="36" cy="-58" r="9" fill="#9da3a8" stroke="#5a5f63"/></g>${pinsSvg(this, true, '#cfe0f5', 5)}`; } });
+      <g transform="rotate(${a} 36 -58)"><circle cx="36" cy="-58" r="28" fill="#3a3e42" stroke="#111"/><rect x="33.5" y="-84" width="5" height="22" rx="2" fill="#f2efe4"/><circle cx="36" cy="-58" r="9" fill="#9da3a8" stroke="#5a5f63"/></g></g>${pinsSvg(this, true, '#2b5d9e', 5)}<circle data-sdrag="pot" data-sid="${it.id}" cx="18" cy="${-58 * .7}" r="${44 * .7}" fill="transparent" style="cursor:grab"><title>Mientras simulas: arrastra para girar el eje</title></circle>`; } });
 
 /* Joystick analógico KY-023 */
-reg('JOY', { name: 'Joystick KY-023', group: 'Sensores', desc: 'Dos potenciómetros de 10 kΩ (ejes X e Y) y un pulsador (SW, activo a GND; usa INPUT_PULLUP). Centro ≈ 2,5 V.',
+reg('JOY', { name: 'Joystick KY-023', group: 'Sensores', desc: 'Dos potenciómetros de 10 kΩ (ejes X e Y) y un pulsador (SW, activo a GND; usa INPUT_PULLUP). Centro ≈ 2,5 V. Mientras simulas, arrastra la palanca sobre el dibujo (al soltar vuelve al centro; con Mayús se queda donde la sueltes) y haz clic en ella para pulsar SW.',
   pins: [{ n: 'GND', dx: 0 }, { n: '+5V', dx: 1 }, { n: 'VRx', dx: 2 }, { n: 'VRy', dx: 3 }, { n: 'SW', dx: 4 }], box: { x: -80, y: -250, w: 232, h: 254 },
   stim: [{ k: 'x', label: 'Eje X', unit: '', min: -100, max: 100, step: 1, def: 0 }, { k: 'y', label: 'Eje Y', unit: '', min: -100, max: 100, step: 1, def: 0 }, { k: 'sw', label: 'Pulsar la palanca', type: 'bool', def: 0 }],
   model(s, p) { const R = 1e4, ux = clamp((p.stim.x + 100) / 200, 0, 1), uy = clamp((-p.stim.y + 100) / 200, 0, 1);
@@ -50,7 +50,7 @@ reg('JOY', { name: 'Joystick KY-023', group: 'Sensores', desc: 'Dos potenciómet
     return `<rect x="-80" y="-244" width="184" height="236" rx="4" fill="#1b2a3a" stroke="#0b141d"/><rect x="-70" y="-236" width="164" height="220" rx="3" fill="#20344a"/>${hole(-68, -228)}${hole(92, -228)}${hole(-68, -22)}${hole(92, -22)}
       <rect x="-30" y="-196" width="124" height="124" rx="3" fill="#0f1114" stroke="#000"/><circle cx="32" cy="-134" r="48" fill="#25282c"/><circle cx="32" cy="-134" r="40" fill="#15171a"/>
       <g transform="translate(${dx} ${dy})"><circle cx="32" cy="-134" r="30" fill="#2c3035" stroke="#000"/><circle cx="32" cy="-134" r="24" fill="#3b4046"/><circle cx="32" cy="-134" r="14" fill="#2f3338" stroke="#16181a"/>${Array.from({ length: 16 }, (_, i) => `<line x1="${32 + 25 * Math.cos(i * Math.PI / 8)}" y1="${-134 + 25 * Math.sin(i * Math.PI / 8)}" x2="${32 + 29 * Math.cos(i * Math.PI / 8)}" y2="${-134 + 29 * Math.sin(i * Math.PI / 8)}" stroke="#15171a" stroke-width="1.6"/>`).join('')}</g>
-      <text x="32" y="-52" font-size="10" font-weight="700" text-anchor="middle" fill="#dbe7f2">KY-023</text>${pinsSvg(this, true, '#dbe7f2', -14)}`; } });
+      <text x="32" y="-52" font-size="10" font-weight="700" text-anchor="middle" fill="#dbe7f2">KY-023</text>${pinsSvg(this, true, '#dbe7f2', -14)}<circle data-sdrag="joy" data-sid="${it.id}" cx="32" cy="-134" r="40" fill="transparent" style="cursor:grab"><title>Mientras simulas: arrastra la palanca · clic = pulsar · Mayús al soltar = no vuelve al centro</title></circle>`; } });
 
 /* Fotorresistencia LDR GL5528 */
 reg('LDR', { name: 'Fotorresistencia (LDR)', group: 'Sensores', desc: 'LDR GL5528: ≈15 kΩ a 10 lux, ≈1 kΩ a 1000 lux, > 500 kΩ casi a oscuras (γ ≈ 0,6). Se usa en divisor de tensión con una resistencia fija.',
