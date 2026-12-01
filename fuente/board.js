@@ -101,7 +101,7 @@ B.compile = function (board, ctx) {
       case 'SENS': { const c = SC().CAT[it.kind]; if (!c) break; const R = B.rowsOf(it), ks = c.pins.map(q => N(hole(it.col + q.dx, q.hi ? R.hi : R.lo)));
         it.stim = Object.assign(SC().defaults(it.kind).stim, it.stim); it.o = Object.assign(SC().defaults(it.kind).o, it.o);
         if (c.rgb) { const ca = it.o.tipo === 'ánodo común', K = ks[1]; refs[it.id] = [['red', ks[0]], ['green', ks[2]], ['blue', ks[3]]].map(([col, k]) => push(it, { type: 'LED', color: col, pinIds: ca ? [K, k] : [k, K] })); }
-        else refs[it.id] = push(it, { type: 'SENS', kind: it.kind, stim: it.stim, o: it.o, label: c.name, pinIds: ks }); break; }
+        else refs[it.id] = push(it, { type: 'SENS', kind: it.kind, stim: it.stim, o: it.o, label: c.name, pinIds: ks, fs: c.fs ? (it.fs = it.fs || {}) : undefined }); break; }
       case 'DMM': if (it.red && it.black && it.mode !== 'R') refs[it.id] = push(it, { type: it.mode === 'A' ? 'AMM' : 'VM', pinIds: [N(it.red), N(it.black)] }); break;
       case 'LP': break;
     }
@@ -162,7 +162,8 @@ B.Editor = class {
     <details><summary>Integrados</summary>${ics.map(d => btn('IC:' + d.id, d.name, d.desc)).join('')}</details>
     <details><summary>Instrumentos</summary>${btn('DMM', 'Multímetro')}${btn('LP', 'Sonda lógica')}${btn('LA', 'Analizador lógico')}</details>
     <details><summary>Alimentación y placas</summary>${btn('MB102', 'Fuente MB102 (3,3/5 V)')}${btn('MCU:UNO', 'Arduino UNO')}${btn('MCU:ESP32', 'ESP32-S3 DevKitC-1')}${btn('MCU:none', 'Quitar placa MCU')}<button class="pi" data-t="BB2" title="Añade (o quita) una segunda protoboard debajo, en paralelo. Sus carriles no tienen alimentación: llévala tú con cables."><svg class="th" viewBox="0 0 44 36" width="44" height="36"><rect x="3" y="3" width="38" height="13" rx="2" fill="#EFEDE6" stroke="#8a877f"/><rect x="3" y="20" width="38" height="13" rx="2" fill="#EFEDE6" stroke="#B85D34" stroke-width="1.6"/><path d="M8 7h28M8 11h28M8 24h28M8 28h28" stroke="#8a877f" stroke-dasharray="1.5 2.5"/></svg><span>Protoboard 2 (debajo)</span></button></details>
-    <details><summary>Sensores y actuadores</summary>${['Sensores', 'Actuadores'].map(g => `<div class="pgrp">${g}</div>` + SC().KINDS.filter(k => SC().CAT[k].group === g).map(k => `<button class="pi" draggable="true" data-t="SENS:${k}" title="${esc(SC().CAT[k].desc)}">${SC().thumb(k)}<span>${esc(SC().CAT[k].name)}</span></button>`).join('')).join('')}</details>`;
+    <details><summary>Sensores y actuadores</summary>${['Sensores', 'Actuadores'].map(g => `<div class="pgrp">${g}</div>` + SC().KINDS.filter(k => SC().CAT[k].group === g).map(k => `<button class="pi" draggable="true" data-t="SENS:${k}" title="${esc(SC().CAT[k].desc)}">${SC().thumb(k)}<span>${esc(SC().CAT[k].name)}</span></button>`).join('')).join('')}</details>
+    <details><summary>Pod dron eXploraVTOL</summary>${SC().KINDS.filter(k => SC().CAT[k].group === 'Pod dron eXploraVTOL').map(k => `<button class="pi" draggable="true" data-t="SENS:${k}" title="${esc(SC().CAT[k].desc)}">${SC().thumb(k)}<span>${esc(SC().CAT[k].name)}</span></button>`).join('')}</details>`;
     el.addEventListener('click', e => { const b = e.target.closest('.pi'); if (!b) return; const t = b.dataset.t;
       if (t.startsWith('MCU:')) { const n = t.slice(4); this.board.mcu = n === 'none' ? null : { board: n, code: this.board.mcu && this.board.mcu.code }; this.sel = this.board.mcu ? 'mcu' : null; this.changed(); this.onChange && this.onChange('mcu'); return; }
       if (t === 'BB2') { this.toggleBB2(); return; }
@@ -524,7 +525,7 @@ B.Editor = class {
     const n = box.querySelector('[data-sn="' + k + '"]'); if (n && n !== document.activeElement) n.value = this.numStim(c, v);
     const r = box.querySelector('input[type=range][data-sk="' + k + '"]'); if (r) r.value = c.log ? Math.log10(Math.max(v, c.min)) : v;
     const ck = box.querySelector('input[type=checkbox][data-sk="' + k + '"]'); if (ck) ck.checked = !!v; }
-  numStim(c, v) { const d = c.step && c.step < 1 ? (c.step < 0.1 ? 2 : 1) : 0; return Math.abs(v) >= 1000 ? Math.round(v) : +(+v).toFixed(d); }
+  numStim(c, v) { const d = c.step && c.step < 1 ? Math.min(6, Math.ceil(-Math.log10(c.step) - 1e-9)) : 0; return Math.abs(v) >= 1000 ? Math.round(v) : +(+v).toFixed(d); }
   sdMove(d, e) {
     const el = this.root.querySelector(`[data-sdrag][data-sid="${d.id}"]`), it = this.board.items.find(i => i.id === d.id); if (!el || !it) return; const m = el.getScreenCTM(); if (!m) return;
     const sv = el.ownerSVGElement, pt = sv.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const l = pt.matrixTransform(m.inverse()), dx = l.x - (+el.getAttribute('cx')), dy = l.y - (+el.getAttribute('cy'));
@@ -544,8 +545,8 @@ B.Editor = class {
           if (i.type === 'range') i.oninput = () => { const c = SC().CAT[it.kind].stim.find(q => q.k === k); ap(c.log ? Math.round(Math.pow(10, +i.value) * 100) / 100 : +i.value); }; else if (i.type === 'checkbox') i.onchange = () => ap(i.checked ? 1 : 0); else if (i.tagName === 'SELECT') i.onchange = () => ap(+i.value); else i.onclick = () => ap(1); }); }); }
     host.hidden = !its.length;
   }
-  fmtStim(it, k) { const c = SC().CAT[it.kind].stim.find(q => q.k === k), v = it.stim[k]; if (c.names) return c.names[Math.round(v)] || ''; return (Math.abs(v) >= 1000 ? Math.round(v) : (+v).toFixed(c.step && c.step < 1 ? (c.step < 0.1 ? 2 : 1) : 0)).toString().replace('.', ',') + (c.unit ? ' ' + c.unit : ''); }
-  sensProps(it) { const c = SC().CAT[it.kind]; let h = `<p class="mut">${esc(c.desc)}</p><div class="dmm" id="sread">—</div>`;
+  fmtStim(it, k) { const c = SC().CAT[it.kind].stim.find(q => q.k === k), v = it.stim[k]; if (c.names) return c.names[Math.round(v)] || ''; return (Math.abs(v) >= 1000 ? Math.round(v) : (+v).toFixed(c.step && c.step < 1 ? Math.min(6, Math.ceil(-Math.log10(c.step) - 1e-9)) : 0)).toString().replace('.', ',') + (c.unit ? ' ' + c.unit : ''); }
+  sensProps(it) { const c = SC().CAT[it.kind]; let h = `<p class="mut">${esc(c.desc)}</p><div class="dmm" id="sread" style="white-space:pre-line">—</div>${c.files ? '<div id="sfiles" class="sfiles"></div>' : ''}`;
     if ((c.stim || []).length) h += `<p class="mut sm">Los controles del sensor (${esc(c.stim.map(q => q.label).join(', '))}) están en la barra superior.</p>`;
     (c.props || []).forEach(q => { h += `<label>${esc(q.label)}<select data-so="${q.k}">${q.opts.map(o => `<option value="${esc(o)}" ${it.o[q.k] === o ? 'selected' : ''}>${esc(q.fmt ? q.fmt(o) : o)}</option>`).join('')}</select></label>`; });
     return h; }
@@ -554,10 +555,15 @@ B.Editor = class {
     if (it.type === 'IC') { const t = this.root.querySelector('#pintab'), ix = this.refs[it.id], sp = this.sim.parts[ix]; if (t && sp) { const d = sp.def; let h = '<table class="pt"><tr><th>Pata</th><th>Nombre</th><th>V</th><th>Nivel</th></tr>';
       for (let k = 1; k <= d.n; k++) { const n = sp.pins[k - 1], v = n != null ? this.sim.v[n] : null; const lv = v == null ? '—' : v >= (sp.fam.kind === 'ttl' ? 2 : 0.7 * (sp.vcc || 5)) ? '1' : v <= (sp.fam.kind === 'ttl' ? 0.8 : 0.3 * (sp.vcc || 5)) ? '0' : '?'; h += `<tr><td>${k}</td><td>${esc(d.pn[k] || '')}</td><td>${v == null ? '—' : v.toFixed(2)}</td><td>${lv}</td></tr>`; }
       t.innerHTML = h + '</table>' + (sp.burned ? '<p class="warn">Integrado dañado.</p>' : ''); } }
-    if (it.type === 'SENS') { const el = this.root.querySelector('#sread'), c = SC().CAT[it.kind], ix = this.refs[it.id]; if (el && c) { const sp0 = typeof ix === 'number' ? this.sim.parts[ix] : null; el.textContent = sp0 && sp0.st && sp0.st.burned ? '⚠ QUEMADO: ' + (this.fire[it.id] || 'sobretensión') : c.readout ? c.readout(it, sp0) : ''; } }
+    if (it.type === 'SENS') { const el = this.root.querySelector('#sread'), c = SC().CAT[it.kind], ix = this.refs[it.id]; if (el && c) { const sp0 = typeof ix === 'number' ? this.sim.parts[ix] : null; el.textContent = sp0 && sp0.st && sp0.st.burned ? '⚠ QUEMADO: ' + (this.fire[it.id] || 'sobretensión') : c.readout ? c.readout(it, sp0) : ''; if (c.fileList) this.fileBox(it, c, sp0); } }
     if (it.type === 'DMM') { const el = this.root.querySelector('#dmmv'), r = this.dmmRead(it); if (el) el.textContent = r ? r.text : '—'; }
     if (it.type === 'LP') { const el = this.root.querySelector('#lpv'); if (el) { const q = this.lpState(it); el.textContent = q.s === 'H' ? '1 · alto (' + q.v.toFixed(2) + ' V)' : q.s === 'L' ? '0 · bajo (' + q.v.toFixed(2) + ' V)' : 'Z · alta impedancia (' + q.why + ')'; } }
   }
+  fileBox(it, c, sp0) { const box = this.root.querySelector('#sfiles'); if (!box) return; const fl = c.fileList(it, sp0), sig = fl.map(f => f.name + f.size).join('|'); if (box._sig === sig) return; box._sig = sig;
+    box.innerHTML = fl.length ? fl.map(f => `<div class="sf"><span>${esc(f.name)} · ${f.size} B</span><button class="b sm" data-dl="${esc(f.name)}">⬇ Descargar</button><button class="b sm" data-rm="${esc(f.name)}" title="Borrar el fichero de la tarjeta">🗑</button></div>`).join('') : '<p class="mut sm">La tarjeta está vacía.</p>';
+    const fs = () => (sp0 && sp0.fs) || it.fs;
+    box.querySelectorAll('[data-dl]').forEach(b => b.onclick = () => { const n = b.dataset.dl, f = fs(); if (!f || f[n] === undefined) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([f[n]], { type: 'text/csv;charset=utf-8' })); a.download = n.replace(/^\//, ''); document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); });
+    box.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { const f = fs(); if (f) delete f[b.dataset.rm]; box._sig = null; this.dirty = true; }); }
   ohms(it) { // resistencia entre las puntas con el circuito sin alimentar (solo R y cables)
     const par = {}, f = (x) => par[x] === undefined || par[x] === x ? (par[x] = x) : (par[x] = f(par[x])), un = (a, b) => { par[f(a)] = f(b); };
     const items = this.board.items; items.forEach(i => { if (i.type === 'WIRE') un(B.netOf(i.a), B.netOf(i.b)); });

@@ -1,7 +1,7 @@
 /* Arduino UNO / ESP32: transpilador de un subconjunto de C++ de Arduino a JavaScript (generadores) */
 (function (root) {
 'use strict';
-const M = {};
+const M = {}; M.pre = []; M.rhook = [];
 const TYPES = '(?:long\\s+long|long|int|short|char|byte|float|double|bool|boolean|String|uint8_t|uint16_t|uint32_t|uint64_t|int8_t|int16_t|int32_t|size_t|word)';
 const INTT = /^(?:unsigned\s+)?(?:long\s+long|long|int|short|byte|uint8_t|uint16_t|uint32_t|uint64_t|int8_t|int16_t|int32_t|size_t|word)$/;
 const QUAL = '(?:(?:const|static|volatile|unsigned|signed)\\s+)*';
@@ -14,6 +14,7 @@ M.transpile = function (src) {
   const lits = []; let code = src.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, ' ').replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, m => { lits.push(m); return `__S${lits.length - 1}__`; });
   const warn = [];
   code = code.replace(/^\s*#include[^\n]*/gm, '').replace(/^\s*#define\s+(\w+)\s+([^\n]+)/gm, 'const $1 = $2;');
+  M.pre.forEach(f => { code = f(code); });
   const funcs = [];
   // funciones de usuario
   code = code.replace(new RegExp(`(^|[;}\\n])\\s*(?:void|${QUAL}${TYPES})\\s*\\*?\\s*(\\w+)\\s*\\(([^)]*)\\)\\s*\\{`, 'g'), (m, pre, name, params) => {
@@ -42,7 +43,7 @@ M.transpile = function (src) {
   code = code.replace(new RegExp(`${QUAL}(${TYPES})\\s+(\\w+)\\s*\\[\\s*(\\w+)\\s*\\]\\s*;`, 'g'), (m, t, n, sz) => t === 'char' ? `let ${n} = "";` : `let ${n} = new Array(${sz}).fill(0);`);
   // declaraciones con valor
   const intVars = new Set();
-  const declRe = new RegExp(`(^|[;{}(\\n])\\s*(${QUAL})(${TYPES})\\s+\\*?(\\w+)\\s*(=(?!=)|;|,)`, 'g');
+  const declRe = new RegExp(`(?<=^|[;{}(\\n])()\\s*(${QUAL})(${TYPES})\\s+\\*?(\\w+)\\s*(=(?!=)|;|,)`, 'g');
   let out = '', last = 0, mm;
   while ((mm = declRe.exec(code))) {
     const [full, pre, qual, type, name, op] = mm; const isInt = INTT.test((qual + type).replace(/\b(const|static|volatile)\s+/g, '').trim());
@@ -60,7 +61,9 @@ M.transpile = function (src) {
   code = code.replace(/\bsizeof\s*\(\s*(\w+)\s*\)\s*\/\s*sizeof\s*\(\s*\w+\s*\[\s*0\s*\]\s*\)/g, '$1.length').replace(/\bsizeof\s*\(\s*(?!int\b|byte\b|char\b|float\b|long\b)(\w+)\s*\)/g, '$1.length').replace(/\bstrlen\s*\(/g, '__strlen(').replace(/\.length\s*\(\s*\)/g, '.length');
   code = code.replace(/\((?:unsigned\s+)?(?:int|long|short|byte|uint8_t|uint16_t|uint32_t|char)\)\s*\(/g, '__i(').replace(/\((?:unsigned\s+)?(?:int|long|short|byte|uint8_t|uint16_t|uint32_t|char)\)\s*(\w+)/g, '__i($1)').replace(/\((?:float|double)\)\s*/g, '');
   code = code.replace(/\b(?:delay|delayMicroseconds|pulseIn)\s*\(/g, m => 'yield* ' + m).replace(/\b(\w+)\.requestTemperatures\s*\(/g, 'yield* $1.requestTemperatures(');
-  funcs.forEach(f => { code = code.replace(new RegExp(`(?<!function\\*\\s)(?<![\\w.])${f}\\s*\\(`, 'g'), m => 'yield* ' + m); });
+  funcs.forEach(f => { const re = new RegExp(`(?<!function\\*\\s)(?<!yield\\*\\s)(?<![\\w.])${f}\\s*\\(`); let m, guard = 0;
+    while ((m = re.exec(code)) && guard++ < 5000) { let d = 0, j = m.index + m[0].length - 1; for (; j < code.length; j++) { if (code[j] === '(') d++; else if (code[j] === ')' && --d === 0) break; }
+      code = code.slice(0, m.index) + '(yield* ' + code.slice(m.index, j + 1) + ')' + code.slice(j + 1); } });
   // bucles: cede en cada iteración
   const tickIt = (kw) => { let i = 0, o3 = ''; const re = new RegExp(`\\b${kw}\\s*\\(`, 'g'); let m3, l3 = 0; while ((m3 = re.exec(code))) { const p0 = m3.index + m3[0].length - 1, p1 = matchParen(code, p0); if (p1 < 0) break; let j = p1 + 1; while (/\s/.test(code[j])) j++;
       if (kw === 'while' && /\}\s*$/.test(code.slice(Math.max(0, m3.index - 4), m3.index))) { re.lastIndex = p1; continue; }
@@ -151,10 +154,11 @@ class McuCtl {
         return { begin: () => { }, setResolution: (r) => { res = Math.max(9, Math.min(12, r)); }, getDeviceCount: () => sens() ? 1 : 0, isConnected: () => !!sens(),
           requestTemperatures: function* () { const p = sens(); yield p ? 0.75 / Math.pow(2, 12 - res) : 0.001; const q = sens(); if (q) { const stp = 0.0625 * Math.pow(2, 12 - res); val = Math.round(Math.max(-55, Math.min(125, q.stim.temp)) / stp) * stp; conv = true; } else { conv = false; } },
           getTempCByIndex: () => sens() ? val : -127, getTempFByIndex: () => sens() ? val * 1.8 + 32 : -196.6, getTempC: () => sens() ? val : -127 }; }, attachInterrupt: () => { }, digitalPinToInterrupt: (x) => x,
-      __i: (x) => typeof x === 'number' ? Math.trunc(x) : x, __strlen: (s) => String(s).length, __sprintf: sprintf,
+      __i: (x) => typeof x === 'number' ? Math.trunc(x) : (typeof x === 'string' && x.length === 1 ? x.charCodeAt(0) : x), __strlen: (s) => String(s).length, __sprintf: sprintf,
       Serial: { begin: () => { }, print: (x, b) => me.sprint(x, b), println: (x, b) => { me.sprint(x === undefined ? '' : x, b); me.sprint('\n'); }, write: (x) => me.sprint(typeof x === 'number' ? String.fromCharCode(x) : x), available: () => 0, read: () => -1, flush: () => { } },
       __lcd: () => me.mkLcd()
     };
+    M.rhook.forEach(f => f(R, me));
     const keys = Object.keys(R), body = `const {${keys.join(',')}} = R;\n${tr.code}\nreturn { setup: (typeof setup === 'function') ? setup : function*(){}, loop: (typeof loop === 'function') ? loop : function*(){} };`;
     const prog = new Function('R', body)(R);
     this.gen = (function* () { yield* prog.setup(); for (;;) { yield* prog.loop(); yield 1e-5; } })();
@@ -250,7 +254,7 @@ class McuCtl {
   }
 }
 function fmtNum2(x) { return typeof x === 'number' ? fmtNum(x) : String(x); }
-M.McuCtl = McuCtl;
+M.McuCtl = McuCtl; M.sprintf = sprintf; M.fmtNum = fmtNum;
 
 M.EXAMPLES = {
   blink: `// Parpadeo del LED de la placa y de un LED en el pin 8

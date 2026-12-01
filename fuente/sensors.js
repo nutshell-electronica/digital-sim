@@ -293,7 +293,7 @@ Object.keys(SUP).forEach(k => { if (CAT[k]) CAT[k].maxV = SUP[k][2]; });
 E.SENSSUP = SUP;
 
 /* ---------- API pública ---------- */
-const KINDS = Object.keys(CAT);
+const KINDS = Object.keys(CAT); const _reg0 = reg; 
 const defaults = (kind) => { const c = CAT[kind], stim = {}, o = {}; (c.stim || []).forEach(s => { stim[s.k] = s.def === undefined ? 0 : s.def; }); (c.props || []).forEach(p => { o[p.k] = p.def; }); return { stim, o }; };
 const colSpan = (kind) => Math.max(...CAT[kind].pins.map(q => q.dx)) + 1;
 const thumb = (kind) => { const c = CAT[kind], b = c.box, it = Object.assign({ id: 't', kind }, defaults(kind)), w = 44, h = 36, k = Math.min(w / b.w, h / b.h) * .92, sv = c.kind === 'RGB' ? { leds: [1, .4, .8] } : null;
@@ -314,5 +314,5 @@ const sound = (list) => { try {
   Object.keys(audio.osc).forEach(id => { if (!want[id]) { try { audio.osc[id].stop(); } catch (e) { } delete audio.osc[id]; } });
   Object.keys(want).forEach(id => { let o = audio.osc[id]; if (!o) { o = audio.ctx.createOscillator(); o.type = 'square'; o.connect(audio.gain); o.start(); audio.osc[id] = o; } o.frequency.value = want[id]; });
 } catch (e) { } };
-root.SensCat = { CAT, KINDS, defaults, colSpan, thumb, sound, click, esc };
+root.SensCat = { CAT, KINDS, defaults, colSpan, thumb, sound, click, esc, reg, H: { V, drv, lnk, pwr, bus, pinsSvg, hole, smd, chip, led, clamp, statsOf, esc, P, PINC, GOLD, SENS, CAT, E } };
 })(typeof window !== 'undefined' ? window : globalThis);
