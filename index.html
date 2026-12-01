@@ -6109,7 +6109,7 @@ function buildGuide() {
   const g = $('#ov-guide');
   const icrows = Object.keys(DSim.IC).map(k => { const d = DSim.IC[k], h = DSim.dsHref(k); const f = DSim.dsFile(k); if (!f) return `<tr><td><b>${esc(d.name)}</b></td><td>${esc(d.desc)}</td><td class="mut">sin versión HC; búscala en alldatasheet.es</td></tr>`;
     return `<tr><td><b>${esc(d.name)}</b></td><td>${esc(d.desc)}</td><td><a href="${h}" target="_blank" rel="noopener">${esc(f)} · ${DSim.dsMaker(k)} (alldatasheet.es)</a></td></tr>`; }).join('');
-  g.innerHTML = `<button class="ovx" data-close title="Cerrar (Esc)">×</button><div class="guide"><nav class="gtoc"><div class="ih">Contenido</div>${[['g1', '1 · Qué es y cómo se trabaja'], ['g2', '2 · Tablas y Karnaugh'], ['g3', '3 · Esquema lógico'], ['g4', '4 · Protoboard'], ['g5', '5 · Instrumentos'], ['g6', '6 · Programar Arduino / ESP32'], ['g7', '7 · FPGA Alhambra II'], ['g8', '8 · Informe de práctica'], ['g9', '9 · Errores que puedes cometer'], ['g10', '10 · Límites del simulador'], ['g11', '11 · Atajos de teclado'], ['g12', '12 · Hojas de datos']].map(x => `<a href="#" data-sc="${x[0]}">${x[1]}</a>`).join('')}</nav>
+  g.innerHTML = `<button class="ovx" data-close title="Cerrar (Esc)">×</button><div class="guide"><nav class="gtoc"><div class="ih">Contenido</div>${[['g1', '1 · Qué es y cómo se trabaja'], ['g2', '2 · Tablas y Karnaugh'], ['g3', '3 · Esquema lógico'], ['g4', '4 · Protoboard'], ['g5', '5 · Instrumentos'], ['g6', '6 · Programar Arduino / ESP32'], ['g7', '7 · FPGA Alhambra II'], ['g8', '8 · Informe de práctica'], ['g9', '9 · Errores que puedes cometer'], ['g10', '10 · Límites del simulador'], ['g11', '11 · Atajos de teclado'], ['g13', '12 · Pod del dron y SANT·SIM'], ['g12', '13 · Hojas de datos']].map(x => `<a href="#" data-sc="${x[0]}">${x[1]}</a>`).join('')}</nav>
   <article>
   <h1>Guía de uso</h1><p class="lead">El simulador no monta nada por ti: parte de un espacio vacío y trabaja con las mismas piezas y medidas que en el taller. Deja cometer errores y los muestra como los vería el instrumento.</p>
 
@@ -6180,7 +6180,19 @@ function buildGuide() {
   <h2 id="g11">11 · Atajos de teclado</h2>
   <p><b>1–8</b> módulo · <b>PgUp / PgDn</b> anterior / siguiente · <b>Inicio</b> primera página · <b>O</b> índice · <b>G</b> siglas · <b>?</b> ayuda · <b>F</b> pantalla completa · <b>Esc</b> cierra paneles o cancela la herramienta · <b>Supr</b> borra la selección.</p>
 
-  <h2 id="g12">12 · Hojas de datos</h2>
+  <h2 id="g13">12 · Pod del dron y enlace con SANT·SIM</h2>
+  <p>Con la placa <b>ESP32-S3</b> hay un grupo de ejemplos «Dron · …» (en el desplegable «Ejemplos»): cada sensor del pod eXploraVTOL por separado (BME280, SCD41, PMS5003, GPS, Pitot, microSD, MAVLink) y el <b>POD COMPLETO</b>, que monta el circuito y el programa. Pulsa «Compilar y simular» y mira el monitor serie.</p>
+  <ul><li><b>Entorno de vuelo + sonda Pitot</b>: una pieza de ayuda (no es electrónica) que fija las condiciones que miden todos los sensores a la vez: velocidad, altitud, presión, temperatura, humedad, CO₂, partículas, satélites y rumbo. Si pones el origen de un sensor en «Manual», ese sensor usa sus propios controles.</li>
+  <li><b>⤢ Sensores</b> (barra superior): amplía la barra de controles de los sensores para ver y mover todos a la vez sin tapar el monitor serie. Se cierra con Esc.</li>
+  <li><b>Fuente del entorno</b> (propiedad de esa pieza): «Vuelo de ejemplo» (92 s: despegue vertical, crucero con una columna de humo y aterrizaje) o <b>«SANT·SIM (en vivo)»</b>, que toma los datos del simulador de vuelo abierto en otra pestaña: posición GPS, velocidad aerodinámica, altitud, presión, temperatura, humedad, CO₂ y partículas del punto exacto donde está el dron.</li></ul>
+  <p><b>Cómo conectarlos.</b> En SANT·SIM, pestaña «Electrónica adicional» del hangar: activa «Enviar datos» y pulsa «Abrir el simulador digital» (o abre este simulador con <b>?dron=1</b> al final de la dirección, que ya monta el pod con la fuente en vivo). Las dos pestañas tienen que abrirse desde la web (https) en el mismo navegador; desde archivos locales no se comunican. Mantén la velocidad de simulación en 1×. Si el simulador de vuelo se pausa o se cierra, el pod conserva los últimos valores y la pieza lo indica.</p>
+  <p><b>Panel «▤ Datos»</b> (botón junto a «Sensores»; aparece cuando hay un entorno de vuelo en la placa):</p>
+  <ul><li>Indicadores en vivo (PM2,5, CO₂, temperatura, humedad, altura, velocidad, satélites) y cinco gráficas: altura y velocidad, partículas, CO₂, temperatura y humedad, y la traza del GPS coloreada por PM2,5.</li>
+  <li>Registra una muestra por segundo de simulación. «Grabando / En pausa» detiene o reanuda el registro, «Borrar» lo vacía y al reiniciar la simulación empieza uno nuevo.</li>
+  <li><b>⬇ CSV</b>: todas las muestras (separador «;» y coma decimal, para abrirlo directamente en Excel). <b>⬇ Informe PDF</b>: resumen, gráficas, tabla, valores MAVLink, archivos de la SD y monitor serie. <b>⬇ SD</b>: descarga los archivos que el programa ha escrito en la tarjeta microSD.</li></ul>
+  <p class="mut">Los valores de contaminación de SANT·SIM son representativos, no mediciones reales: sirven para practicar la toma de datos, no para sacar conclusiones ambientales.</p>
+
+  <h2 id="g12">13 · Hojas de datos</h2>
   <p>Los enlaces abren la búsqueda en alldatasheet.es de la versión <b>HC</b> del integrado (fabricante NXP; STMicroelectronics para el NE555). Necesitas conexión a internet.</p>
   <table class="gt"><tr><th>Integrado</th><th>Función</th><th>Hoja de datos</th></tr>${icrows}</table>
   <p class="mut">Los patillajes se revisaron contra las hojas de datos 74LS; la serie 74HC comparte patillaje.</p>
