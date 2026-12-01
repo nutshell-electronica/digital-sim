@@ -200,3 +200,12 @@ input.num{width:76px;font:12px Arial;border:1px solid var(--bd);border-radius:4p
 .hsens.big .hs .hs-c{flex:1 1 100%;display:grid;grid-template-columns:minmax(84px,1fr) 52px 30px minmax(70px,1.4fr);gap:6px;align-items:center}
 .hsens.big .hs input[type=range]{width:100%}
 .hsens.big .hs .hs-c b{min-width:0}
+
+/* panel de datos del vuelo */
+#hdat.on{border-color:var(--ac);color:var(--ac)}#hdat[hidden]{display:none}
+#vtp{position:fixed;left:8px;bottom:8px;z-index:55;background:#F9F8F6;border:1px solid var(--bd);border-top:3px solid var(--sg);border-radius:6px;padding:6px 8px 8px;max-width:calc(100vw - 16px);width:min(760px,calc(100vw - 340px));max-height:70vh;overflow:auto}
+#vtp[hidden]{display:none}#vtp .vh{display:flex;align-items:center;gap:6px;flex-wrap:wrap}#vtp .vh b{font-size:13px}#vtp .sp{flex:1}
+#vtp .vs{font-size:11px;color:var(--t2);flex:1 1 100%;order:9}#vtp .vm{position:relative}#vtp #vtm{position:absolute;right:0;bottom:30px;background:#F9F8F6;border:1px solid var(--bd);border-radius:6px;padding:6px;display:flex;flex-direction:column;gap:4px;min-width:200px;z-index:2}#vtp #vtm[hidden]{display:none}
+#vtp #vtr.off{color:var(--t2)}#vtp #vtr:not(.off){color:var(--ac)}
+#vtp .vk{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}#vtp .kt{border:1px solid var(--bd);border-radius:6px;padding:2px 8px;background:#fff;display:flex;flex-direction:column;min-width:64px}#vtp .kt span{font-size:10px;color:var(--t2);text-transform:uppercase;letter-spacing:.06em}#vtp .kt b{font-size:17px;line-height:1.1;font-variant-numeric:tabular-nums}#vtp .kt i{font-size:10px;color:var(--t2);font-style:normal;min-height:12px}
+#vtp .vg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#vtp .vg canvas{width:100%;height:124px;border:1px solid var(--bd);border-radius:6px;display:block}#vtp.mini .vg{display:none}

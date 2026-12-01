@@ -33,7 +33,7 @@ App.init = function () {
   const sch = $('#pg-schem'); sch.classList.add('ed'); Schem.registerICs();
   App.schemEd = new Schem.Editor(sch, { onChange: (k, a) => App.onSchem(k, a) }); App.schem = App.schemEd;
   const bd = $('#pg-board'); bd.classList.add('ed'); App.boardEd = new Board.Editor(bd, { onChange: (k, a) => App.onBoard(k, a) }); App.board = App.boardEd;
-  buildMcuPage(); App.fpgaUI = new FpgaUI($('#pg-fpga'), App); App.fpgaUI.setMode('fpga'); $('#pg-fpga').classList.add('fp');
+  buildMcuPage(); if (window.VT && VT.panelInit) VT.panelInit(App); App.fpgaUI = new FpgaUI($('#pg-fpga'), App); App.fpgaUI.setMode('fpga'); $('#pg-fpga').classList.add('fp');
   buildReport();
   $('#tabs').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (b) App.go(b.dataset.tab); };
   document.querySelector('header .menu').onclick = (e) => { const b = e.target.closest('[data-m]'); if (!b) return; if (b.dataset.m === 'prac') { openOv('ov-prac'); } else menu(b, b.dataset.m); };
@@ -45,7 +45,7 @@ App.init = function () {
   App.go('kmap'); requestAnimationFrame(tick);
   Home.init($('#ov-home'), { avatar: App.avatarHTML(34), onFree: () => App.openPractice('LIBRE'), onPrac: () => openOv('ov-prac'), onBack: () => closeOv() });
   document.querySelector('header .brand').onclick = () => openOv('ov-home'); document.querySelector('header .brand').title = 'Pantalla de inicio';
-  openOv('ov-home');
+  openOv('ov-home'); if (window.VT && VT.bootDron && /[?&]dron=1/.test(location.search)) VT.bootDron(App);
 };
 function fs() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); }
 function closeOv() { document.querySelectorAll('.ov').forEach(o => o.hidden = true); }
@@ -377,6 +377,6 @@ function statusFrame() {
   $('#st2').textContent = n ? `⚠ ${n} aviso${n > 1 ? 's' : ''}` : 'Sin avisos';
   $('#st2').className = n ? 'warnt' : '';
 }
-function tick() { requestAnimationFrame(tick); mcuFrame(); statusFrame(); }
+function tick() { requestAnimationFrame(tick); mcuFrame(); statusFrame(); if (window.VT && VT.panelFrame) VT.panelFrame(App); }
 window.addEventListener('DOMContentLoaded', App.init);
 })();

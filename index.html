@@ -200,6 +200,15 @@ input.num{width:76px;font:12px Arial;border:1px solid var(--bd);border-radius:4p
 .hsens.big .hs .hs-c{flex:1 1 100%;display:grid;grid-template-columns:minmax(84px,1fr) 52px 30px minmax(70px,1.4fr);gap:6px;align-items:center}
 .hsens.big .hs input[type=range]{width:100%}
 .hsens.big .hs .hs-c b{min-width:0}
+
+/* panel de datos del vuelo */
+#hdat.on{border-color:var(--ac);color:var(--ac)}#hdat[hidden]{display:none}
+#vtp{position:fixed;left:8px;bottom:8px;z-index:55;background:#F9F8F6;border:1px solid var(--bd);border-top:3px solid var(--sg);border-radius:6px;padding:6px 8px 8px;max-width:calc(100vw - 16px);width:min(760px,calc(100vw - 340px));max-height:70vh;overflow:auto}
+#vtp[hidden]{display:none}#vtp .vh{display:flex;align-items:center;gap:6px;flex-wrap:wrap}#vtp .vh b{font-size:13px}#vtp .sp{flex:1}
+#vtp .vs{font-size:11px;color:var(--t2);flex:1 1 100%;order:9}#vtp .vm{position:relative}#vtp #vtm{position:absolute;right:0;bottom:30px;background:#F9F8F6;border:1px solid var(--bd);border-radius:6px;padding:6px;display:flex;flex-direction:column;gap:4px;min-width:200px;z-index:2}#vtp #vtm[hidden]{display:none}
+#vtp #vtr.off{color:var(--t2)}#vtp #vtr:not(.off){color:var(--ac)}
+#vtp .vk{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}#vtp .kt{border:1px solid var(--bd);border-radius:6px;padding:2px 8px;background:#fff;display:flex;flex-direction:column;min-width:64px}#vtp .kt span{font-size:10px;color:var(--t2);text-transform:uppercase;letter-spacing:.06em}#vtp .kt b{font-size:17px;line-height:1.1;font-variant-numeric:tabular-nums}#vtp .kt i{font-size:10px;color:var(--t2);font-style:normal;min-height:12px}
+#vtp .vg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#vtp .vg canvas{width:100%;height:124px;border:1px solid var(--bd);border-radius:6px;display:block}#vtp.mini .vg{display:none}
 </style></head><body><div id="app"></div><script>window.__AVATAR__="data:image/webp;base64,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";
 /* DIGITAL-SIM · motor mixto analógico-digital de paso fijo
    Nodal (conductancias) + modelos digitales por familia (LS, HC, ideal, MCU) */
@@ -1457,7 +1466,7 @@ VT.srcEnv = srcEnv;
 const SRC = { k: 'src', label: 'Origen de los datos', opts: ['Entorno de vuelo', 'Manual'], def: 'Entorno de vuelo', fmt: (o) => o === 'Manual' ? 'Manual (controles propios)' : 'Entorno de vuelo (si hay uno en la placa)' };
 const srcNote = (it, sv) => (it.o && it.o.src === 'Manual') ? 'datos: controles propios' : (sv && sv.__envOn ? 'datos: entorno de vuelo' : 'datos: controles propios (no hay «Entorno de vuelo» en la placa)');
 
-reg('ENV', { name: 'Entorno de vuelo + sonda Pitot', desc: 'Pieza de ayuda de simulación (no es electrónica): fija las condiciones de vuelo que miden TODOS los sensores del pod a la vez: velocidad aerodinámica (la presión dinámica de la sonda Pitot es ½·ρ·v²), altitud y presión (atmósfera estándar ISA con el QNH que elijas), temperatura, humedad, CO₂, partículas PM2,5, satélites y rumbo (el GPS avanza según velocidad y rumbo). «Vuelo de ejemplo» recorre despegue vertical, transición, crucero con una columna de humo y aterrizaje en 92 s. Los sensores siguen esta pieza salvo que pongas su origen en «Manual».',
+reg('ENV', { name: 'Entorno de vuelo + sonda Pitot', desc: 'Pieza de ayuda de simulación (no es electrónica): fija las condiciones de vuelo que miden TODOS los sensores del pod a la vez: velocidad aerodinámica (la presión dinámica de la sonda Pitot es ½·ρ·v²), altitud y presión (atmósfera estándar ISA con el QNH que elijas), temperatura, humedad, CO₂, partículas PM2,5, satélites y rumbo (el GPS avanza según velocidad y rumbo). «Vuelo de ejemplo» recorre despegue vertical, transición, crucero con una columna de humo y aterrizaje en 92 s. Los sensores siguen esta pieza salvo que pongas su origen en «Manual». Con «Fuente del entorno» = SANT·SIM (en vivo) toma los datos del simulador de vuelo abierto en otra pestaña de la misma web (BroadcastChannel; no funciona desde archivos locales).',
   pins: [{ n: '', dx: 0 }], box: { x: -30, y: -170, w: 180, h: 176 },
   stim: [{ k: 'vel', label: 'Velocidad aerodinámica', unit: 'km/h', min: 0, max: 250, step: 1, def: 0 }, { k: 'alt', label: 'Altitud del aeródromo', unit: 'm', min: 0, max: 3000, step: 1, def: 50 },
     { k: 'qnh', label: 'Presión a nivel del mar (QNH)', unit: 'hPa', min: 950, max: 1050, step: 0.1, def: 1013 }, { k: 'temp', label: 'Temperatura', unit: '°C', min: -30, max: 45, step: 0.5, def: 20 },
@@ -1465,15 +1474,17 @@ reg('ENV', { name: 'Entorno de vuelo + sonda Pitot', desc: 'Pieza de ayuda de si
     { k: 'pm25', label: 'PM2,5', unit: 'µg/m³', min: 0, max: 500, step: 1, def: 8 }, { k: 'sats', label: 'Satélites a la vista', unit: '', min: 0, max: 14, step: 1, def: 9 },
     { k: 'hdg', label: 'Rumbo', unit: '°', min: 0, max: 359, step: 1, def: 90 },
     { k: 'fly', label: '▶ Vuelo de ejemplo (92 s)', type: 'btn' }, { k: 'smoke', label: '☁ Columna de humo', type: 'btn' }, { k: 'land', label: '■ Parar el vuelo', type: 'btn' }],
+  props: [{ k: 'fuente', label: 'Fuente del entorno', opts: ['Vuelo de ejemplo', 'SANT·SIM (en vivo)'], def: 'Vuelo de ejemplo', fmt: (o) => o === 'Vuelo de ejemplo' ? 'Vuelo de ejemplo (controles de esta pieza)' : 'SANT·SIM en otra pestaña (datos en vivo)' }],
   model(s, p) { const q = p.stim, st = p.st;
+    st.live = null; if (p.o && p.o.fuente === 'SANT·SIM (en vivo)' && VT.liveModel && VT.liveModel(s, p)) return;
     if (q.fly) { q.fly = 0; st.fl = s.t; } if (q.land) { q.land = 0; st.fl = null; } if (q.smoke) { q.smoke = 0; st.sm = s.t; }
     const tf = st.fl == null ? -1 : s.t - st.fl, pf = tf >= 0 ? VT.prof(tf) : null;
     const h = pf ? pf.h : 0, vk = pf ? pf.v : q.vel, hdg = pf ? pf.hdg : q.hdg; let plume = pf ? pf.plume : 0;
     if (st.sm != null) { const ts = s.t - st.sm, g = ts < 3 ? ts / 3 : ts < 13 ? 1 : ts < 20 ? 1 - (ts - 13) / 7 : 0; if (ts > 20) st.sm = null; plume = Math.max(plume, g); }
     const alt = q.alt + h, T = q.temp - 0.0065 * h, pa = isaP(alt, q.qnh), rho = pa / (287.05 * (T + 273.15)), v = vk / 3.6;
     const pm25 = q.pm25 + 160 * plume;
-    st.cur = { vk, v, alt, h, T, RH: clamp(q.hum + 4 * plume, 0, 100), co2: q.co2 + 650 * plume, pm25, pm10: pm25 * 1.35 + 1.5, pm1: pm25 * 0.65, sats: q.sats, hdg, qnh: q.qnh, p: pa, rho, dp: 0.5 * rho * v * v, plume, tf, ph: pf ? pf.ph : 'Manual', fl: pf != null && tf <= VT.FLIGHT }; },
-  readout: (it, sv) => { const c = sv && sv.st && sv.st.cur; if (!c) return 'sin datos aún (pulsa «Simular»)'; return `${c.ph}${c.fl ? ' · t = ' + fx(c.tf, 0) + ' s' : ''}\nIAS ${fx(c.vk, 0)} km/h (${fx(c.v)} m/s) · rumbo ${fx(c.hdg, 0)}°\naltitud ${fx(c.alt, 0)} m · presión ${fx(c.p / 100)} hPa · densidad ${fx(c.rho, 3)} kg/m³\npresión dinámica ½ρv² = ${fx(c.dp)} Pa\nT ${fx(c.T)} °C · HR ${fx(c.RH, 0)} % · CO₂ ${fx(c.co2, 0)} ppm · PM2,5 ${fx(c.pm25, 0)} µg/m³`; },
+    st.cur = { vk, v, alt, h, T, RH: clamp(q.hum + 4 * plume, 0, 100), co2: q.co2 + 650 * plume, pm25, pm10: pm25 * 1.35 + 1.5, pm1: pm25 * 0.65, sats: q.sats, hdg, qnh: q.qnh, p: pa, rho, dp: 0.5 * rho * v * v, plume, tf, ph: pf ? pf.ph : 'Manual', fl: pf != null && tf <= VT.FLIGHT }; VT.logTick && VT.logTick(s, p); },
+  readout: (it, sv) => { const c = sv && sv.st && sv.st.cur; if (!c) return 'sin datos aún (pulsa «Simular»)'; return `${c.ph}${c.fl ? ' · t = ' + fx(c.tf, 0) + ' s' : ''}\nIAS ${fx(c.vk, 0)} km/h (${fx(c.v)} m/s) · rumbo ${fx(c.hdg, 0)}°\naltitud ${fx(c.alt, 0)} m · presión ${fx(c.p / 100)} hPa · densidad ${fx(c.rho, 3)} kg/m³\npresión dinámica ½ρv² = ${fx(c.dp)} Pa\nT ${fx(c.T)} °C · HR ${fx(c.RH, 0)} % · CO₂ ${fx(c.co2, 0)} ppm · PM2,5 ${fx(c.pm25, 0)} µg/m³` + (sv.st.live ? '\n⇄ ' + sv.st.live.st : ''); },
   draw(it, sv) { const c = (sv && sv.st && sv.st.cur) || { vk: it.stim.vel, ph: 'Manual', alt: it.stim.alt, hdg: it.stim.hdg, plume: 0 }, ar = clamp(c.vk / 250, 0, 1);
     const wind = [0, 1, 2].map(i => `<g opacity="${c.vk > 0 ? 0.35 + 0.65 * ar : 0.15}"><line x1="${122 - ar * 12}" y1="${-128 + i * 14}" x2="${142}" y2="${-128 + i * 14}" stroke="#6A7B6C" stroke-width="2"/><path d="M142,${-128 + i * 14} l-6,-4 v8 z" fill="#6A7B6C"/></g>`).join('');
     const smoke = c.plume > 0.05 ? `<g opacity="${clamp(c.plume, 0, 1) * 0.7}" fill="#6b6f6b"><circle cx="20" cy="-150" r="${6 + 8 * c.plume}"/><circle cx="40" cy="-154" r="${5 + 6 * c.plume}"/><circle cx="6" cy="-156" r="${4 + 5 * c.plume}"/></g>` : '';
@@ -1580,11 +1591,11 @@ reg('GPS', { name: 'GPS NEO-6M / M8N (UART)', uart: { rx: 1, tx: 2, baud: 9600 }
   stim: [{ k: 'lat', label: 'Latitud', unit: '°', min: -85, max: 85, step: 0.0001, def: 36.7213 }, { k: 'lon', label: 'Longitud', unit: '°', min: -180, max: 180, step: 0.0001, def: -4.4214 }, { k: 'alt', label: 'Altitud', unit: 'm', min: 0, max: 3000, step: 1, def: 50 },
     { k: 'vel', label: 'Velocidad', unit: 'km/h', min: 0, max: 250, step: 1, def: 0 }, { k: 'hdg', label: 'Rumbo', unit: '°', min: 0, max: 359, step: 1, def: 90 }, { k: 'sats', label: 'Satélites', unit: '', min: 0, max: 14, step: 1, def: 9 }],
   props: [SRC, { k: 'chip', label: 'Chip', opts: ['NEO-6M', 'NEO-M8N'], def: 'NEO-6M' }, { k: 'ttff', label: 'Arranque', opts: ['Caliente (≈2 s)', 'Templado (≈10 s)', 'Frío (≈30 s)'], def: 'Templado (≈10 s)' }],
-  meas(s, p) { const e = srcEnv(s, p), q = p.stim; return e ? { alt: e.alt, vel: e.vk, hdg: e.hdg, sats: e.sats, env: 1 } : { alt: q.alt, vel: q.vel, hdg: q.hdg, sats: q.sats }; },
+  meas(s, p) { const e = srcEnv(s, p), q = p.stim; return e ? { alt: e.alt, vel: e.gsk != null ? e.gsk : e.vk, hdg: e.hdg, sats: e.sats, env: 1, lat: e.lat, lon: e.lon, fix: e.fix } : { alt: q.alt, vel: q.vel, hdg: q.hdg, sats: q.sats }; },
   model(s, p) { p.__envOn = !!VT.env(s); const st = p.st, vc = V(s, p, 0) - V(s, p, 3); st.vcc = vc; st.ok = vc > 2.7 && vc < 5.6 && p.pins[3] === 0; st.over = (V(s, p, 1) - V(s, p, 3)) > 3.9; if (!st.ok) { st.on0 = null; return; }
     lnk(p, 0, 3, 1 / (vc / 0.045)); if (st.on0 == null) { st.on0 = s.t; st.dN = 0; st.dE = 0; st.next = s.t + 1; st.n = 0; }
     const m = CAT.GPS.meas(s, p), v = m.vel / 3.6, a = m.hdg * Math.PI / 180; st.dN += v * Math.cos(a) * s.dt; st.dE += v * Math.sin(a) * s.dt; st.m = m;
-    const need = /Caliente/.test(p.o.ttff) ? 2 : /Frío/.test(p.o.ttff) ? 30 : 10; st.fix = m.sats >= 4 && s.t - st.on0 >= need; st.lat = p.stim.lat + st.dN / 111320; st.lon = p.stim.lon + st.dE / (111320 * Math.cos(st.lat * Math.PI / 180)); drv(p, 2, 3.3, 100); },
+    const need = /Caliente/.test(p.o.ttff) ? 2 : /Frío/.test(p.o.ttff) ? 30 : 10; st.fix = m.sats >= 4 && m.fix !== 0 && s.t - st.on0 >= need; st.lat = p.stim.lat + st.dN / 111320; st.lon = p.stim.lon + st.dE / (111320 * Math.cos(st.lat * Math.PI / 180)); if (m.lat != null) { st.lat = m.lat; st.lon = m.lon; } drv(p, 2, 3.3, 100); },
   uart: { rx: 1, tx: 2, baud: 9600,
     pump(p, s, emit) { const st = p.st; if (!st.ok || s.t < st.next) return; st.next += 1; if (st.next < s.t) st.next = s.t + 1; emit(VT.nmea(p, s)); },
     onrx(p, b, s, baud) { if (baud !== 9600) p.st.badbaud = true; } },
@@ -4539,6 +4550,177 @@ M.exampleCircuit = function (id, bd) {
 };
 })(typeof window !== 'undefined' ? window : globalThis);
 
+/* Enlace en vivo con SANT·SIM (BroadcastChannel «santsim-electronica»), registrador de datos del vuelo, panel gráfico y exportación (CSV + informe HTML).
+   Solo funciona si las dos pestañas se abren desde la misma web (https); desde archivos locales (file://) los navegadores aíslan cada archivo. */
+(function (root) {
+'use strict';
+const VT = root.VT; if (!VT) return;
+const LIVE = VT.LIVE = 'SANT·SIM (en vivo)';
+const fx = (x, d) => (x == null || !isFinite(x)) ? '' : (+x).toFixed(d === undefined ? 1 : d).replace('.', ',');
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+
+/* ---------- canal ---------- */
+const L = VT.live = { ch: null, pkt: null, at: 0, n: 0, pres: null, presAt: 0, started: false, err: '' };
+VT.liveStart = function () {
+  if (L.started) return L; L.started = true;
+  try { L.ch = new BroadcastChannel('santsim-electronica');
+    L.ch.onmessage = (ev) => { const m = ev.data; if (!m) return; if (m.k === 'tel') { L.pkt = m; L.at = performance.now(); L.n++; } else if (m.k === 'pres') { L.pres = m; L.presAt = performance.now(); } };
+    setInterval(() => { try { L.ch.postMessage({ k: 'rx', n: L.n, v: 1 }); } catch (e) { } }, 1000);
+  } catch (e) { L.ch = null; L.err = 'Este navegador no permite comunicar pestañas (BroadcastChannel).'; }
+  return L; };
+VT.liveStatus = function () {
+  if (L.err) return L.err; if (location.protocol === 'file:') return 'Abierto como archivo local: las pestañas no pueden comunicarse. Usa la web (https).';
+  const now = performance.now();
+  if (!L.pkt) return (L.pres && now - L.presAt < 3000) ? (L.pres.on ? 'El simulador de vuelo está en el hangar: pulsa «Volar».' : 'En el simulador de vuelo, activa «Enviar datos» en Electrónica adicional.') : 'Esperando al simulador de vuelo (ábrelo en otra pestaña de la misma web).';
+  const age = (now - L.at) / 1000; if (age > 1.5) return `Sin datos desde hace ${fx(age, 0)} s (¿pausado o cerrado?): se mantienen los últimos valores.`;
+  return `Conectado a SANT·SIM · ${L.pkt.pz ? 'en pausa' : 'volando'} · paquete ${L.n}`; };
+
+/* modelo del ENV con datos reales; devuelve false si todavía no ha llegado ningún paquete */
+VT.liveModel = function (s, p) {
+  const st = p.st; VT.liveStart(); st.live = { st: VT.liveStatus() }; const k = L.pkt; if (!k) return false;
+  const v = Math.max(0, k.va || 0), rho = k.rho || 1.225;
+  st.cur = { vk: v * 3.6, v, alt: k.alt, h: k.agl, T: k.T, RH: clamp(k.hum, 0, 100), co2: k.co2, pm25: k.pm25, pm10: k.pm10, pm1: k.pm1, sats: k.sats, hdg: k.crs, qnh: k.qnh, p: k.pr * 100, rho, dp: 0.5 * rho * v * v,
+    plume: clamp(k.pl || 0, 0, 1), tf: k.t, ph: ({ ground: 'En tierra', flying: 'En vuelo', crashed: 'Accidente' }[k.st] || k.st || '—') + (k.pz ? ' (pausa)' : ''), fl: k.agl > 1 || k.gs > 1,
+    lat: k.lat, lon: k.lon, gsk: k.gs * 3.6, fix: k.fix, pit: k.pit, rol: k.rol, bat: k.bp, bv: k.bv, bi: k.bi, ws: k.ws, live: 1 };
+  VT.logTick(s, p); return true; };
+
+/* ---------- registrador (1 muestra por segundo de simulación) ---------- */
+const LOG = VT.log = { rec: true, rows: [], prev: [], lastT: -1e9, t0: null };
+const COLS = [['t', 't (s)', 1], ['tv', 't vuelo (s)', 1], ['ph', 'fase', 0], ['lat', 'latitud (°)', 6], ['lon', 'longitud (°)', 6], ['alt', 'altitud (m)', 1], ['agl', 'altura s/suelo (m)', 1], ['ias', 'IAS (km/h)', 1], ['gs', 'vel. suelo (km/h)', 1], ['hdg', 'rumbo (°)', 0],
+  ['pit', 'cabeceo (°)', 1], ['rol', 'alabeo (°)', 1], ['T', 'T (°C)', 1], ['RH', 'HR (%)', 0], ['p', 'P (hPa)', 1], ['co2', 'CO₂ (ppm)', 0], ['pm1', 'PM1 (µg/m³)', 1], ['pm25', 'PM2,5 (µg/m³)', 1], ['pm10', 'PM10 (µg/m³)', 1], ['sats', 'satélites', 0], ['fix', 'fix GPS', 0], ['bat', 'batería (%)', 0], ['bv', 'batería (V)', 1], ['bi', 'corriente (A)', 1], ['ws', 'viento (m/s)', 1]];
+VT.logCols = COLS;
+VT.logTick = function (s, p) {
+  if (!LOG.rec) return; const c = p.st.cur; if (!c) return; if (p.o && p.o.fuente === LIVE && !c.live) return;
+  if (s.t < LOG.lastT - 0.5) { if (LOG.rows.length > 2) LOG.prev = LOG.rows; LOG.rows = []; LOG.lastT = -1e9; }   /* la simulación se ha reiniciado */
+  if (s.t - LOG.lastT < 1) return; LOG.lastT = s.t;
+  let lat = c.lat, lon = c.lon, fix = c.fix; const g = s.parts && s.parts.find(q => q.kind === 'GPS');
+  if (lat == null && g && g.st && g.st.fix) { lat = g.st.lat; lon = g.st.lon; fix = 1; }
+  if (LOG.rows.length < 20000) LOG.rows.push({ t: s.t, tv: c.live ? c.tf : c.tf < 0 ? null : c.tf, ph: c.ph, lat, lon, alt: c.alt, agl: c.h, ias: c.vk, gs: c.gsk != null ? c.gsk : c.vk, hdg: c.hdg, pit: c.pit, rol: c.rol, T: c.T, RH: c.RH, p: c.p / 100, co2: c.co2, pm1: c.pm1, pm25: c.pm25, pm10: c.pm10, sats: c.sats, fix, bat: c.bat, bv: c.bv, bi: c.bi, ws: c.ws }); };
+
+const rowsAll = () => LOG.rows;
+function stats(R) {
+  const o = { n: R.length }; if (!R.length) return o; const col = (k) => R.map(r => r[k]).filter(v => v != null && isFinite(v)), mm = (k) => { const a = col(k); return a.length ? { min: Math.min.apply(null, a), max: Math.max.apply(null, a), avg: a.reduce((x, y) => x + y, 0) / a.length } : null; };
+  o.dur = R[R.length - 1].t - R[0].t; ['alt', 'agl', 'ias', 'gs', 'T', 'RH', 'p', 'co2', 'pm1', 'pm25', 'pm10', 'sats', 'bat'].forEach(k => o[k] = mm(k));
+  let d = 0, pr = null; R.forEach(r => { if (r.lat != null && r.fix !== 0) { if (pr) { const dy = (r.lat - pr.lat) * 111320, dx = (r.lon - pr.lon) * 111320 * Math.cos(r.lat * Math.PI / 180); d += Math.hypot(dx, dy); } pr = r; } });
+  o.dist = d; o.t25 = R.filter(r => r.pm25 > 25).length; o.t35 = R.filter(r => r.pm25 > 35).length; o.i = R.reduce((a, r) => (r.pm25 > (a ? a.pm25 : -1) ? r : a), null); return o; }
+
+/* ---------- gráficos (canvas) ---------- */
+const INK = '#1F2421', AC = '#B85D34', SG = '#6A7B6C', GR = '#E2DFD8', T2 = '#696C69', SOFT = '#9A8F7C';
+function chart(cv, R, series, o) {
+  o = o || {}; const dpr = o.dpr || Math.min(2, root.devicePixelRatio || 1), W = o.w || cv.clientWidth || 280, H = o.h || cv.clientHeight || 120; cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = '#FBFAF8'; g.fillRect(0, 0, W, H); g.font = '10px Arial'; g.textBaseline = 'middle';
+  const ml = 38, mr = 8, mt = 26, mb = 16, pw = W - ml - mr, ph = H - mt - mb;
+  g.fillStyle = INK; g.font = 'bold 11px Arial'; g.textAlign = 'left'; g.fillText(o.title || '', 6, 9); g.font = '10px Arial';
+  if (R.length < 2) { g.fillStyle = T2; g.textAlign = 'center'; g.fillText('sin datos todavía', W / 2, H / 2 + 4); return; }
+  let lo = Infinity, hi = -Infinity; series.forEach(s => R.forEach(r => { const v = r[s.k]; if (v != null && isFinite(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }));
+  if (!isFinite(lo)) { g.fillStyle = T2; g.textAlign = 'center'; g.fillText('sin datos', W / 2, H / 2 + 4); return; }
+  if (o.min != null) lo = Math.min(lo, o.min); if (hi - lo < (o.minSpan || 1e-6)) { const m = (hi + lo) / 2, h = (o.minSpan || 1) / 2; lo = m - h; hi = m + h; } const pad = (hi - lo) * 0.08; if (o.min == null) lo -= pad; hi += pad;
+  const t0 = R[0].t, t1 = R[R.length - 1].t, X = (t) => ml + (t - t0) / Math.max(1e-9, t1 - t0) * pw, Y = (v) => mt + (1 - (v - lo) / (hi - lo)) * ph;
+  g.strokeStyle = GR; g.fillStyle = T2; g.lineWidth = 1; g.textAlign = 'right';
+  for (let i = 0; i <= 3; i++) { const v = lo + (hi - lo) * i / 3, y = Y(v); g.beginPath(); g.moveTo(ml, y); g.lineTo(W - mr, y); g.stroke(); g.fillText(o.fmt ? o.fmt(v) : (Math.abs(hi - lo) < 5 ? v.toFixed(1) : v.toFixed(0)), ml - 4, y); }
+  g.textAlign = 'center'; for (let i = 0; i <= 4; i++) { const t = t0 + (t1 - t0) * i / 4; g.fillText(fx(t - t0, 0) + ' s', X(t), H - 7); }
+  if (o.band) { g.fillStyle = 'rgba(184,93,52,.10)'; const y = Y(o.band); if (y > mt && y < mt + ph) g.fillRect(ml, mt, pw, y - mt); }
+  series.forEach((s, i) => { g.strokeStyle = s.c; g.lineWidth = i === 0 ? 1.8 : 1.2; g.beginPath(); let on = false; R.forEach(r => { const v = r[s.k]; if (v == null || !isFinite(v)) { on = false; return; } const x = X(r.t), y = Y(v); if (on) g.lineTo(x, y); else { g.moveTo(x, y); on = true; } }); g.stroke(); });
+  g.textAlign = 'right'; let lx = W - mr; series.slice().reverse().forEach(s => { const w = g.measureText(s.l).width; g.fillStyle = s.c; g.fillRect(lx - w - 12, 19, 8, 8); g.fillStyle = T2; g.fillText(s.l, lx, 23); lx -= w + 20; }); }
+
+const pmCol = (v) => { const k = clamp((v - 10) / 140, 0, 1), a = [106, 123, 108], b = [184, 93, 52]; return `rgb(${a.map((x, i) => Math.round(x + (b[i] - x) * k)).join(',')})`; };
+function trackMap(cv, R, o) {
+  o = o || {}; const dpr = o.dpr || Math.min(2, root.devicePixelRatio || 1), W = o.w || cv.clientWidth || 280, H = o.h || cv.clientHeight || 160; cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = '#FBFAF8'; g.fillRect(0, 0, W, H); g.font = 'bold 11px Arial'; g.fillStyle = INK; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('Traza coloreada por PM2,5', 6, 9);
+  const P = R.filter(r => r.lat != null && r.fix !== 0); if (P.length < 2) { g.font = '10px Arial'; g.fillStyle = T2; g.textAlign = 'center'; g.fillText('sin traza GPS todavía', W / 2, H / 2 + 4); return; }
+  const la0 = P[0].lat, k = Math.cos(la0 * Math.PI / 180), pts = P.map(r => ({ x: (r.lon - P[0].lon) * 111320 * k, y: -(r.lat - la0) * 111320, v: r.pm25 }));
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; pts.forEach(q => { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); });
+  const m = 14, top = 18, sc = Math.min((W - 2 * m) / Math.max(40, x1 - x0), (H - top - m) / Math.max(40, y1 - y0)), ox = (W - (x1 - x0) * sc) / 2 - x0 * sc, oy = top + ((H - top - m) - (y1 - y0) * sc) / 2 - y0 * sc;
+  g.lineWidth = 3; g.lineCap = 'round'; for (let i = 1; i < pts.length; i++) { g.strokeStyle = pmCol(pts[i].v); g.beginPath(); g.moveTo(pts[i - 1].x * sc + ox, pts[i - 1].y * sc + oy); g.lineTo(pts[i].x * sc + ox, pts[i].y * sc + oy); g.stroke(); }
+  const e = pts[pts.length - 1]; g.fillStyle = INK; g.beginPath(); g.arc(e.x * sc + ox, e.y * sc + oy, 3.5, 0, 7); g.fill(); g.strokeStyle = INK; g.lineWidth = 1; g.strokeRect(pts[0].x * sc + ox - 3, pts[0].y * sc + oy - 3, 6, 6);
+  g.font = '10px Arial'; g.fillStyle = T2; g.textAlign = 'left'; const sl = [100, 200, 500, 1000].find(v => v * sc < W * 0.4) || 50; g.fillRect(8, H - 10, sl * sc, 2); g.fillText(sl + ' m · N ↑', 10 + sl * sc, H - 8); }
+
+/* ---------- descargas ---------- */
+function dl(name, data, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: type || 'text/plain' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+const stamp = () => { const d = new Date(), z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}`; };
+VT.csv = function () { const R = rowsAll(), cell = (r, c) => { const v = r[c[0]]; if (v == null) return ''; return c[2] === 0 && typeof v === 'string' ? '"' + v.replace(/"/g, '""') + '"' : fx(v, c[2]); };
+  return '﻿' + COLS.map(c => c[1]).join(';') + '\r\n' + R.map(r => COLS.map(c => cell(r, c)).join(';')).join('\r\n') + '\r\n'; };
+function sdFiles(App) { const sd = App.boardEd && App.boardEd.sim && App.boardEd.sim.parts.find(p => p.kind === 'SDMOD'); const fs = sd && (sd.fs || (sd.st && sd.st.fs)) || {}; return Object.keys(fs).sort().map(n => ({ name: n, text: String(fs[n]) })); }
+
+function reportHTML(App) {
+  const R = rowsAll(), S = stats(R), sd = sdFiles(App), now = new Date(), live = !!(R.length && VT.live.pkt), serial = (App.mcuCtl && App.mcuCtl.serial) || '';
+  const pix = App.boardEd.sim.parts.find(p => p.kind === 'PIXHAWK'), nv = pix && pix.st && pix.st.nv ? Object.keys(pix.st.nv).sort().map(k => [k, pix.st.nv[k].v]) : [];
+  const img = (fn, w, h) => { const c = document.createElement('canvas'); fn(c, w, h); return c.toDataURL('image/png'); };
+  const CH = [
+    ['Altitud sobre el suelo y velocidad', (c) => chart(c, R, [{ k: 'agl', c: AC, l: 'altura (m)' }, { k: 'ias', c: SG, l: 'IAS (km/h)' }], { title: 'Altura (m) y velocidad aerodinámica (km/h)', w: 560, h: 220, dpr: 2, min: 0 })],
+    ['Partículas', (c) => chart(c, R, [{ k: 'pm25', c: AC, l: 'PM2,5' }, { k: 'pm10', c: SG, l: 'PM10' }, { k: 'pm1', c: SOFT, l: 'PM1' }], { title: 'Partículas (µg/m³)', w: 560, h: 220, dpr: 2, min: 0, minSpan: 20, band: 25 })],
+    ['CO₂', (c) => chart(c, R, [{ k: 'co2', c: AC, l: 'CO₂ (ppm)' }], { title: 'CO₂ (ppm)', w: 560, h: 220, dpr: 2, minSpan: 60 })],
+    ['Temperatura y humedad', (c) => chart(c, R, [{ k: 'T', c: AC, l: 'T (°C)' }, { k: 'RH', c: SG, l: 'HR (%)' }], { title: 'Temperatura (°C) y humedad (%)', w: 560, h: 220, dpr: 2 })],
+    ['Presión', (c) => chart(c, R, [{ k: 'p', c: INK, l: 'P (hPa)' }], { title: 'Presión (hPa)', w: 560, h: 220, dpr: 2, minSpan: 4 })],
+    ['Traza', (c) => trackMap(c, R, { w: 560, h: 320, dpr: 2 })]];
+  const av = root.__AVATAR__ ? `<img src="${root.__AVATAR__}" alt="" style="width:44px;height:44px;border-radius:50%">` : '';
+  const M = (o, u, d) => o ? `${fx(o.min, d)} … ${fx(o.max, d)} ${u}` : '—';
+  const kv = [['Duración registrada', S.n ? fx(S.dur, 0) + ' s (' + S.n + ' muestras, 1 por segundo)' : '—'], ['Distancia recorrida (GPS)', S.dist ? fx(S.dist / 1000, 2) + ' km' : '—'], ['Altura sobre el suelo', M(S.agl, 'm', 0)], ['Velocidad aerodinámica', M(S.ias, 'km/h', 0)],
+    ['Temperatura', M(S.T, '°C', 1)], ['Humedad', M(S.RH, '%', 0)], ['CO₂', M(S.co2, 'ppm', 0)], ['PM2,5', S.pm25 ? `máx ${fx(S.pm25.max, 0)} · media ${fx(S.pm25.avg, 0)} µg/m³` : '—'],
+    ['Tiempo con PM2,5 > 25 µg/m³', S.n ? `${S.t25} s${S.t35 ? ` (>35: ${S.t35} s)` : ''}` : '—'], ['Pico de PM2,5', S.i && S.i.pm25 != null ? `${fx(S.i.pm25, 0)} µg/m³ a los ${fx(S.i.t - R[0].t, 0)} s` + (S.i.lat != null ? ` · ${fx(S.i.lat, 5)}°, ${fx(S.i.lon, 5)}°` : '') : '—']];
+  const dec = R.length > 400 ? R.filter((r, i) => i % Math.ceil(R.length / 400) === 0) : R, shown = ['t', 'agl', 'ias', 'T', 'RH', 'p', 'co2', 'pm25', 'pm10', 'sats'], cols = COLS.filter(c => shown.indexOf(c[0]) >= 0);
+  const css = 'body{margin:0;background:#F9F8F6;color:#1F2421;font:13px/1.55 Arial,sans-serif}.pg{max-width:960px;margin:0 auto;padding:36px 32px}h1{font-size:30px;line-height:1.1;margin:6px 0 4px}h2{font-size:17px;color:#B85D34;font-weight:400;margin:30px 0 10px;border-top:3px solid #6A7B6C;padding-top:10px;width:100%}.top{display:flex;align-items:center;gap:10px;font-weight:700}.mut{color:#696C69}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #E2DFD8;padding:4px 8px;text-align:left;font-size:12px}th{color:#696C69;font-weight:700}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}.g{display:grid;grid-template-columns:1fr 1fr;gap:14px}.g img{width:100%;border:1px solid #E2DFD8;border-radius:6px}pre{background:#E9EDE8;border-left:4px solid #B85D34;padding:10px 12px;overflow:auto;font:11px/1.4 "Courier New",monospace;max-height:420px}.nota{background:#E9EDE8;border-left:4px solid #B85D34;padding:8px 12px;border-radius:0 6px 6px 0}@media print{body{background:#fff}pre{max-height:none}.g img{break-inside:avoid}h2{break-after:avoid}}';
+  return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Informe de vuelo · DIGITAL-SIM</title><style>${css}</style></head><body><div class="pg">
+<div class="top">${av}<span>José Luis Guerrero Marín</span></div><div class="mut" style="margin-top:22px;text-transform:uppercase;letter-spacing:.12em;font-size:11px">DIGITAL-SIM · Equipos Microprogramables</div>
+<h1>Informe de vuelo y toma de datos</h1><div class="mut">${now.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })} · ${now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })} · origen de los datos: ${live ? 'SANT·SIM en vivo' : 'vuelo de ejemplo del simulador digital'}</div>
+<h2>Resumen</h2><table>${kv.map(r => `<tr><th style="width:38%">${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join('')}</table>
+${S.n < 2 ? '<p class="nota">Todavía no hay datos suficientes: arranca la simulación y deja que se registren unos segundos.</p>' : ''}
+<h2>Gráficas</h2><div class="g">${CH.map(c => `<img alt="${esc(c[0])}" src="${img(c[1], 560, c[0] === 'Traza' ? 320 : 220)}">`).join('')}</div>
+<p class="mut" style="font-size:11px">La banda sombreada de la gráfica de partículas marca 25 µg/m³ de PM2,5 (valor de referencia usado en este informe). La traza se colorea del verde salvia (aire limpio) al terracota (≥ 150 µg/m³).</p>
+<h2>Tabla de datos${R.length > dec.length ? ` (1 de cada ${Math.ceil(R.length / 400)} muestras; el CSV las contiene todas)` : ''}</h2>
+<table><tr>${cols.map(c => `<th class="n">${esc(c[1])}</th>`).join('')}</tr>${dec.map(r => `<tr>${cols.map(c => `<td class="n">${fx(r[c[0]], c[2])}</td>`).join('')}</tr>`).join('')}</table>
+${nv.length ? `<h2>Valores enviados a la controladora de vuelo (MAVLink)</h2><table>${nv.map(r => `<tr><th style="width:38%">${esc(r[0])}</th><td>${fx(r[1], 3)}</td></tr>`).join('')}</table>` : ''}
+${sd.length ? `<h2>Archivos de la tarjeta microSD</h2>${sd.map(f => `<p><b>${esc(f.name)}</b> <span class="mut">(${f.text.length} B)</span></p><pre>${esc(f.text.length > 12000 ? f.text.slice(0, 12000) + '\n… (recortado; descarga el archivo desde el panel)' : f.text)}</pre>`).join('')}` : ''}
+${serial ? `<h2>Monitor serie (últimas líneas)</h2><pre>${esc(serial.slice(-4000))}</pre>` : ''}
+</div></body></html>`; }
+
+/* ---------- panel ---------- */
+const P = { open: false, mini: false, el: null, n: -1, sz: '', tick: 0 };
+VT.panelInit = function (App) {
+  if (P.el) return; const hx = document.querySelector('#hsx'); if (!hx) return;
+  const btn = document.createElement('button'); btn.className = 'b sm'; btn.id = 'hdat'; btn.hidden = true; btn.textContent = '▤ Datos'; btn.title = 'Panel gráfico con los datos recogidos durante el vuelo'; hx.insertAdjacentElement('afterend', btn);
+  const el = P.el = document.createElement('div'); el.id = 'vtp'; el.hidden = true;
+  el.innerHTML = `<div class="vh"><b>Datos del vuelo</b><span class="vs" id="vts"></span><span class="sp"></span><button class="b sm" id="vtr" title="Pausa o reanuda el registro">● Grabando</button><button class="b sm" id="vtc">Borrar</button><button class="b sm" id="vtv">⬇ CSV</button><button class="b sm" id="vth">⬇ Informe HTML</button><span class="vm"><button class="b sm" id="vtd">⬇ SD ▾</button><div id="vtm" hidden></div></span><button class="b sm" id="vtn" title="Contraer">▁</button><button class="b sm" id="vtx" title="Cerrar">✕</button></div>
+  <div class="vk" id="vtk"></div><div class="vg"><canvas id="vc1"></canvas><canvas id="vc2"></canvas><canvas id="vc3"></canvas><canvas id="vc4"></canvas><canvas id="vc5"></canvas></div>`;
+  document.body.appendChild(el);
+  const $ = (s) => el.querySelector(s), setOpen = (o) => { P.open = o; P.n = -1; el.hidden = !o; btn.classList.toggle('on', o); };
+  VT.panelOpen = setOpen; btn.onclick = () => setOpen(!P.open); $('#vtx').onclick = () => setOpen(false);
+  $('#vtn').onclick = () => { P.mini = !P.mini; el.classList.toggle('mini', P.mini); $('#vtn').textContent = P.mini ? '▔' : '▁'; P.n = -1; };
+  $('#vtr').onclick = () => { LOG.rec = !LOG.rec; $('#vtr').textContent = LOG.rec ? '● Grabando' : '○ En pausa'; $('#vtr').classList.toggle('off', !LOG.rec); };
+  $('#vtc').onclick = () => { if (LOG.rows.length > 5 && !confirm('Se borrarán los datos registrados. ¿Continuar?')) return; LOG.rows = []; LOG.prev = []; LOG.lastT = -1e9; P.n = -1; };
+  $('#vtv').onclick = () => { if (!LOG.rows.length) return App.toast('Aún no hay datos registrados.'); dl(`vuelo_${stamp()}.csv`, VT.csv(), 'text/csv;charset=utf-8'); };
+  $('#vth').onclick = () => { if (LOG.rows.length < 2) return App.toast('Aún no hay datos suficientes para el informe.'); dl(`informe_vuelo_${stamp()}.html`, reportHTML(App), 'text/html;charset=utf-8'); };
+  $('#vtd').onclick = () => { const m = $('#vtm'), f = sdFiles(App); if (!m.hidden) { m.hidden = true; return; } m.innerHTML = f.length ? f.map((x, i) => `<button class="b sm" data-i="${i}">⬇ ${esc(x.name)} <span class="mut">${x.text.length} B</span></button>`).join('') : '<span class="mut">La tarjeta SD no tiene archivos todavía.</span>'; m.hidden = false;
+    m.onclick = (e) => { const b = e.target.closest('[data-i]'); if (!b) return; const x = f[+b.dataset.i]; dl(x.name, x.text, 'text/plain;charset=utf-8'); m.hidden = true; }; };
+  P.btn = btn; };
+
+VT.panelFrame = function (App) {
+  const P_ = P; if (!P_.el) return; const on = App.page === 'board' && App.boardEd.sim && App.boardEd.sim.parts.some(p => p.kind === 'ENV'), hx = document.querySelector('#hsx');
+  P_.btn.hidden = !on || (hx && hx.hidden); if (!on) { P_.el.hidden = true; return; } P_.el.hidden = !P_.open; if (!P_.open) return;
+  const el = P_.el, pr = document.querySelector('.mcp'), vis = pr && pr.offsetParent !== null && !App.board.mcuHide, right = vis ? Math.round(innerWidth - pr.getBoundingClientRect().left + 8) : 8;
+  el.style.right = right + 'px'; const sig = right + ':' + LOG.rows.length + ':' + P_.mini + ':' + innerWidth + 'x' + innerHeight + ':' + (App.boardEd.sim.parts.find(p => p.kind === 'ENV') || { st: {} }).st.cur;
+  const R = rowsAll(), $ = (s) => el.querySelector(s), env = App.boardEd.sim.parts.find(p => p.kind === 'ENV'), c = env && env.st.cur, lv = env && env.st.live;
+  $('#vts').textContent = lv ? lv.st : (env && env.o && env.o.fuente === LIVE ? '' : 'Vuelo de ejemplo del simulador digital (cambia la fuente en la pieza «Entorno de vuelo»)');
+  const now = performance.now(); if (now - P_.tick < 500) return; P_.tick = now;
+  const tile = (l, v, u) => `<div class="kt"><span>${l}</span><b>${v}</b><i>${u}</i></div>`;
+  $('#vtk').innerHTML = c ? tile('PM2,5', fx(c.pm25, 0), 'µg/m³') + tile('CO₂', fx(c.co2, 0), 'ppm') + tile('T', fx(c.T, 1), '°C') + tile('HR', fx(c.RH, 0), '%') + tile('Altura', fx(c.h, 0), 'm') + tile('IAS', fx(c.vk, 0), 'km/h') + tile('Sat.', fx(c.sats, 0), '') + tile('Muestras', R.length, '') : '<span class="mut">Arranca la simulación para ver datos.</span>';
+  if (P_.mini) return; if (sig === P_.sig && R.length === P_.n) return; P_.sig = sig; P_.n = R.length;
+  chart($('#vc1'), R, [{ k: 'agl', c: AC, l: 'altura (m)' }, { k: 'ias', c: SG, l: 'IAS (km/h)' }], { title: 'Altura y velocidad', min: 0 });
+  chart($('#vc2'), R, [{ k: 'pm25', c: AC, l: 'PM2,5' }, { k: 'pm10', c: SG, l: 'PM10' }, { k: 'pm1', c: SOFT, l: 'PM1' }], { title: 'Partículas (µg/m³)', min: 0, minSpan: 20, band: 25 });
+  chart($('#vc3'), R, [{ k: 'co2', c: AC, l: 'ppm' }], { title: 'CO₂', minSpan: 60 });
+  chart($('#vc4'), R, [{ k: 'T', c: AC, l: 'T °C' }, { k: 'RH', c: SG, l: 'HR %' }], { title: 'Temperatura y humedad' });
+  trackMap($('#vc5'), R); };
+
+/* ---------- arranque con ?dron=1: monta el pod completo con la fuente en vivo ---------- */
+VT.bootDron = function (App) {
+  try { const e = App.boardEd, b = e.board; if (b.items.length && !b.items.some(i => i.type === 'SENS' && i.kind === 'ENV') && !confirm('Se sustituirá el montaje actual de la protoboard por el pod del dron. ¿Continuar?')) return;
+    if (!b.items.some(i => i.type === 'SENS' && i.kind === 'ENV')) { b.items = []; b.nid = 1; b.mcu = { board: 'ESP32', code: '' }; e.sel = 'mcu'; e.changed(); if (e.showProps) e.showProps(); const sel = document.querySelector('#mcx'); sel.value = 'dron_pod'; sel.dispatchEvent(new Event('change')); }
+    b.items.forEach(i => { if (i.type === 'SENS' && i.kind === 'ENV') { i.o = i.o || {}; i.o.fuente = LIVE; } }); e.changed();
+    App.go('board'); VT.liveStart(); VT.panelOpen && VT.panelOpen(true); setTimeout(() => { const r = document.querySelector('#mcr'); if (r) r.click(); }, 500); App.toast('Pod del dron cargado y conectado a SANT·SIM (en vivo).');
+  } catch (err) { console.error(err); } };
+})(typeof window !== 'undefined' ? window : globalThis);
+
 /* Editor de código estilo Arduino IDE: colores, números de línea, sangría automática y autocompletado.
    Técnica: <textarea> transparente sobre un <pre> coloreado con el scroll sincronizado. */
 (function (root) {
@@ -5762,7 +5944,7 @@ App.init = function () {
   const sch = $('#pg-schem'); sch.classList.add('ed'); Schem.registerICs();
   App.schemEd = new Schem.Editor(sch, { onChange: (k, a) => App.onSchem(k, a) }); App.schem = App.schemEd;
   const bd = $('#pg-board'); bd.classList.add('ed'); App.boardEd = new Board.Editor(bd, { onChange: (k, a) => App.onBoard(k, a) }); App.board = App.boardEd;
-  buildMcuPage(); App.fpgaUI = new FpgaUI($('#pg-fpga'), App); App.fpgaUI.setMode('fpga'); $('#pg-fpga').classList.add('fp');
+  buildMcuPage(); if (window.VT && VT.panelInit) VT.panelInit(App); App.fpgaUI = new FpgaUI($('#pg-fpga'), App); App.fpgaUI.setMode('fpga'); $('#pg-fpga').classList.add('fp');
   buildReport();
   $('#tabs').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (b) App.go(b.dataset.tab); };
   document.querySelector('header .menu').onclick = (e) => { const b = e.target.closest('[data-m]'); if (!b) return; if (b.dataset.m === 'prac') { openOv('ov-prac'); } else menu(b, b.dataset.m); };
@@ -5774,7 +5956,7 @@ App.init = function () {
   App.go('kmap'); requestAnimationFrame(tick);
   Home.init($('#ov-home'), { avatar: App.avatarHTML(34), onFree: () => App.openPractice('LIBRE'), onPrac: () => openOv('ov-prac'), onBack: () => closeOv() });
   document.querySelector('header .brand').onclick = () => openOv('ov-home'); document.querySelector('header .brand').title = 'Pantalla de inicio';
-  openOv('ov-home');
+  openOv('ov-home'); if (window.VT && VT.bootDron && /[?&]dron=1/.test(location.search)) VT.bootDron(App);
 };
 function fs() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); }
 function closeOv() { document.querySelectorAll('.ov').forEach(o => o.hidden = true); }
@@ -6106,7 +6288,7 @@ function statusFrame() {
   $('#st2').textContent = n ? `⚠ ${n} aviso${n > 1 ? 's' : ''}` : 'Sin avisos';
   $('#st2').className = n ? 'warnt' : '';
 }
-function tick() { requestAnimationFrame(tick); mcuFrame(); statusFrame(); }
+function tick() { requestAnimationFrame(tick); mcuFrame(); statusFrame(); if (window.VT && VT.panelFrame) VT.panelFrame(App); }
 window.addEventListener('DOMContentLoaded', App.init);
 })();
 </script></body></html>
