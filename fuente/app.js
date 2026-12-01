@@ -22,7 +22,7 @@ App.avatarHTML = (px) => AVATAR ? `<img class="av" alt="" width="${px}" height="
 App.init = function () {
   const root = $('#app');
   root.innerHTML = `<header class="top"><div class="auth">${App.avatarHTML(28)}<span>José Luis Guerrero Marín</span></div><div class="brand">DIGITAL-SIM</div>
-    <nav class="menu"><button data-m="arch">Archivo ▾</button><button data-m="prac" id="mprac">Prácticas…</button><button data-m="ayuda">Ayuda ▾</button></nav><button class="b sm" id="hcode" hidden title="Muestra u oculta el panel de código y monitor serie">⌨ Código</button><div id="hsens" class="hsens" hidden></div><div id="pcur" class="pcur"></div></header>
+    <nav class="menu"><button data-m="arch">Archivo ▾</button><button data-m="prac" id="mprac">Prácticas…</button><button data-m="ayuda">Ayuda ▾</button></nav><button class="b sm" id="hcode" hidden title="Muestra u oculta el panel de código y monitor serie">⌨ Código</button><div id="hsens" class="hsens" hidden></div><button class="b sm" id="hsx" hidden title="Ampliar la barra de controles de sensores (Esc para cerrar)">⤢ Sensores</button><div id="pcur" class="pcur"></div></header>
   <div id="tabs">${PAGES.map(p => `<button data-tab="${p.id}" title="${esc(p.tip)}"><b class="tn">${p.n}</b> ${p.t}</button>`).join('')}</div>
   <div id="pbar" hidden></div><main id="main">${PAGES.map(p => `<section class="pg" id="pg-${p.id}" hidden></section>`).join('')}</main>
   <div id="status"><span id="st1"></span><span id="st2"></span><span id="st4" title="Estado del autoguardado"></span><span class="sp"></span><span id="st3">Arrastra piezas del catálogo al lienzo · doble clic para editar sus valores · Supr borra</span></div>
@@ -301,6 +301,10 @@ function refreshMcu(full) {
 function mcuFrame() {
   { const on = App.page === 'board', hs = $('#hsens'), hc = $('#hcode'), bm = on ? App.board.board.mcu : null;
     if (on) App.boardEd.stimStrip(hs); else hs.hidden = true;
+    { const hx = $('#hsx'); hx.hidden = hs.hidden; if (hs.hidden && hs.classList.contains('big')) hs.classList.remove('big');
+      const big = hs.classList.contains('big'); hx.classList.toggle('on', big); hx.textContent = big ? '⤡ Contraer' : '⤢ Sensores';
+      if (big) { const hr = hs.parentElement.getBoundingClientRect(), pr = document.querySelector('.mcp'), vis = pr && pr.offsetParent !== null && !App.board.mcuHide; hs.style.top = Math.round(hr.bottom + 2) + 'px'; hs.style.right = (vis ? Math.max(8, Math.round(innerWidth - pr.getBoundingClientRect().left + 8)) : 8) + 'px'; } else { hs.style.top = hs.style.right = ''; }
+      if (!hx._b) { hx._b = 1; hx.onclick = () => { hs.classList.toggle('big'); mcuFrame(); }; document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && hs.classList.contains('big')) { hs.classList.remove('big'); mcuFrame(); } }); window.addEventListener('resize', () => { if (hs.classList.contains('big')) mcuFrame(); }); } }
     hc.hidden = !bm; if (bm) { hc.classList.toggle('on', !App.board.mcuHide); hc.onclick = hc.onclick || (() => { App.board.mcuHide = !App.board.mcuHide; App.board.showProps(); }); } }
   if (App.page !== 'board') return; const c = App.mcuCtl, b = App.board.board.mcu; if (!b || App.board.mcuHide) return;
   $('#mcst').textContent = c ? (c.err ? c.err : (App.boardEd.running ? `En marcha · t = ${Timing.fmtT(App.boardEd.sim.t)}` : 'Detenido (pulsa «Compilar y simular»).')) : '';
