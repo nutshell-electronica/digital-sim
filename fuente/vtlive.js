@@ -91,37 +91,72 @@ VT.csv = function () { const R = rowsAll(), cell = (r, c) => { const v = r[c[0]]
   return '﻿' + COLS.map(c => c[1]).join(';') + '\r\n' + R.map(r => COLS.map(c => cell(r, c)).join(';')).join('\r\n') + '\r\n'; };
 function sdFiles(App) { const sd = App.boardEd && App.boardEd.sim && App.boardEd.sim.parts.find(p => p.kind === 'SDMOD'); const fs = sd && (sd.fs || (sd.st && sd.st.fs)) || {}; return Object.keys(fs).sort().map(n => ({ name: n, text: String(fs[n]) })); }
 
-function reportHTML(App) {
+/* ---------- informe PDF (generador mínimo, sin librerías: Helvetica/Courier estándar + gráficas JPEG) ---------- */
+async function pdfReport(App) {
   const R = rowsAll(), S = stats(R), sd = sdFiles(App), now = new Date(), live = !!(R.length && VT.live.pkt), serial = (App.mcuCtl && App.mcuCtl.serial) || '';
   const pix = App.boardEd.sim.parts.find(p => p.kind === 'PIXHAWK'), nv = pix && pix.st && pix.st.nv ? Object.keys(pix.st.nv).sort().map(k => [k, pix.st.nv[k].v]) : [];
-  const img = (fn, w, h) => { const c = document.createElement('canvas'); fn(c, w, h); return c.toDataURL('image/png'); };
+  const W = 595.28, H = 841.89, M = 40, CW = W - 2 * M, mc = document.createElement('canvas').getContext('2d');
+  const san = (x) => String(x == null ? '' : x).replace(/₂/g, '2').replace(/≥/g, '>=').replace(/≈/g, '~').replace(/→/g, '->').replace(/↑/g, '^').replace(/[–—]/g, '-').replace(/…/g, '...').replace(/[^\x20-\x7E -ÿ]/g, '?');
+  const rgb = (c) => c.slice(1).match(/../g).map(h => (parseInt(h, 16) / 255).toFixed(3)).join(' '), pe = (x) => x.replace(/[\\()]/g, '\\$&');
+  const tw = (x, sz, f) => { if (f === 'F3') return x.length * sz * 0.6; mc.font = (f === 'F2' ? 'bold ' : '') + sz + 'px Arial'; return mc.measureText(x).width; };
+  const pages = [], imgs = []; let cur = null, y = 0;
+  const newPage = () => { cur = [`${rgb('#F9F8F6')} rg 0 0 ${W} ${H} re f`]; pages.push(cur); y = M; };
+  const need = (h) => { if (y + h > H - M - 14) newPage(); };
+  const T = (x, yy, x_, sz, o) => { o = o || {}; const f = o.f || 'F1', t = san(x_); let xx = x; if (o.r) xx = x - tw(t, sz, f); cur.push(`BT /${f} ${sz} Tf ${rgb(o.c || INK)} rg ${xx.toFixed(2)} ${(H - yy).toFixed(2)} Td (${pe(t)}) Tj ET`); };
+  const RECT = (x, yy, w, h, c) => cur.push(`${rgb(c)} rg ${x.toFixed(2)} ${(H - yy - h).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`);
+  const LN = (x1, yy, x2, c, w) => cur.push(`${rgb(c)} RG ${w || 0.6} w ${x1} ${(H - yy).toFixed(2)} m ${x2} ${(H - yy).toFixed(2)} l S`);
+  const IM = (id, x, yy, w, h) => cur.push(`q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${x.toFixed(2)} ${(H - yy - h).toFixed(2)} cm /Im${id} Do Q`);
+  const addImg = (cv) => { const b = atob(cv.toDataURL('image/jpeg', 0.92).split(',')[1]), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); imgs.push({ w: cv.width, h: cv.height, u }); return imgs.length; };
+  const H2 = (t) => { need(40); y += 16; RECT(M, y, 26, 2.2, SG); T(M, y + 16, t, 13, { c: AC }); y += 26; };
+  newPage();
+  /* cabecera: avatar + nombre */
+  if (root.__AVATAR__) { try { const im = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = root.__AVATAR__; }); const c = document.createElement('canvas'); c.width = c.height = 160; const g = c.getContext('2d'); g.fillStyle = '#F9F8F6'; g.fillRect(0, 0, 160, 160); g.beginPath(); g.arc(80, 80, 78, 0, 7); g.clip(); g.drawImage(im, 0, 0, 160, 160); IM(addImg(c), M, y, 30, 30); } catch (e) { } }
+  T(M + 38, y + 19, 'José Luis Guerrero Marín', 11, { f: 'F2' }); y += 62;
+  T(M, y, 'DIGITAL-SIM · EQUIPOS MICROPROGRAMABLES', 7.5, { c: T2 }); y += 30;
+  T(M, y, 'Informe de vuelo y toma de datos', 24, { f: 'F2' }); y += 20;
+  T(M, y, `${now.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })} · ${now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })} · origen de los datos: ${live ? 'SANT·SIM en vivo' : 'vuelo de ejemplo del simulador digital'}`, 9, { c: T2 }); y += 8;
+  /* resumen */
+  const MM = (o, u, d) => o ? `${fx(o.min, d)} ... ${fx(o.max, d)} ${u}` : '-';
+  const kv = [['Duración registrada', S.n ? `${fx(S.dur, 0)} s (${S.n} muestras, 1 por segundo)` : '-'], ['Distancia recorrida (GPS)', S.dist ? fx(S.dist / 1000, 2) + ' km' : '-'], ['Altura sobre el suelo', MM(S.agl, 'm', 0)], ['Velocidad aerodinámica', MM(S.ias, 'km/h', 0)],
+    ['Temperatura', MM(S.T, '°C', 1)], ['Humedad', MM(S.RH, '%', 0)], ['CO2', MM(S.co2, 'ppm', 0)], ['PM2,5', S.pm25 ? `máx ${fx(S.pm25.max, 0)} · media ${fx(S.pm25.avg, 0)} µg/m³` : '-'],
+    ['Tiempo con PM2,5 > 25 µg/m³', S.n ? `${S.t25} s${S.t35 ? ` (>35: ${S.t35} s)` : ''}` : '-'], ['Pico de PM2,5', S.i && S.i.pm25 != null ? `${fx(S.i.pm25, 0)} µg/m³ a los ${fx(S.i.t - R[0].t, 0)} s` + (S.i.lat != null ? ` · ${fx(S.i.lat, 5)}°, ${fx(S.i.lon, 5)}°` : '') : '-']];
+  H2('Resumen'); kv.forEach(r => { need(18); T(M, y + 11, r[0], 9, { f: 'F2', c: T2 }); T(M + 190, y + 11, r[1], 9); y += 17; LN(M, y, M + CW, GR); });
+  if (S.n < 2) { y += 10; need(30); RECT(M, y, 3, 24, AC); RECT(M + 3, y, CW - 3, 24, '#E9EDE8'); T(M + 12, y + 15, 'Todavía no hay datos suficientes: arranca la simulación y deja que se registren unos segundos.', 9); y += 30; }
+  /* gráficas */
+  const mk = (fn, w, h) => { const c = document.createElement('canvas'); fn(c, w, h); return addImg(c); };
   const CH = [
-    ['Altitud sobre el suelo y velocidad', (c) => chart(c, R, [{ k: 'agl', c: AC, l: 'altura (m)' }, { k: 'ias', c: SG, l: 'IAS (km/h)' }], { title: 'Altura (m) y velocidad aerodinámica (km/h)', w: 560, h: 220, dpr: 2, min: 0 })],
-    ['Partículas', (c) => chart(c, R, [{ k: 'pm25', c: AC, l: 'PM2,5' }, { k: 'pm10', c: SG, l: 'PM10' }, { k: 'pm1', c: SOFT, l: 'PM1' }], { title: 'Partículas (µg/m³)', w: 560, h: 220, dpr: 2, min: 0, minSpan: 20, band: 25 })],
-    ['CO₂', (c) => chart(c, R, [{ k: 'co2', c: AC, l: 'CO₂ (ppm)' }], { title: 'CO₂ (ppm)', w: 560, h: 220, dpr: 2, minSpan: 60 })],
-    ['Temperatura y humedad', (c) => chart(c, R, [{ k: 'T', c: AC, l: 'T (°C)' }, { k: 'RH', c: SG, l: 'HR (%)' }], { title: 'Temperatura (°C) y humedad (%)', w: 560, h: 220, dpr: 2 })],
-    ['Presión', (c) => chart(c, R, [{ k: 'p', c: INK, l: 'P (hPa)' }], { title: 'Presión (hPa)', w: 560, h: 220, dpr: 2, minSpan: 4 })],
-    ['Traza', (c) => trackMap(c, R, { w: 560, h: 320, dpr: 2 })]];
-  const av = root.__AVATAR__ ? `<img src="${root.__AVATAR__}" alt="" style="width:44px;height:44px;border-radius:50%">` : '';
-  const M = (o, u, d) => o ? `${fx(o.min, d)} … ${fx(o.max, d)} ${u}` : '—';
-  const kv = [['Duración registrada', S.n ? fx(S.dur, 0) + ' s (' + S.n + ' muestras, 1 por segundo)' : '—'], ['Distancia recorrida (GPS)', S.dist ? fx(S.dist / 1000, 2) + ' km' : '—'], ['Altura sobre el suelo', M(S.agl, 'm', 0)], ['Velocidad aerodinámica', M(S.ias, 'km/h', 0)],
-    ['Temperatura', M(S.T, '°C', 1)], ['Humedad', M(S.RH, '%', 0)], ['CO₂', M(S.co2, 'ppm', 0)], ['PM2,5', S.pm25 ? `máx ${fx(S.pm25.max, 0)} · media ${fx(S.pm25.avg, 0)} µg/m³` : '—'],
-    ['Tiempo con PM2,5 > 25 µg/m³', S.n ? `${S.t25} s${S.t35 ? ` (>35: ${S.t35} s)` : ''}` : '—'], ['Pico de PM2,5', S.i && S.i.pm25 != null ? `${fx(S.i.pm25, 0)} µg/m³ a los ${fx(S.i.t - R[0].t, 0)} s` + (S.i.lat != null ? ` · ${fx(S.i.lat, 5)}°, ${fx(S.i.lon, 5)}°` : '') : '—']];
-  const dec = R.length > 400 ? R.filter((r, i) => i % Math.ceil(R.length / 400) === 0) : R, shown = ['t', 'agl', 'ias', 'T', 'RH', 'p', 'co2', 'pm25', 'pm10', 'sats'], cols = COLS.filter(c => shown.indexOf(c[0]) >= 0);
-  const css = 'body{margin:0;background:#F9F8F6;color:#1F2421;font:13px/1.55 Arial,sans-serif}.pg{max-width:960px;margin:0 auto;padding:36px 32px}h1{font-size:30px;line-height:1.1;margin:6px 0 4px}h2{font-size:17px;color:#B85D34;font-weight:400;margin:30px 0 10px;border-top:3px solid #6A7B6C;padding-top:10px;width:100%}.top{display:flex;align-items:center;gap:10px;font-weight:700}.mut{color:#696C69}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #E2DFD8;padding:4px 8px;text-align:left;font-size:12px}th{color:#696C69;font-weight:700}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}.g{display:grid;grid-template-columns:1fr 1fr;gap:14px}.g img{width:100%;border:1px solid #E2DFD8;border-radius:6px}pre{background:#E9EDE8;border-left:4px solid #B85D34;padding:10px 12px;overflow:auto;font:11px/1.4 "Courier New",monospace;max-height:420px}.nota{background:#E9EDE8;border-left:4px solid #B85D34;padding:8px 12px;border-radius:0 6px 6px 0}@media print{body{background:#fff}pre{max-height:none}.g img{break-inside:avoid}h2{break-after:avoid}}';
-  return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Informe de vuelo · DIGITAL-SIM</title><style>${css}</style></head><body><div class="pg">
-<div class="top">${av}<span>José Luis Guerrero Marín</span></div><div class="mut" style="margin-top:22px;text-transform:uppercase;letter-spacing:.12em;font-size:11px">DIGITAL-SIM · Equipos Microprogramables</div>
-<h1>Informe de vuelo y toma de datos</h1><div class="mut">${now.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })} · ${now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })} · origen de los datos: ${live ? 'SANT·SIM en vivo' : 'vuelo de ejemplo del simulador digital'}</div>
-<h2>Resumen</h2><table>${kv.map(r => `<tr><th style="width:38%">${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join('')}</table>
-${S.n < 2 ? '<p class="nota">Todavía no hay datos suficientes: arranca la simulación y deja que se registren unos segundos.</p>' : ''}
-<h2>Gráficas</h2><div class="g">${CH.map(c => `<img alt="${esc(c[0])}" src="${img(c[1], 560, c[0] === 'Traza' ? 320 : 220)}">`).join('')}</div>
-<p class="mut" style="font-size:11px">La banda sombreada de la gráfica de partículas marca 25 µg/m³ de PM2,5 (valor de referencia usado en este informe). La traza se colorea del verde salvia (aire limpio) al terracota (≥ 150 µg/m³).</p>
-<h2>Tabla de datos${R.length > dec.length ? ` (1 de cada ${Math.ceil(R.length / 400)} muestras; el CSV las contiene todas)` : ''}</h2>
-<table><tr>${cols.map(c => `<th class="n">${esc(c[1])}</th>`).join('')}</tr>${dec.map(r => `<tr>${cols.map(c => `<td class="n">${fx(r[c[0]], c[2])}</td>`).join('')}</tr>`).join('')}</table>
-${nv.length ? `<h2>Valores enviados a la controladora de vuelo (MAVLink)</h2><table>${nv.map(r => `<tr><th style="width:38%">${esc(r[0])}</th><td>${fx(r[1], 3)}</td></tr>`).join('')}</table>` : ''}
-${sd.length ? `<h2>Archivos de la tarjeta microSD</h2>${sd.map(f => `<p><b>${esc(f.name)}</b> <span class="mut">(${f.text.length} B)</span></p><pre>${esc(f.text.length > 12000 ? f.text.slice(0, 12000) + '\n… (recortado; descarga el archivo desde el panel)' : f.text)}</pre>`).join('')}` : ''}
-${serial ? `<h2>Monitor serie (últimas líneas)</h2><pre>${esc(serial.slice(-4000))}</pre>` : ''}
-</div></body></html>`; }
+    mk((c) => chart(c, R, [{ k: 'agl', c: AC, l: 'altura (m)' }, { k: 'ias', c: SG, l: 'IAS (km/h)' }], { title: 'Altura (m) y velocidad aerodinámica (km/h)', w: 560, h: 220, dpr: 2, min: 0 })),
+    mk((c) => chart(c, R, [{ k: 'pm25', c: AC, l: 'PM2,5' }, { k: 'pm10', c: SG, l: 'PM10' }, { k: 'pm1', c: SOFT, l: 'PM1' }], { title: 'Partículas (µg/m³)', w: 560, h: 220, dpr: 2, min: 0, minSpan: 20, band: 25 })),
+    mk((c) => chart(c, R, [{ k: 'co2', c: AC, l: 'CO2 (ppm)' }], { title: 'CO2 (ppm)', w: 560, h: 220, dpr: 2, minSpan: 60 })),
+    mk((c) => chart(c, R, [{ k: 'T', c: AC, l: 'T (°C)' }, { k: 'RH', c: SG, l: 'HR (%)' }], { title: 'Temperatura (°C) y humedad (%)', w: 560, h: 220, dpr: 2 })),
+    mk((c) => chart(c, R, [{ k: 'p', c: INK, l: 'P (hPa)' }], { title: 'Presión (hPa)', w: 560, h: 220, dpr: 2, minSpan: 4 })),
+    mk((c) => trackMap(c, R, { w: 560, h: 220, dpr: 2 }))];
+  H2('Gráficas'); const cw = (CW - 12) / 2, ch = cw * 220 / 560;
+  for (let k = 0; k < 6; k += 2) { need(ch + 8); IM(CH[k], M, y, cw, ch); IM(CH[k + 1], M + cw + 12, y, cw, ch); y += ch + 8; }
+  T(M, y + 8, 'La banda sombreada de la gráfica de partículas marca 25 µg/m³ de PM2,5 (valor de referencia usado en este informe).', 7, { c: T2 }); T(M, y + 17, 'La traza va del verde salvia (aire limpio) al terracota (150 µg/m³ o más).', 7, { c: T2 }); y += 22;
+  /* tabla */
+  const step = Math.max(1, Math.ceil(R.length / 90)), dec = R.filter((r, i) => i % step === 0), TC = [['t', 't s', 0], ['agl', 'h m', 0], ['ias', 'IAS km/h', 0], ['T', 'T °C', 1], ['RH', 'HR %', 0], ['p', 'P hPa', 1], ['co2', 'CO2 ppm', 0], ['pm25', 'PM2,5', 0], ['pm10', 'PM10', 0], ['sats', 'sat.', 0]], cwid = CW / TC.length;
+  if (dec.length) { H2(step > 1 ? `Tabla de datos (1 de cada ${step} muestras; el CSV las contiene todas)` : 'Tabla de datos'); const hdr = () => { need(24); TC.forEach((c, i) => T(M + cwid * (i + 1) - 6, y + 9, c[1], 7, { f: 'F2', c: T2, r: 1 })); y += 13; LN(M, y - 2, M + CW, '#B9B5AA'); };
+    hdr(); dec.forEach(r => { if (y + 11 > H - M - 14) { newPage(); hdr(); } TC.forEach((c, i) => T(M + cwid * (i + 1) - 6, y + 8, fx(r[c[0]], c[2]) || '-', 7.5, { r: 1 })); y += 11; LN(M, y, M + CW, GR, 0.3); }); }
+  /* otros bloques */
+  const pre = (txt, max) => { const L = String(txt).split(/\r?\n/).map(san).filter(l => l.length), cut = L.length > max ? L.slice(0, max) : L; need(30); cut.forEach(l => { if (y + 9 > H - M - 14) newPage(); T(M + 6, y + 7, l.length > 110 ? l.slice(0, 110) + '...' : l, 7, { f: 'F3' }); y += 9; }); if (L.length > max) { need(10); T(M + 6, y + 7, `... (${L.length - max} líneas más: descarga el archivo desde el panel)`, 7, { c: T2 }); y += 10; } y += 4; };
+  if (nv.length) { H2('Valores enviados a la controladora de vuelo (MAVLink)'); nv.forEach(r => { need(16); T(M, y + 10, r[0], 9, { f: 'F2', c: T2 }); T(M + 190, y + 10, fx(r[1], 3), 9); y += 15; LN(M, y, M + CW, GR); }); }
+  sd.forEach(f => { H2('Tarjeta microSD · ' + f.name + ` (${f.text.length} B)`); pre(f.text, 40); });
+  if (serial) { H2('Monitor serie (últimas líneas)'); const L = serial.split(/\r?\n/).filter(l => l.length); pre(L.slice(-30).join('\n'), 30); }
+  /* pie con numeración */
+  const N = pages.length; pages.forEach((pg, i) => { cur = pg; LN(M, H - 34, W - M, GR); T(M, H - 22, 'José Luis Guerrero Marín', 7.5, { c: T2 }); T(W - M, H - 22, `Página ${i + 1} de ${N}`, 7.5, { c: T2, r: 1 }); });
+  /* ensamblado del PDF */
+  const parts = [], enc = (x) => { const u = new Uint8Array(x.length); for (let i = 0; i < x.length; i++) u[i] = x.charCodeAt(i) & 255; return u; }, offs = []; let len = 0;
+  const put = (u) => { parts.push(u); len += u.length; }, obj = (n, body) => { offs[n] = len; put(enc(`${n} 0 obj\n`)); (Array.isArray(body) ? body : [body]).forEach(b => put(typeof b === 'string' ? enc(b) : b)); put(enc('\nendobj\n')); };
+  const nI = imgs.length, base = 6 + nI; put(enc('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'));
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>'); obj(2, `<< /Type /Pages /Count ${N} /Kids [${pages.map((_, i) => `${base + 2 * i + 1} 0 R`).join(' ')}] >>`);
+  obj(3, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'); obj(4, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'); obj(5, '<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>');
+  imgs.forEach((im, i) => obj(6 + i, [`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.u.length} >>\nstream\n`, im.u, '\nendstream']));
+  const res = `<< /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> /XObject << ${imgs.map((_, i) => `/Im${i + 1} ${6 + i} 0 R`).join(' ')} >> >>`;
+  pages.forEach((pg, i) => { const c = enc(pg.join('\n')); obj(base + 2 * i, [`<< /Length ${c.length} >>\nstream\n`, c, '\nendstream']); obj(base + 2 * i + 1, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources ${res} /Contents ${base + 2 * i} 0 R >>`); });
+  const total = base + 2 * N, xr = len; put(enc(`xref\n0 ${total}\n0000000000 65535 f \n` + offs.slice(1, total).map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('')));
+  put(enc(`trailer\n<< /Size ${total} /Root 1 0 R /Info << /Title (Informe de vuelo - DIGITAL-SIM) /Author (Jose Luis Guerrero Marin) >> >>\nstartxref\n${xr}\n%%EOF\n`));
+  return new Blob(parts, { type: 'application/pdf' }); }
 
 /* ---------- panel ---------- */
 const P = { open: false, mini: false, el: null, n: -1, sz: '', tick: 0 };
@@ -129,7 +164,7 @@ VT.panelInit = function (App) {
   if (P.el) return; const hx = document.querySelector('#hsx'); if (!hx) return;
   const btn = document.createElement('button'); btn.className = 'b sm'; btn.id = 'hdat'; btn.hidden = true; btn.textContent = '▤ Datos'; btn.title = 'Panel gráfico con los datos recogidos durante el vuelo'; hx.insertAdjacentElement('afterend', btn);
   const el = P.el = document.createElement('div'); el.id = 'vtp'; el.hidden = true;
-  el.innerHTML = `<div class="vh"><b>Datos del vuelo</b><span class="vs" id="vts"></span><span class="sp"></span><button class="b sm" id="vtr" title="Pausa o reanuda el registro">● Grabando</button><button class="b sm" id="vtc">Borrar</button><button class="b sm" id="vtv">⬇ CSV</button><button class="b sm" id="vth">⬇ Informe HTML</button><span class="vm"><button class="b sm" id="vtd">⬇ SD ▾</button><div id="vtm" hidden></div></span><button class="b sm" id="vtn" title="Contraer">▁</button><button class="b sm" id="vtx" title="Cerrar">✕</button></div>
+  el.innerHTML = `<div class="vh"><b>Datos del vuelo</b><span class="vs" id="vts"></span><span class="sp"></span><button class="b sm" id="vtr" title="Pausa o reanuda el registro">● Grabando</button><button class="b sm" id="vtc">Borrar</button><button class="b sm" id="vtv">⬇ CSV</button><button class="b sm" id="vth">⬇ Informe PDF</button><span class="vm"><button class="b sm" id="vtd">⬇ SD ▾</button><div id="vtm" hidden></div></span><button class="b sm" id="vtn" title="Contraer">▁</button><button class="b sm" id="vtx" title="Cerrar">✕</button></div>
   <div class="vk" id="vtk"></div><div class="vg"><canvas id="vc1"></canvas><canvas id="vc2"></canvas><canvas id="vc3"></canvas><canvas id="vc4"></canvas><canvas id="vc5"></canvas></div>`;
   document.body.appendChild(el);
   const $ = (s) => el.querySelector(s), setOpen = (o) => { P.open = o; P.n = -1; el.hidden = !o; btn.classList.toggle('on', o); };
@@ -138,7 +173,7 @@ VT.panelInit = function (App) {
   $('#vtr').onclick = () => { LOG.rec = !LOG.rec; $('#vtr').textContent = LOG.rec ? '● Grabando' : '○ En pausa'; $('#vtr').classList.toggle('off', !LOG.rec); };
   $('#vtc').onclick = () => { if (LOG.rows.length > 5 && !confirm('Se borrarán los datos registrados. ¿Continuar?')) return; LOG.rows = []; LOG.prev = []; LOG.lastT = -1e9; P.n = -1; };
   $('#vtv').onclick = () => { if (!LOG.rows.length) return App.toast('Aún no hay datos registrados.'); dl(`vuelo_${stamp()}.csv`, VT.csv(), 'text/csv;charset=utf-8'); };
-  $('#vth').onclick = () => { if (LOG.rows.length < 2) return App.toast('Aún no hay datos suficientes para el informe.'); dl(`informe_vuelo_${stamp()}.html`, reportHTML(App), 'text/html;charset=utf-8'); };
+  $('#vth').onclick = async () => { if (LOG.rows.length < 2) return App.toast('Aún no hay datos suficientes para el informe.'); try { dl(`informe_vuelo_${stamp()}.pdf`, await pdfReport(App), 'application/pdf'); } catch (e) { console.error(e); App.toast('No se pudo generar el PDF.'); } };
   $('#vtd').onclick = () => { const m = $('#vtm'), f = sdFiles(App); if (!m.hidden) { m.hidden = true; return; } m.innerHTML = f.length ? f.map((x, i) => `<button class="b sm" data-i="${i}">⬇ ${esc(x.name)} <span class="mut">${x.text.length} B</span></button>`).join('') : '<span class="mut">La tarjeta SD no tiene archivos todavía.</span>'; m.hidden = false;
     m.onclick = (e) => { const b = e.target.closest('[data-i]'); if (!b) return; const x = f[+b.dataset.i]; dl(x.name, x.text, 'text/plain;charset=utf-8'); m.hidden = true; }; };
   P.btn = btn; };
