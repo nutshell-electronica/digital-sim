@@ -170,6 +170,15 @@ reg('SERVO', { name: 'Servomotor SG90', group: 'Actuadores', desc: 'SG90: 4,8–
       <rect x="${X - 64}" y="-232" width="62" height="20" rx="3" fill="#2e6fc0" stroke="#173f78"/><circle cx="${X + 30}" cy="-222" r="26" fill="#2a63b0" stroke="#173f78"/><circle cx="${X + 30}" cy="-222" r="12" fill="#cfd3d6" stroke="#7b8084"/><text x="${X - 50}" y="-150" font-size="10" font-weight="700" fill="#dbe9fb">SG90</text><text x="${X - 50}" y="-138" font-size="6" fill="#bcd3f0">9g Micro Servo</text>
       <g transform="rotate(${180 - ang} ${X + 30} -222)"><path d="M${X + 30},-228 L${X - 98},-224 Q${X - 108},-222 ${X - 98},-220 L${X + 30},-216 Z" fill="#f4f2ea" stroke="#9a9a90"/><circle cx="${X - 90}" cy="-222" r="2" fill="#555"/><circle cx="${X - 70}" cy="-222" r="2" fill="#555"/><circle cx="${X + 30}" cy="-222" r="7" fill="#e4e1d6" stroke="#8c8c82"/></g>${pinsSvg(this, true, '#fff', 14).replace(/y="-9"/g, 'y="16"')}`; } });
 
+reg('BC337', { name: 'Transistor NPN BC337', group: 'Actuadores', desc: 'NPN de pequeña señal en TO-92. Mirando la cara plana con las patillas hacia abajo: C (colector), B (base), E (emisor). Como interruptor: carga entre +V y C, E a GND y resistencia en la base (1 kΩ con una salida de 3,3 o 5 V). Ic máx. 800 mA.',
+  pins: [{ n: 'C', dx: 0 }, { n: 'B', dx: 1 }, { n: 'E', dx: 2 }], box: { x: -10, y: -62, w: 56, h: 66 }, stim: [],
+  model(s, p) { const st = p.st, vbe = V(s, p, 1) - V(s, p, 2), vce = V(s, p, 0) - V(s, p, 2), vf = 0.65, rs = 10;
+    st.on = st.on ? (vbe - vf) > 1e-6 : vbe > vf + 0.002; st.ib = st.on ? Math.max(0, (vbe - vf) / rs) : 0;
+    lnk(p, 1, 2, st.on ? 1 / rs : 1e-9, st.on ? vf / rs : 0);
+    const g = st.ib > 1e-6 ? Math.min(0.5, 100 * st.ib / Math.max(vce, 0.2)) : 1e-9; st.g = st.ib > 1e-6 ? ((st.g || g) + g) / 2 : g; lnk(p, 0, 2, st.g); st.vce = vce; },
+  readout: (it, sv) => { const st = statsOf(sv); return !st.ib || st.ib < 1e-6 ? 'Cortado (abierto)' : st.ib > 0.02 ? 'Corriente de base excesiva: falta la resistencia de base' : `Conduce · Ib ${(st.ib * 1e3).toFixed(1).replace('.', ',')} mA · VCE ${Math.max(0, st.vce).toFixed(2).replace('.', ',')} V`; },
+  draw(it) { return `<path d="M0,0 L0,-8 M${P},0 L${P},-8 M${2 * P},0 L${2 * P},-8" stroke="#aeb2b6" stroke-width="2.6"/>` + to92('BC337', ['C', 'B', 'E']); } });
+
 reg('BUZZ', { name: 'Zumbador activo 5 V', group: 'Actuadores', desc: 'Zumbador activo: lleva oscilador interno y suena (≈2,3 kHz) al darle 3–5 V con la polaridad correcta (+ en la patilla larga). ≈30 mA. Con una salida de Arduino (máx. 40 mA) vale directamente.',
   pins: [{ n: '+', dx: 0 }, { n: '−', dx: 3 }], box: { x: -26, y: -96, w: 106, h: 100 }, stim: [], props: [{ k: 'snd', label: 'Sonido', opts: ['sí', 'no'], def: 'sí' }],
   model(s, p) { const vd = V(s, p, 0) - V(s, p, 1), st = p.st; const on = vd > 2.4 && vd < 6; st.f = on ? 2300 : 0; lnk(p, 0, 1, on ? 1 / 150 : 1 / 1e6); },
