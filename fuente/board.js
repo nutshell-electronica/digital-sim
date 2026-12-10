@@ -376,9 +376,10 @@ B.Editor = class {
     if (this.pan) { if (Math.abs(e.clientX - this.pan.x) + Math.abs(e.clientY - this.pan.y) > 4) this.pan.moved = true; this.view.x = this.pan.vx - (e.clientX - this.pan.x) * this.view.k; this.view.y = this.pan.vy - (e.clientY - this.pan.y) * this.view.k; this.dirty = true; }
     const t = e.target, hk = t.closest && t.closest && t.closest('[data-k]'); const k = hk ? hk.dataset.k : null;
     if (k !== this.hover) { this.hover = k; this.dirty = true; }
+    { const gw = !k && !this.dr && t.closest && t.closest('[data-id]'), wi = gw && this.board.items.find(i => i.id === gw.dataset.id), hw = wi && wi.type === 'WIRE' ? wi.id : null; if (hw !== this.hoverW) { this.hoverW = hw; this.dirty = true; } }
     const tip = this.root.querySelector('#btip');
-    if (k && this.nl && !this.dr) { const n = this.nl.index(B.netOf(k)); const r = this.root.querySelector('.cv').getBoundingClientRect(); tip.style.display = 'block'; tip.style.left = (e.clientX - r.left + 14) + 'px'; tip.style.top = (e.clientY - r.top + 14) + 'px';
-      tip.textContent = (n == null ? 'Sin conexión (nodo flotante)' : `Nodo ${n === 0 ? 'GND' : n}: ${this.sim.v[n].toFixed(2).replace('.', ',')} V`) + ' · ' + this.keyLabel(k); } else tip.style.display = 'none';
+    if ((k || this.hoverW) && this.nl && !this.dr) { const hw = !k && this.board.items.find(i => i.id === this.hoverW), n = this.nl.index(B.netOf(k || hw.a)); const r = this.root.querySelector('.cv').getBoundingClientRect(); tip.style.display = 'block'; tip.style.left = (e.clientX - r.left + 14) + 'px'; tip.style.top = (e.clientY - r.top + 14) + 'px';
+      tip.textContent = (n == null ? 'Sin conexión (nodo flotante)' : `Nodo ${n === 0 ? 'GND' : n}: ${this.sim.v[n].toFixed(2).replace('.', ',')} V`) + ' · ' + (k ? this.keyLabel(k) : 'cable de ' + this.keyLabel(hw.a) + ' a ' + this.keyLabel(hw.b)); } else tip.style.display = 'none';
     this.mouse = this.toDoc(e);
     if (this.wc && Math.abs(e.clientX - this.wc.sx) + Math.abs(e.clientY - this.wc.sy) > 5) this.wc.moved = true;
     const d = this.dr;
@@ -603,7 +604,7 @@ B.Editor = class {
   }
   /* ---- dibujo ---- */
   render() {
-    const b = this.board, sim = this.sim, ctx = this.geom(), nl = this.nl; this.ctx = ctx;
+    const b = this.board, sim = this.sim, ctx = this.geom(), nl = this.nl; this.ctx = ctx; this._hn = this.hoverNet();
     const vb = this.svg.getBoundingClientRect(), k = this.view.k, W = vb.width * k, H = vb.height * k;
     let s = '';
     const held = B.heldKeys(this.board);
@@ -616,7 +617,7 @@ B.Editor = class {
     for (let c = 1; c <= COLS; c++) { if (c === 1 || c % 5 === 0) s += `<text x="${B.hx(c)}" y="92" font-size="9" text-anchor="middle" fill="${MUTE}">${c}</text><text x="${B.hx(c)}" y="298" font-size="9" text-anchor="middle" fill="${MUTE}" ${c === 1 ? '' : ''}>${c}</text>`; }
     Object.entries(ROWY).forEach(([r, y]) => s += `<text x="34" y="${y + 3}" font-size="9" fill="${MUTE}" text-anchor="middle">${r.toUpperCase()}</text>`);
     // agujeros
-    const hn = this.hover ? this.nl.index(B.netOf(this.hover)) : null, occ = new Set();
+    const hn = this.hoverNet(), occ = new Set();
     const cls = (key) => { const n = nl.index(B.netOf(key)); return n == null ? null : n; };
     const holeSvg = (key, x, y) => { const n = cls(key), hl = hn != null && n === hn, v = n != null ? sim.v[n] : null;
       const hd = held.has(key);
@@ -700,6 +701,8 @@ B.Editor = class {
     s += `<text x="${cx}" y="${y0 + 21}" text-anchor="middle" font-size="11" font-weight="700" fill="#e7e5df" pointer-events="none">${esc(d.name)}</text><text x="${cx}" y="${y0 + 30}" text-anchor="middle" font-size="7.5" fill="#a9a79f" pointer-events="none">${esc(it.label || '')}</text>`;
     return s + (sel ? `<rect x="${x - 4}" y="${y0 - 10}" width="${w + 8}" height="${H + 20}" rx="5" fill="none" stroke="${SAGE}" stroke-dasharray="4 3" stroke-width="1.5"/>` : '');
   }
+  /* red (nodo) bajo el ratón: la de un agujero, un pin de la placa o un cable; todo lo que está unido a ella se resalta */
+  hoverNet() { if (!this.nl) return null; if (this.hover) return this.nl.index(B.netOf(this.hover)); const w = this.hoverW && this.board.items.find(i => i.id === this.hoverW); return w ? this.nl.index(B.netOf(w.a)) : null; }
   drawItem(it, pos) {
     const sim = this.sim, sel = this.sel === it.id, ix = this.refs[it.id];
     const hlp = it.type === 'IC' ? DSim.IC[it.ic].name + ': ' + DSim.IC[it.ic].desc : (UI.HELP[it.type + '_b'] || UI.HELP[it.type + (it.n || '')] || UI.HELP[it.type] || '');
@@ -709,7 +712,8 @@ B.Editor = class {
     const G = (inner, extra = '') => { const an = fireMsg && anch(); return `<g data-id="${it.id}" ${extra}${tr}><title>${esc(hlp)}</title>${inner}${an ? B.flame(an.x, an.y, fireMsg) : ''}</g>`; };
     const selr = (x, y, w, h) => sel ? `<rect x="${x - 4}" y="${y - 4}" width="${w + 8}" height="${h + 8}" rx="5" fill="none" stroke="${SAGE}" stroke-dasharray="4 3" stroke-width="1.5"/>` : '';
     if (it.type === 'WIRE') { const a = pos(it.a), c = pos(it.b); if (!a || !c) return ''; const d = wirePath(a, c, it.pts); const wpH = sel && it.pts ? it.pts.map((q, i) => `<circle data-wp="${i}" data-item="${it.id}" cx="${q.x}" cy="${q.y}" r="6" fill="#F9F8F6" stroke="${SAGE}" stroke-width="2" style="cursor:grab"/>`).join('') : '';
-      return `<g data-id="${it.id}"><path d="${d}" fill="none" stroke="#000" stroke-opacity=".25" stroke-width="${sel ? 7.4 : 6}" stroke-linejoin="round" stroke-linecap="round" transform="translate(0.8,1.4)" pointer-events="none"/><path d="${d}" fill="none" stroke="${it.color}" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>${sel ? `<path d="${d}" fill="none" stroke="${SAGE}" stroke-width="1.4" stroke-dasharray="3 4" pointer-events="none"/>` : ''}<path d="${d}" fill="none" stroke="transparent" stroke-width="12" style="cursor:pointer"/><circle cx="${a.x}" cy="${a.y}" r="3.4" fill="${it.color}" stroke="#0003"/><circle cx="${c.x}" cy="${c.y}" r="3.4" fill="${it.color}" stroke="#0003"/>${wpH}${sel ? (() => { const sq = [a].concat(it.pts || [], [c]); let r = ''; for (let i = 0; i < sq.length - 1; i++) { const mx = (sq[i].x + sq[i + 1].x) / 2, my0 = (sq[i].y + sq[i + 1].y) / 2, my = (!it.pts || !it.pts.length) ? 0.125 * (a.y + c.y) + 0.75 * (Math.min(a.y, c.y) - 24 - Math.abs(a.x - c.x) * 0.05) : my0; r += `<rect data-wpmid="${i}" data-item="${it.id}" x="${mx - 5}" y="${my - 5}" width="10" height="10" transform="rotate(45 ${mx} ${my})" fill="#F9F8F6" stroke="${HI}" stroke-width="2" style="cursor:copy"><title>Arrastra para crear un codo</title></rect>`; } return r; })() : ''}</g>`; }
+      const hnet = this._hn != null && this.nl && this.nl.index(B.netOf(it.a)) === this._hn;
+      return `<g data-id="${it.id}">${hnet ? `<path d="${d}" fill="none" stroke="#FFD23F" stroke-opacity=".75" stroke-width="11" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"/>` : ''}<path d="${d}" fill="none" stroke="#000" stroke-opacity=".25" stroke-width="${sel ? 7.4 : 6}" stroke-linejoin="round" stroke-linecap="round" transform="translate(0.8,1.4)" pointer-events="none"/><path d="${d}" fill="none" stroke="${it.color || '#4C6A8C'}" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>${sel ? `<path d="${d}" fill="none" stroke="${SAGE}" stroke-width="1.4" stroke-dasharray="3 4" pointer-events="none"/>` : ''}<path d="${d}" fill="none" stroke="transparent" stroke-width="12" style="cursor:pointer"/><circle cx="${a.x}" cy="${a.y}" r="3.4" fill="${it.color}" stroke="#0003"/><circle cx="${c.x}" cy="${c.y}" r="3.4" fill="${it.color}" stroke="#0003"/>${wpH}${sel ? (() => { const sq = [a].concat(it.pts || [], [c]); let r = ''; for (let i = 0; i < sq.length - 1; i++) { const mx = (sq[i].x + sq[i + 1].x) / 2, my0 = (sq[i].y + sq[i + 1].y) / 2, my = (!it.pts || !it.pts.length) ? 0.125 * (a.y + c.y) + 0.75 * (Math.min(a.y, c.y) - 24 - Math.abs(a.x - c.x) * 0.05) : my0; r += `<rect data-wpmid="${i}" data-item="${it.id}" x="${mx - 5}" y="${my - 5}" width="10" height="10" transform="rotate(45 ${mx} ${my})" fill="#F9F8F6" stroke="${HI}" stroke-width="2" style="cursor:copy"><title>Arrastra para crear un codo</title></rect>`; } return r; })() : ''}</g>`; }
     if (it.type === 'R' || it.type === 'LED' || it.type === 'C') {
       const a = pos(it.a), c = pos(it.b); if (!a || !c) return ''; const dx = c.x - a.x, dy = c.y - a.y, L = Math.hypot(dx, dy), ang = Math.atan2(dy, dx) * 180 / Math.PI, mx = (a.x + c.x) / 2, my = (a.y + c.y) / 2;
       let body = '';
@@ -765,7 +769,7 @@ B.Editor = class {
     const L = this.mcuPart && this.mcuPart.ctl ? this.mcuPart.ctl.ledL : 0;
     s += uno ? MCUArt.uno(X, Y, L) : MCUArt.esp(X, Y, L, L);
     (ctx.dummies || []).forEach(p => { s += `<rect x="${p.x - 7}" y="${p.y - 7}" width="14" height="14" rx="2" fill="#3a3d3b" stroke="#111"/><text x="${p.x}" y="${p.y + (p.y < bx.y + bx.h / 2 ? 22 : -12)}" font-size="9" text-anchor="middle" fill="#cfe7e9" opacity=".7">${p.name}</text>`; });
-    Object.entries(ctx.sockets).forEach(([k, p]) => { const hl = this.hover === k; s += `<rect data-k="${k}" x="${p.x - 7}" y="${p.y - 7}" width="14" height="14" rx="2" fill="${hl ? SAGE : '#d7d2c5'}" stroke="#111" style="cursor:crosshair"/><circle cx="${p.x}" cy="${p.y}" r="2.6" fill="#111" pointer-events="none"/><text x="${p.x}" y="${p.y + (p.y < bx.y + bx.h / 2 ? 22 : -12)}" font-size="9" text-anchor="middle" fill="#fff">${String(p.name).replace("GPIO", "IO").replace(/^GND\d$/, "GND").replace("3V3b", "3V3")}</text>`; });
+    Object.entries(ctx.sockets).forEach(([k, p]) => { const hl = this.hover === k || (this._hn != null && this.nl && this.nl.index(B.netOf(k)) === this._hn); s += `<rect data-k="${k}" x="${p.x - 7}" y="${p.y - 7}" width="14" height="14" rx="2" fill="${hl ? SAGE : '#d7d2c5'}" stroke="#111" style="cursor:crosshair"/><circle cx="${p.x}" cy="${p.y}" r="2.6" fill="#111" pointer-events="none"/><text x="${p.x}" y="${p.y + (p.y < bx.y + bx.h / 2 ? 22 : -12)}" font-size="9" text-anchor="middle" fill="#fff">${String(p.name).replace("GPIO", "IO").replace(/^GND\d$/, "GND").replace("3V3b", "3V3")}</text>`; });
     return s;
   }
   svgToImg() {

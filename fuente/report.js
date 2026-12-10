@@ -81,6 +81,8 @@ R.build = function (app) {
     sec('Resultado de la simulación', `<p>Monitor serie (últimas líneas):</p><pre class="code">${esc(ctl ? ctl.serial.split('\n').slice(-12).join('\n') : '(sin ejecución)')}</pre>` + (ctl && ctl.lcd ? `<p>Pantalla LCD:</p><pre class="lcd">${ctl.lcd.buf.map(esc).join('\n')}</pre>` : ''));
     sec('Montaje', shot('Placa y montaje simulados', app.caps.board));
   }
+  // lista de materiales del montaje de la protoboard
+  if (root.Board && Board.bom && app.board.board.items.length) sec('Lista de materiales', Board.bomHTML(Board.bom(app.board.board), esc));
   // medidas anotadas con el multímetro
   if (app.board.log.length) sec('Medidas anotadas en el simulador', `<table class="rt"><tr><th>Nº</th><th>Medida</th><th>Entre</th><th>Condición</th><th>Simulador</th><th class="fill">Real (multímetro)</th></tr>${app.board.log.map(m => `<tr><td>${m.n}</td><td>${m.mode === 'A' ? 'Corriente' : 'Tensión'}</td><td>${esc(m.between)}</td><td>${esc(m.cond)}</td><td>${esc(m.text)}</td><td class="fill" contenteditable data-f="lg${m.n}"></td></tr>`).join('')}</table>`);
   sec('Montaje lógico, simulado y real', `<div class="mtres">

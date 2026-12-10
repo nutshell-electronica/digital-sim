@@ -221,3 +221,5 @@ input.num{width:76px;font:12px Arial;border:1px solid var(--bd);border-radius:4p
 
 .tb .b.ud{padding-left:7px;padding-right:7px;font-size:15px;line-height:1}
 .tb .b.ud:disabled{opacity:.35;cursor:default}
+
+.bom{border-collapse:collapse;margin:8px 0}.bom th,.bom td{border-bottom:1px solid var(--bd);padding:4px 10px;text-align:left;vertical-align:top}.bom td:first-child{text-align:right}
