@@ -52,6 +52,21 @@ reg('JOY', { name: 'Joystick KY-023', group: 'Sensores', desc: 'Dos potenciómet
       <g transform="translate(${dx} ${dy})"><circle cx="32" cy="-134" r="30" fill="#2c3035" stroke="#000"/><circle cx="32" cy="-134" r="24" fill="#3b4046"/><circle cx="32" cy="-134" r="14" fill="#2f3338" stroke="#16181a"/>${Array.from({ length: 16 }, (_, i) => `<line x1="${32 + 25 * Math.cos(i * Math.PI / 8)}" y1="${-134 + 25 * Math.sin(i * Math.PI / 8)}" x2="${32 + 29 * Math.cos(i * Math.PI / 8)}" y2="${-134 + 29 * Math.sin(i * Math.PI / 8)}" stroke="#15171a" stroke-width="1.6"/>`).join('')}</g>
       <text x="32" y="-52" font-size="10" font-weight="700" text-anchor="middle" fill="#dbe7f2">KY-023</text>${pinsSvg(this, true, '#dbe7f2', -14)}<circle data-sdrag="joy" data-sid="${it.id}" cx="32" cy="-134" r="40" fill="transparent" style="cursor:grab"><title>Mientras simulas: arrastra la palanca · clic = pulsar · Mayús al soltar = no vuelve al centro</title></circle>`; } });
 
+/* Teclado matricial de membrana 4×4: 16 pulsadores en matriz, sin electrónica. La tecla (fila f, columna c) une la pata Ff con la Cc. */
+const KEYS = ['1', '2', '3', 'A', '4', '5', '6', 'B', '7', '8', '9', 'C', '*', '0', '#', 'D'];
+reg('KEYPAD', { name: 'Teclado 4×4', group: 'Sensores', desc: 'Teclado de membrana de 16 teclas en matriz de 4 filas por 4 columnas. Patas, de izquierda a derecha: F1 F2 F3 F4 (filas) y C1 C2 C3 C4 (columnas). No lleva electrónica: al pulsar una tecla se unen su fila y su columna (≈ 100 Ω). La librería Keypad pone una columna a 0 cada vez y mira qué fila baja (las filas, con INPUT_PULLUP). Mientras simulas, haz clic en una tecla y mantenla; con Mayús + clic se queda pulsada hasta el siguiente clic.',
+  pins: ['F1', 'F2', 'F3', 'F4', 'C1', 'C2', 'C3', 'C4'].map((n, dx) => ({ n, dx })), box: { x: -10, y: -182, w: 146, h: 186 },
+  stim: [{ k: 'k', label: 'Tecla pulsada', type: 'sel', base: -1, opts: ['ninguna'].concat(KEYS), def: -1 }],
+  model(s, p) { const k = Math.round(p.stim.k); if (k >= 0 && k < 16) lnk(p, Math.floor(k / 4), 4 + (k % 4), 1 / 100); },
+  readout: (it) => it.stim.k >= 0 ? `Tecla ${KEYS[it.stim.k]} pulsada` : 'Ninguna tecla pulsada',
+  keys: KEYS,
+  draw(it) { const on = Math.round(it.stim.k), X = -8, Y = -180; let s = `<rect x="${X}" y="${Y}" width="142" height="146" rx="5" fill="#20252b" stroke="#0c0f12"/>`;
+    for (let i = 0; i < 8; i++) s += `<rect x="${i * P - 1.6}" y="-34" width="3.2" height="28" fill="#c8ccd0" stroke="#7b7e7b" stroke-width=".4"/>`;
+    s += `<rect x="-6" y="-38" width="138" height="8" rx="2" fill="#d9dde0" stroke="#8a8f94" stroke-width=".6"/>`;
+    KEYS.forEach((t, i) => { const r = Math.floor(i / 4), c = i % 4, x = X + 6 + c * 33.5, y = Y + 6 + r * 34.5, pr = on === i, lt = /[A-D]/.test(t);
+      s += `<g data-sdrag="key" data-sid="${it.id}" data-key="${i}" style="cursor:pointer"><rect x="${x}" y="${y}" width="30" height="30" rx="4" fill="${pr ? '#e0553a' : lt ? '#c43d33' : '#3d79c4'}" stroke="${pr ? '#fff' : '#0c0f12'}" stroke-width="${pr ? 2 : 1}"/><text x="${x + 15}" y="${y + 21}" font-size="15" font-weight="700" text-anchor="middle" fill="#fff" pointer-events="none">${esc(t)}</text></g>`; });
+    return s + pinsSvg(this, true, '#dfe3e5', 12); } });
+
 /* Fotorresistencia LDR GL5528 */
 reg('LDR', { name: 'Fotorresistencia (LDR)', group: 'Sensores', desc: 'LDR GL5528: ≈15 kΩ a 10 lux, ≈1 kΩ a 1000 lux, > 500 kΩ casi a oscuras (γ ≈ 0,6). Se usa en divisor de tensión con una resistencia fija.',
   pins: [{ n: '1', dx: 0 }, { n: '2', dx: 1 }], box: { x: -14, y: -62, w: 46, h: 66 },

@@ -30,6 +30,7 @@ const FUNCS = [
   ['sin', '(rad)', 'Seno'], ['cos', '(rad)', 'Coseno'],
   ['shiftOut', '(dataPin, clockPin, MSBFIRST, valor)', 'Saca un byte bit a bit (74HC595)'], ['shiftIn', '(dataPin, clockPin, MSBFIRST)', 'Lee un byte bit a bit (74HC165)'],
   ['toupper', '(c)', 'Mayúscula (devuelve int: usa (char) para imprimir la letra)'], ['tolower', '(c)', 'Minúscula (devuelve int)'], ['isDigit', '(c)', '¿Es una cifra 0-9?'], ['isAlpha', '(c)', '¿Es una letra?'], ['isAlphaNumeric', '(c)', '¿Letra o cifra?'], ['isUpperCase', '(c)', '¿Mayúscula?'], ['isLowerCase', '(c)', '¿Minúscula?'], ['isSpace', '(c)', '¿Espacio, tabulador o salto de línea?'], ['isPunct', '(c)', '¿Signo de puntuación?'], ['isHexadecimalDigit', '(c)', '¿Cifra hexadecimal?'],
+  ['makeKeymap', '(teclas)', 'Mapa de teclas para Keypad'],
   ['bitRead', '(x, n)', 'Lee el bit n'], ['bitWrite', '(x, n, bit)', 'Escribe el bit n'],
   ['lowByte', '(x)', 'Byte bajo'], ['highByte', '(x)', 'Byte alto'],
   ['sprintf', '(buf, formato, ...)', 'Formatea texto: %d %02d %s %c %x %f'],
@@ -54,7 +55,8 @@ const SNIPS = [
   ['serial', 'abrir el serie', 'Serial.begin(9600);'],
   ['leerserie', 'leer un carácter del serie', 'if (Serial.available() > 0) {\n  char c = Serial.read();\n  |\n}'],
   ['isr', 'interrupción externa', 'volatile int cuenta = 0;\n\nvoid rutina() {\n  cuenta++;\n}\n\n// en setup(): attachInterrupt(digitalPinToInterrupt(|), rutina, FALLING);'],
-  ['lcd', 'declarar una LCD', 'LiquidCrystal lcd(12, 11, 5, 4, A0, A1);']
+  ['lcd', 'declarar una LCD', 'LiquidCrystal lcd(12, 11, 5, 4, A0, A1);'],
+  ['keypad', 'teclado 4×4 (Keypad)', '#include <Keypad.h>\n\nconst byte FILAS = 4, COLUMNAS = 4;\nchar teclas[FILAS][COLUMNAS] = {\n  {\'1\', \'2\', \'3\', \'A\'},\n  {\'4\', \'5\', \'6\', \'B\'},\n  {\'7\', \'8\', \'9\', \'C\'},\n  {\'*\', \'0\', \'#\', \'D\'}\n};\nbyte pinesFilas[FILAS] = {9, 8, 7, 6};\nbyte pinesColumnas[COLUMNAS] = {5, 4, 3, 2};\nKeypad teclado = Keypad(makeKeymap(teclas), pinesFilas, pinesColumnas, FILAS, COLUMNAS);\n// en loop(): char tecla = teclado.getKey();|']
 ];
 CE.WORDS = { CONTROL, TYPES, CONSTS, FUNCS, SERIAL, EEPR, LCD };
 

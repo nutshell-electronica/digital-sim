@@ -1202,6 +1202,21 @@ reg('JOY', { name: 'Joystick KY-023', group: 'Sensores', desc: 'Dos potenciómet
       <g transform="translate(${dx} ${dy})"><circle cx="32" cy="-134" r="30" fill="#2c3035" stroke="#000"/><circle cx="32" cy="-134" r="24" fill="#3b4046"/><circle cx="32" cy="-134" r="14" fill="#2f3338" stroke="#16181a"/>${Array.from({ length: 16 }, (_, i) => `<line x1="${32 + 25 * Math.cos(i * Math.PI / 8)}" y1="${-134 + 25 * Math.sin(i * Math.PI / 8)}" x2="${32 + 29 * Math.cos(i * Math.PI / 8)}" y2="${-134 + 29 * Math.sin(i * Math.PI / 8)}" stroke="#15171a" stroke-width="1.6"/>`).join('')}</g>
       <text x="32" y="-52" font-size="10" font-weight="700" text-anchor="middle" fill="#dbe7f2">KY-023</text>${pinsSvg(this, true, '#dbe7f2', -14)}<circle data-sdrag="joy" data-sid="${it.id}" cx="32" cy="-134" r="40" fill="transparent" style="cursor:grab"><title>Mientras simulas: arrastra la palanca · clic = pulsar · Mayús al soltar = no vuelve al centro</title></circle>`; } });
 
+/* Teclado matricial de membrana 4×4: 16 pulsadores en matriz, sin electrónica. La tecla (fila f, columna c) une la pata Ff con la Cc. */
+const KEYS = ['1', '2', '3', 'A', '4', '5', '6', 'B', '7', '8', '9', 'C', '*', '0', '#', 'D'];
+reg('KEYPAD', { name: 'Teclado 4×4', group: 'Sensores', desc: 'Teclado de membrana de 16 teclas en matriz de 4 filas por 4 columnas. Patas, de izquierda a derecha: F1 F2 F3 F4 (filas) y C1 C2 C3 C4 (columnas). No lleva electrónica: al pulsar una tecla se unen su fila y su columna (≈ 100 Ω). La librería Keypad pone una columna a 0 cada vez y mira qué fila baja (las filas, con INPUT_PULLUP). Mientras simulas, haz clic en una tecla y mantenla; con Mayús + clic se queda pulsada hasta el siguiente clic.',
+  pins: ['F1', 'F2', 'F3', 'F4', 'C1', 'C2', 'C3', 'C4'].map((n, dx) => ({ n, dx })), box: { x: -10, y: -182, w: 146, h: 186 },
+  stim: [{ k: 'k', label: 'Tecla pulsada', type: 'sel', base: -1, opts: ['ninguna'].concat(KEYS), def: -1 }],
+  model(s, p) { const k = Math.round(p.stim.k); if (k >= 0 && k < 16) lnk(p, Math.floor(k / 4), 4 + (k % 4), 1 / 100); },
+  readout: (it) => it.stim.k >= 0 ? `Tecla ${KEYS[it.stim.k]} pulsada` : 'Ninguna tecla pulsada',
+  keys: KEYS,
+  draw(it) { const on = Math.round(it.stim.k), X = -8, Y = -180; let s = `<rect x="${X}" y="${Y}" width="142" height="146" rx="5" fill="#20252b" stroke="#0c0f12"/>`;
+    for (let i = 0; i < 8; i++) s += `<rect x="${i * P - 1.6}" y="-34" width="3.2" height="28" fill="#c8ccd0" stroke="#7b7e7b" stroke-width=".4"/>`;
+    s += `<rect x="-6" y="-38" width="138" height="8" rx="2" fill="#d9dde0" stroke="#8a8f94" stroke-width=".6"/>`;
+    KEYS.forEach((t, i) => { const r = Math.floor(i / 4), c = i % 4, x = X + 6 + c * 33.5, y = Y + 6 + r * 34.5, pr = on === i, lt = /[A-D]/.test(t);
+      s += `<g data-sdrag="key" data-sid="${it.id}" data-key="${i}" style="cursor:pointer"><rect x="${x}" y="${y}" width="30" height="30" rx="4" fill="${pr ? '#e0553a' : lt ? '#c43d33' : '#3d79c4'}" stroke="${pr ? '#fff' : '#0c0f12'}" stroke-width="${pr ? 2 : 1}"/><text x="${x + 15}" y="${y + 21}" font-size="15" font-weight="700" text-anchor="middle" fill="#fff" pointer-events="none">${esc(t)}</text></g>`; });
+    return s + pinsSvg(this, true, '#dfe3e5', 12); } });
+
 /* Fotorresistencia LDR GL5528 */
 reg('LDR', { name: 'Fotorresistencia (LDR)', group: 'Sensores', desc: 'LDR GL5528: ≈15 kΩ a 10 lux, ≈1 kΩ a 1000 lux, > 500 kΩ casi a oscuras (γ ≈ 0,6). Se usa en divisor de tensión con una resistencia fija.',
   pins: [{ n: '1', dx: 0 }, { n: '2', dx: 1 }], box: { x: -14, y: -62, w: 46, h: 66 },
@@ -2764,7 +2779,7 @@ B.Editor = class {
       if (hk) { const k2 = hk.dataset.k; if (k2 === wf.from && !wf.pts.length) { this.wf = null; this.hint('Cable cancelado.'); this.dirty = true; return; }
         const b = this.board, w = { id: 'b' + b.nid++, type: 'WIRE', a: wf.from, b: k2, color: wf.color || this.autoColor(wf.from, k2) }; if (wf.pts.length) w.pts = wf.pts.slice(); b.items.push(w); this.sel = w.id; this.wf = null; this.hint(''); this.changed(); return; }
       wf.pts.push(nudge(p)); this.hint('Codo añadido. Sigue picando para más codos y termina en un agujero (Esc cancela).'); this.dirty = true; return; }
-    const sdr = t.closest && t.closest('[data-sdrag]'); if (sdr && this.running && e.button === 0 && !this.tool && !e.shiftKey && !e.altKey) { const it = this.board.items.find(i => i.id === sdr.dataset.sid); if (it) { e.preventDefault(); this.sel = it.id; this.showProps(); this.dr = { id: it.id, kind: 'sdrag', mode: sdr.dataset.sdrag, moved: false, mv: false, sx: e.clientX, sy: e.clientY }; if (this.dr.mode === 'joy') this.applyStim(it, 'sw', 1); else this.sdMove(this.dr, e); this.dirty = true; return; } }
+    const sdr = t.closest && t.closest('[data-sdrag]'); if (sdr && this.running && e.button === 0 && !this.tool && (!e.shiftKey || sdr.dataset.sdrag === 'key') && !e.altKey) { const it = this.board.items.find(i => i.id === sdr.dataset.sid); if (it) { e.preventDefault(); this.sel = it.id; this.showProps(); this.dr = { id: it.id, kind: 'sdrag', mode: sdr.dataset.sdrag, moved: false, mv: false, sx: e.clientX, sy: e.clientY }; if (this.dr.mode === 'key') { const k = +sdr.dataset.key; this.dr.latch = e.shiftKey; this.dr.k = k; this.applyStim(it, 'k', (e.shiftKey && it.stim.k === k) ? -1 : k); } else if (this.dr.mode === 'joy') this.applyStim(it, 'sw', 1); else this.sdMove(this.dr, e); this.dirty = true; return; } }
     const mcb = t.closest && t.closest('[data-mcubox]'); if (mcb && !hk && !this.tool && e.button === 0) { this.sel = 'mcu'; if (this.mcuHide) { this.mcuHide = false; this.showProps(); } const mp = this.board.mcu.pos || { x: 0, y: 0 }; this.dr = { id: null, kind: 'mcu', ox: p.x - mp.x, oy: p.y - mp.y, moved: false, sx: e.clientX, sy: e.clientY }; this.hint('Placa seleccionada: arrástrala para moverla · Supr la elimina · doble clic abre su programa.'); this.showProps(); this.dirty = true; return; }
     const mj = t.closest && t.closest('[data-mbj]'); if (mj) { const m = this.board.mb, k = mj.dataset.mbj, seq = [5, 3.3, 0], i = seq.indexOf(m[k]); m[k] = seq[(i + 1) % 3]; this.changed(); return; }
     const lc = t.closest && t.closest('[data-lach]'); if (lc) { this.dr = { id: lc.dataset.item, kind: 'lach', idx: lc.dataset.lach, moved: false, sx: e.clientX, sy: e.clientY }; this.sel = lc.dataset.item; this.dirty = true; return; }
@@ -2836,7 +2851,7 @@ B.Editor = class {
     if (this.mq) { const q = this.mq; this.mq = null;
       if (Math.abs(e.clientX - q.sx) + Math.abs(e.clientY - q.sy) > 5) this.pickBox(q);
       this.showProps(); this.dirty = true; }
-    if (this.dr && this.dr.kind === 'sdrag') { const d = this.dr, it = this.board.items.find(i => i.id === d.id); this.dr = null; if (it && d.mode === 'joy') { if (it.stim.sw) this.applyStim(it, 'sw', 0); if (!e.shiftKey) { this.applyStim(it, 'x', 0); this.applyStim(it, 'y', 0); } } }
+    if (this.dr && this.dr.kind === 'sdrag') { const d = this.dr, it = this.board.items.find(i => i.id === d.id); this.dr = null; if (it && d.mode === 'key' && !d.latch) this.applyStim(it, 'k', -1); if (it && d.mode === 'joy') { if (it.stim.sw) this.applyStim(it, 'sw', 0); if (!e.shiftKey) { this.applyStim(it, 'x', 0); this.applyStim(it, 'y', 0); } } }
     if (this.dr) { const d = this.dr; this.dr = null; if (d.moved) { this.changed(); } }
     if (this.wc) { const w = this.wc; this.wc = null; this.pend = null; if (!w.moved) { this.wf = { from: w.from, pts: [] }; this.hint('Cable: pica en zonas libres para crear codos y termina en un agujero. Esc cancela.'); } else if (!this.nearestKey(this.toDoc(e))) { this.wf = { from: w.from, pts: [nudge(this.toDoc(e))] }; this.hint('Codo añadido. Sigue picando y termina en un agujero. Esc cancela.'); } if (w.moved) { const k2 = this.nearestKey(this.toDoc(e)); if (k2 && k2 !== w.from) { const b = this.board; b.items.push({ id: 'b' + b.nid++, type: 'WIRE', a: w.from, b: k2, color: this.autoColor(w.from, k2) }); this.sel = 'b' + (b.nid - 1); this.changed(); } } this.dirty = true; }
     if (this.pressed) { const it = this.pressed; this.pressed = null; const ix = this.refs[it.id]; if (this.sim.parts[ix]) this.sim.parts[ix].closed = false; this.dirty = true; }
@@ -2958,6 +2973,7 @@ B.Editor = class {
     const ck = box.querySelector('input[type=checkbox][data-sk="' + k + '"]'); if (ck) ck.checked = !!v; }
   numStim(c, v) { const d = c.step && c.step < 1 ? Math.min(6, Math.ceil(-Math.log10(c.step) - 1e-9)) : 0; return Math.abs(v) >= 1000 ? Math.round(v) : +(+v).toFixed(d); }
   sdMove(d, e) {
+    if (d.mode === 'key') return;
     const el = this.root.querySelector(`[data-sdrag][data-sid="${d.id}"]`), it = this.board.items.find(i => i.id === d.id); if (!el || !it) return; const m = el.getScreenCTM(); if (!m) return;
     const sv = el.ownerSVGElement, pt = sv.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const l = pt.matrixTransform(m.inverse()), dx = l.x - (+el.getAttribute('cx')), dy = l.y - (+el.getAttribute('cy'));
     if (d.mode === 'pot') { const a = Math.atan2(dx, -dy) * 180 / Math.PI; this.applyStim(it, 'pos', Math.round(Math.min(100, Math.max(0, (a + 135) / 2.7)) * 10) / 10); }
@@ -3551,6 +3567,7 @@ M.exampleCircuit = function (id, bd) {
       if (id === 'rfid') { led(20, P.L, 'green'); led(27, P.L2, 'red'); } break; }
     case 'mcp3008': { sens('MCP3008', 5); const p = sens('POT', 22), hi = (dx) => hl(5 + dx, 'j'); w(p(0), VA); w(p(2), G); w(p(1), hl(5));
       w(hi(0), VA); w(hi(1), VA); w(hi(2), G); w(hi(7), G); w(hi(3), sk(uno ? 13 : 12)); w(hi(4), sk(uno ? 12 : 13)); w(hi(5), sk(11)); w(hi(6), sk(P.B)); break; }
+    case 'teclado': { const K = M.KEYPINS[uno ? 'UNO' : 'ESP32'], k = sens('KEYPAD', 5, { r: 8 }); K.f.concat(K.c).forEach((pin, i) => w(k(i), sk(pin))); led(24, K.ok, 'green'); led(33, K.ko, 'red'); break; }
     case 'seg7': case 'hc595': {
       /* display de cátodo común en la columna 30 y banco de resistencias a caballo del canal central (columnas 18-25) */
       const D = 30, segH = [[D + 3, 'j'], [D + 4, 'j'], [D + 3, 'a'], [D + 1, 'a'], [D, 'a'], [D + 1, 'j'], [D, 'j'], [D + 4, 'a']];   // a b c d e f g dp
@@ -4897,6 +4914,134 @@ M.rhook.push((R, me) => {
 });
 })(window);
 
+/* Arrays de dos dimensiones y librería Keypad (teclado matricial) para Arduino UNO y ESP32.
+   La librería barre el teclado de verdad: pone cada columna a 0, espera a que el circuito responda y lee las filas
+   (con INPUT_PULLUP). Un cable mal puesto da teclas equivocadas, como en el taller. Se engancha a mcu.js con M.pre y M.rhook. */
+(function (root) {
+'use strict';
+const M = root.Mcu; if (!M || !M.pre || !M.rhook) return;
+const close = (s, i) => { const o = s[i], c = o === '(' ? ')' : o === '[' ? ']' : '}'; let d = 0; for (; i < s.length; i++) { if (s[i] === o) d++; else if (s[i] === c && --d === 0) return i; } return -1; };
+const TY = '(?:long\\s+long|long|int|short|char|byte|float|double|bool|boolean|String|uint8_t|uint16_t|uint32_t|int8_t|int16_t|int32_t|size_t|word)';
+const QUAL = '(?:(?:const|static|volatile|unsigned|signed)\\s+)*';
+
+M.pre.push((code) => {
+  /* T nombre[A][B] = { {…}, {…} };  y  T nombre[A][B]; */
+  const re = new RegExp(`${QUAL}(${TY})\\s+(\\w+)\\s*\\[\\s*(\\w*)\\s*\\]\\s*\\[\\s*(\\w+)\\s*\\]\\s*(=\\s*\\{|;)`, 'g'); let out = '', last = 0, m;
+  while ((m = re.exec(code))) {
+    const [all, ty, name, a, b, op] = m;
+    if (op === ';') { out += code.slice(last, m.index) + `let ${name} = Array.from({ length: ${a} }, () => new Array(${b}).fill(${ty === 'String' ? '""' : ty === 'bool' || ty === 'boolean' ? 'false' : '0'}));`; last = m.index + all.length; continue; }
+    const b0 = m.index + all.length - 1, b1 = close(code, b0); if (b1 < 0) break;
+    const semi = /^\s*;/.exec(code.slice(b1 + 1)); const end = b1 + 1 + (semi ? semi[0].length : 0);
+    out += code.slice(last, m.index) + `let ${name} = ${code.slice(b0, b1 + 1).replace(/\{/g, '[').replace(/\}/g, ']')};`; last = end; re.lastIndex = end;
+  }
+  code = out + code.slice(last);
+  /* Keypad teclado = Keypad(makeKeymap(teclas), filas, columnas, F, C);  o  Keypad teclado(…); */
+  const kps = [];
+  code = code.replace(/\bKeypad\s+(\w+)\s*(?:=\s*Keypad\s*)?\(([^;]*)\)\s*;/g, (x, n, args) => { kps.push(n); return `const ${n} = __keypad(${args});`; });
+  if (kps.length) { const r2 = new RegExp(`(?<!yield\\*\\s)\\b(${kps.join('|')})\\s*\\.\\s*(getKey|waitForKey|getKeys|keyStateChanged|isPressed)\\s*\\(`, 'g'); out = ''; last = 0;
+    while ((m = r2.exec(code))) { const p0 = m.index + m[0].length - 1, p1 = close(code, p0); if (p1 < 0) break; out += code.slice(last, m.index) + '(yield* ' + code.slice(m.index, p1 + 1) + ')'; last = p1 + 1; r2.lastIndex = p1 + 1; }
+    code = out + code.slice(last); }
+  return code;
+});
+
+M.rhook.push((R, me) => {
+  Object.assign(R, { NO_KEY: 0, IDLE: 0, PRESSED: 1, HOLD: 2, RELEASED: 3, makeKeymap: (x) => x, KeypadEvent: 0 });
+  R.__keypad = (map, rows, cols, nr, nc) => {
+    nr = nr || rows.length; nc = nc || cols.length;
+    const flat = Array.isArray(map[0]) ? map : Array.from({ length: nr }, (_, r) => map.slice(r * nc, r * nc + nc));
+    const keyAt = (r, c) => (flat[r] && flat[r][c] !== undefined) ? flat[r][c] : 0;
+    const dt = () => (me.sim && me.sim.dt) || 5e-5;
+    const st = { deb: 10, hold: 500, last: -1e9, cur: null, state: 0, since: 0, changed: false, listener: null, began: false, down: new Set() };
+    const begin = () => { if (st.began) return; st.began = true; rows.forEach(p => R.pinMode(p, R.INPUT_PULLUP)); cols.forEach(p => R.pinMode(p, R.INPUT)); };
+    /* un barrido real: columna a 0, esperar a que el circuito lo refleje, leer filas, soltar columna */
+    const scan = function* () { begin(); const down = new Set();
+      for (let c = 0; c < nc; c++) { R.pinMode(cols[c], R.OUTPUT); R.digitalWrite(cols[c], 0);
+        while (me.evq.length) yield dt(); yield dt(); yield dt();
+        for (let r = 0; r < nr; r++) if (!R.digitalRead(rows[r])) down.add(r * nc + c);
+        R.pinMode(cols[c], R.INPUT); }
+      yield dt(); return down; };
+    const fire = function* (k) { st.changed = true; if (st.listener) yield* st.listener(k); };
+    /* avanza la máquina de estados de la tecla activa (la librería sigue hasta 10; aquí, la primera) */
+    const update = function* () {
+      if (R.millis() - st.last < st.deb) return false;
+      st.last = R.millis(); const down = yield* scan(); st.down = down; st.changed = false;
+      const first = down.size ? [...down].sort((a, b) => a - b)[0] : -1, now = R.millis();
+      if (st.cur === null) { if (first >= 0) { st.cur = first; st.state = 1; st.since = now; yield* fire(keyAt(Math.floor(first / nc), first % nc)); return true; } return false; }
+      const k = keyAt(Math.floor(st.cur / nc), st.cur % nc);
+      if (!down.has(st.cur)) { if (st.state === 3) { st.state = 0; st.cur = null; yield* fire(k); } else { st.state = 3; yield* fire(k); } return false; }
+      if (st.state === 1 && now - st.since >= st.hold) { st.state = 2; yield* fire(k); }
+      return false; };
+    const K = {
+      getKey: function* () { const isNew = yield* update(); return isNew ? keyAt(Math.floor(st.cur / nc), st.cur % nc) : 0; },
+      waitForKey: function* () { for (;;) { const k = yield* K.getKey(); if (k) return k; yield 1e-3; } },
+      getKeys: function* () { yield* update(); return st.down.size > 0; },
+      keyStateChanged: function* () { yield* update(); return st.changed; },
+      isPressed: function* (ch) { yield* update(); for (const i of st.down) if (+keyAt(Math.floor(i / nc), i % nc) === +ch) return true; return false; },
+      getState: () => st.state, setDebounceTime: (ms) => { st.deb = Math.max(1, +ms || 1); }, setHoldTime: (ms) => { st.hold = +ms || 500; },
+      addEventListener: (f) => { st.listener = f; }, numKeys: () => st.down.size, begin: () => begin()
+    };
+    return K;
+  };
+});
+
+/* ---------- ejemplo ---------- */
+M.KEYPINS = { UNO: { f: [9, 8, 7, 6], c: [5, 4, 3, 2], ok: 12, ko: 13 }, ESP32: { f: [4, 5, 6, 7], c: [15, 16, 17, 18], ok: 10, ko: 11 } };
+M.EXAMPLE_LIST.push(
+  { id: 'teclado', title: '37 · Teclado 4×4: clave de acceso', code: (p) => { const K = M.KEYPINS[p.AN === 'A0' ? 'UNO' : 'ESP32']; return `// Cerradura con teclado 4×4: escribe la clave y pulsa # para comprobarla; * borra lo escrito.
+// Clave: 1234. LED verde (pin ${K.ok}) si es correcta, LED rojo (pin ${K.ko}) si no. Cada LED con su resistencia de 330 Ω.
+// Teclado: F1 F2 F3 F4 → pines ${K.f.join(', ')} · C1 C2 C3 C4 → pines ${K.c.join(', ')}
+// Mientras simulas, haz clic en las teclas del dibujo (Mayús + clic la deja pulsada).
+#include <Keypad.h>
+
+const byte FILAS = 4, COLUMNAS = 4;
+char teclas[FILAS][COLUMNAS] = {
+  {'1', '2', '3', 'A'},
+  {'4', '5', '6', 'B'},
+  {'7', '8', '9', 'C'},
+  {'*', '0', '#', 'D'}
+};
+byte pinesFilas[FILAS] = {${K.f.join(', ')}};
+byte pinesColumnas[COLUMNAS] = {${K.c.join(', ')}};
+Keypad teclado = Keypad(makeKeymap(teclas), pinesFilas, pinesColumnas, FILAS, COLUMNAS);
+
+const int VERDE = ${K.ok}, ROJO = ${K.ko};
+String clave = "1234";
+String escrito = "";
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(VERDE, OUTPUT);
+  pinMode(ROJO, OUTPUT);
+  Serial.println("Escribe la clave y pulsa #");
+}
+
+void loop() {
+  char tecla = teclado.getKey();     // NO_KEY (0) si no se ha pulsado nada nuevo
+  if (tecla) {
+    if (tecla == '#') {
+      if (escrito == clave) {
+        Serial.println(" -> correcta");
+        digitalWrite(VERDE, HIGH);
+      } else {
+        Serial.println(" -> incorrecta");
+        digitalWrite(ROJO, HIGH);
+      }
+      delay(1500);
+      digitalWrite(VERDE, LOW);
+      digitalWrite(ROJO, LOW);
+      escrito = "";
+    } else if (tecla == '*') {
+      escrito = "";
+      Serial.println(" (borrado)");
+    } else {
+      escrito += tecla;
+      Serial.print('*');              // no se enseña la clave
+    }
+  }
+}`; } }
+);
+})(window);
+
 /* Ejemplos del proyecto eXploraVTOL (solo ESP32-S3): un programa y un montaje por sensor, y el pod completo. */
 (function (root) {
 'use strict';
@@ -5493,6 +5638,7 @@ const FUNCS = [
   ['sin', '(rad)', 'Seno'], ['cos', '(rad)', 'Coseno'],
   ['shiftOut', '(dataPin, clockPin, MSBFIRST, valor)', 'Saca un byte bit a bit (74HC595)'], ['shiftIn', '(dataPin, clockPin, MSBFIRST)', 'Lee un byte bit a bit (74HC165)'],
   ['toupper', '(c)', 'Mayúscula (devuelve int: usa (char) para imprimir la letra)'], ['tolower', '(c)', 'Minúscula (devuelve int)'], ['isDigit', '(c)', '¿Es una cifra 0-9?'], ['isAlpha', '(c)', '¿Es una letra?'], ['isAlphaNumeric', '(c)', '¿Letra o cifra?'], ['isUpperCase', '(c)', '¿Mayúscula?'], ['isLowerCase', '(c)', '¿Minúscula?'], ['isSpace', '(c)', '¿Espacio, tabulador o salto de línea?'], ['isPunct', '(c)', '¿Signo de puntuación?'], ['isHexadecimalDigit', '(c)', '¿Cifra hexadecimal?'],
+  ['makeKeymap', '(teclas)', 'Mapa de teclas para Keypad'],
   ['bitRead', '(x, n)', 'Lee el bit n'], ['bitWrite', '(x, n, bit)', 'Escribe el bit n'],
   ['lowByte', '(x)', 'Byte bajo'], ['highByte', '(x)', 'Byte alto'],
   ['sprintf', '(buf, formato, ...)', 'Formatea texto: %d %02d %s %c %x %f'],
@@ -5517,7 +5663,8 @@ const SNIPS = [
   ['serial', 'abrir el serie', 'Serial.begin(9600);'],
   ['leerserie', 'leer un carácter del serie', 'if (Serial.available() > 0) {\n  char c = Serial.read();\n  |\n}'],
   ['isr', 'interrupción externa', 'volatile int cuenta = 0;\n\nvoid rutina() {\n  cuenta++;\n}\n\n// en setup(): attachInterrupt(digitalPinToInterrupt(|), rutina, FALLING);'],
-  ['lcd', 'declarar una LCD', 'LiquidCrystal lcd(12, 11, 5, 4, A0, A1);']
+  ['lcd', 'declarar una LCD', 'LiquidCrystal lcd(12, 11, 5, 4, A0, A1);'],
+  ['keypad', 'teclado 4×4 (Keypad)', '#include <Keypad.h>\n\nconst byte FILAS = 4, COLUMNAS = 4;\nchar teclas[FILAS][COLUMNAS] = {\n  {\'1\', \'2\', \'3\', \'A\'},\n  {\'4\', \'5\', \'6\', \'B\'},\n  {\'7\', \'8\', \'9\', \'C\'},\n  {\'*\', \'0\', \'#\', \'D\'}\n};\nbyte pinesFilas[FILAS] = {9, 8, 7, 6};\nbyte pinesColumnas[COLUMNAS] = {5, 4, 3, 2};\nKeypad teclado = Keypad(makeKeymap(teclas), pinesFilas, pinesColumnas, FILAS, COLUMNAS);\n// en loop(): char tecla = teclado.getKey();|']
 ];
 CE.WORDS = { CONTROL, TYPES, CONSTS, FUNCS, SERIAL, EEPR, LCD };
 
@@ -6846,6 +6993,7 @@ function buildGuide() {
   <li><b>Interrupciones</b>: <code>attachInterrupt(digitalPinToInterrupt(pin), rutina, FALLING | RISING | CHANGE | LOW)</code>, <code>detachInterrupt</code>, <code>noInterrupts()</code> e <code>interrupts()</code>. En la UNO solo los pines 2 y 3 admiten interrupción (el monitor avisa si usas otro). La rutina se ejecuta de principio a fin: no uses <code>delay()</code> en ella y declara <code>volatile</code> lo que comparta con el programa. En el ESP32 puedes escribir <code>IRAM_ATTR</code>.</li>
   <li><b>char es un número</b>: como en C, <code>'a'</code> vale 97. Funcionan <code>c - 'a'</code>, <code>c - '0'</code>, <code>c + 1</code>, <code>c++</code>, <code>c &gt;= 'a' &amp;&amp; c &lt;= 'z'</code>, <code>switch</code> con <code>case 'a':</code> y las funciones que devuelven <code>char</code>. Al imprimirlo o sumarlo a un <code>String</code> (<code>s += c</code>) sale la letra. <code>toupper</code> y <code>tolower</code> devuelven un <code>int</code>, igual que en C, así que <code>Serial.print(toupper(c))</code> imprime el número: usa <code>(char)toupper(c)</code> o guárdalo en un <code>char</code>. También hay <code>isDigit</code>, <code>isAlpha</code>, <code>isUpperCase</code>, <code>isSpace</code>… y las de C (<code>isdigit</code>, <code>isalpha</code>…). Un <code>char</code> que vale 0 es falso en un <code>if</code>.</li>
   <li><b>shiftOut, shiftIn, 74HC595 y 74HC165</b>: <code>shiftOut(datos, reloj, MSBFIRST | LSBFIRST, valor)</code> saca un byte por un 74HC595 (en «Integrados»), y <code>shiftIn</code> lo lee de un 74HC165. En el 595 los datos pasan a las salidas con el flanco de subida de STCP (el «cerrojo»), MR̅ va a VCC y OE̅ a GND. <code>shiftIn</code> lee después del flanco de subida, como el de Arduino: con un 74HC165 se pierde el primer bit si no pones el reloj a 1 antes de leer, igual que en la placa real. Cada pin cambia como mucho una vez por paso de simulación. Si el programa da un pulso de reloj con dos <code>digitalWrite</code> seguidos, el segundo cambio espera al paso siguiente, para que el integrado vea todos los flancos; por eso un byte tarda unos 0,8 ms en salir, en vez de los 0,1 ms de la placa real.</li>
+  <li><b>Teclado 4×4 y librería Keypad</b>: el «Teclado 4×4» (en «Sensores») es una matriz de pulsadores sin electrónica: patas F1-F4 (filas) y C1-C4 (columnas). Con <code>#include &lt;Keypad.h&gt;</code> funcionan <code>Keypad(makeKeymap(teclas), filas, columnas, 4, 4)</code>, <code>getKey()</code> (devuelve <code>NO_KEY</code>, que vale 0, si no hay tecla nueva), <code>waitForKey()</code>, <code>getState()</code>, <code>isPressed()</code>, <code>setDebounceTime()</code>, <code>setHoldTime()</code> y <code>addEventListener()</code>. La librería barre el teclado de verdad: pone a 0 una columna cada vez y lee las filas con <code>INPUT_PULLUP</code>, así que un cable cambiado da teclas equivocadas, como en el taller. Mientras simulas, haz clic en una tecla y mantenla; con Mayús + clic se queda pulsada. En la barra superior también se elige la tecla. Una tecla pulsada durante un <code>delay()</code> se pierde, igual que en la placa real. Ejemplo 37: clave de acceso. Los arrays de dos dimensiones (<code>char teclas[4][4] = {{…}}</code>) ya se admiten.</li>
   <li><b>Display de 7 segmentos con la placa</b>: los ejemplos 34 (un pin por segmento) y 35 (con un 74HC595, solo 3 pines) montan el circuito completo, con una resistencia de 330 Ω por segmento y el común del display a GND.</li>
   <li><b>EEPROM y Preferences</b>: <code>EEPROM.read/write/update/get/put</code> y <code>EEPROM[i]</code>. La UNO tiene 1024 bytes y una posición sin escribir vale 255. En el ESP32 hay que llamar a <code>EEPROM.begin(n)</code> y los cambios no se guardan hasta <code>EEPROM.commit()</code>; también hay <code>Preferences</code> (<code>putInt/getInt</code>, <code>putString/getString</code>…). Los datos se guardan en el proyecto: sobreviven a «Compilar y simular», a guardar y abrir el archivo y al autoguardado. «Borrar EEPROM» los deja a 255.</li>
   <li><b>Editor de código</b>: «⤢ Ampliar» lo abre a casi toda la pantalla (con el monitor serie y la LCD al lado; Esc o «⤡ Reducir» vuelve); también puedes arrastrar la barra gris bajo el editor o usar ▲ ▼ para cambiar su alto.</li>
@@ -6943,7 +7091,7 @@ function buildMcuPage() {
     <div class="row mcbtn"><button class="b prim" id="mcr" title="Compila el programa y lo ejecuta en la placa de la protoboard">▶ Compilar y simular</button><button class="b" id="mcs">❚❚ Detener</button><span id="mcst" class="mut"></span></div>
     <div id="mcside"><div class="ch">Monitor serie</div><pre id="mcsr" class="serial"></pre><div class="row mcin"><input id="mcsi" type="text" placeholder="Escribe y pulsa Enter" autocomplete="off" spellcheck="false" title="Texto que recibe Serial.read(), Serial.parseInt()…"><select id="mcsl" title="Carácter que se añade al final de lo que envías (como en el monitor serie del IDE de Arduino)"><option value="">Sin ajuste de línea</option><option value="\n">Nueva línea</option><option value="\r">Retorno de carro</option><option value="\r\n">Ambos NL y CR</option></select><button class="b sm" id="mcss">Enviar</button></div><div class="row"><button class="b sm" id="mcsc">Borrar</button><button class="b sm" id="mcse" title="Deja la EEPROM (y las Preferences del ESP32) como recién fabricada: todo a 255">Borrar EEPROM</button></div>
     <div class="ch">Pantalla LCD 16×2 <span class="mut">(virtual, no usa pines)</span></div><div id="mclcd" class="lcd"></div><div class="mut" id="mcpins"></div></div>
-    <p class="mut sm">C++ de Arduino (subconjunto): variables, funciones, if/for/while, millis, delay, pinMode/digitalWrite/digitalRead, analogRead/Write, Serial (con entrada), attachInterrupt, EEPROM, char como número, shiftOut/shiftIn, sprintf, LiquidCrystal. La división de enteros trunca como en C.</p>`;
+    <p class="mut sm">C++ de Arduino (subconjunto): variables, funciones, if/for/while, millis, delay, pinMode/digitalWrite/digitalRead, analogRead/Write, Serial (con entrada), attachInterrupt, EEPROM, char como número, arrays 2D, shiftOut/shiftIn, Keypad, sprintf, LiquidCrystal. La división de enteros trunca como en C.</p>`;
   App.mced = new CodeEd.Editor($('#mced'), { onInput: () => { const b = App.board.board.mcu; if (b) { b.code = $('#mcc').value; App.touch(); } } }); App.mced.ta.id = 'mcc';
   { const ed = $('#mced'), rz = $('#mcrz'), setH = (h) => { ed.style.height = Math.round(Math.max(120, Math.min(window.innerHeight * 0.9, h))) + 'px'; };
     rz.onpointerdown = (e) => { const y0 = e.clientY, h0 = ed.offsetHeight; rz.setPointerCapture(e.pointerId); rz.onpointermove = (ev) => setH(h0 + ev.clientY - y0); rz.onpointerup = () => { rz.onpointermove = null; rz.onpointerup = null; }; e.preventDefault(); };

@@ -354,6 +354,7 @@ M.exampleCircuit = function (id, bd) {
       if (id === 'rfid') { led(20, P.L, 'green'); led(27, P.L2, 'red'); } break; }
     case 'mcp3008': { sens('MCP3008', 5); const p = sens('POT', 22), hi = (dx) => hl(5 + dx, 'j'); w(p(0), VA); w(p(2), G); w(p(1), hl(5));
       w(hi(0), VA); w(hi(1), VA); w(hi(2), G); w(hi(7), G); w(hi(3), sk(uno ? 13 : 12)); w(hi(4), sk(uno ? 12 : 13)); w(hi(5), sk(11)); w(hi(6), sk(P.B)); break; }
+    case 'teclado': { const K = M.KEYPINS[uno ? 'UNO' : 'ESP32'], k = sens('KEYPAD', 5, { r: 8 }); K.f.concat(K.c).forEach((pin, i) => w(k(i), sk(pin))); led(24, K.ok, 'green'); led(33, K.ko, 'red'); break; }
     case 'seg7': case 'hc595': {
       /* display de cátodo común en la columna 30 y banco de resistencias a caballo del canal central (columnas 18-25) */
       const D = 30, segH = [[D + 3, 'j'], [D + 4, 'j'], [D + 3, 'a'], [D + 1, 'a'], [D, 'a'], [D + 1, 'j'], [D, 'j'], [D + 4, 'a']];   // a b c d e f g dp
