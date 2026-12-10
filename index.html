@@ -1423,7 +1423,7 @@ CAT.RGB.pins.forEach(() => 0);
 const ROWYS = { j: 100, i: 118, h: 136, g: 154, f: 172, e: 214, d: 232, c: 250, b: 268, a: 286 }, ROWSS = ['j', 'i', 'h', 'g', 'f', 'e', 'd', 'c', 'b', 'a'];
 const hiDy = (it) => { const r = it.r === undefined ? 5 : it.r; return ROWYS[ROWSS[r - 1]] - ROWYS[ROWSS[r]]; };
 const pwr = (p, s, v, g, lo, hi, i) => { const vc = V(s, p, v) - V(s, p, g); p.st.vcc = vc; p.st.ok = vc > lo && vc < hi && p.pins[g] === 0; if (p.st.ok) lnk(p, v, g, 1 / (vc / i)); return p.st.ok; };
-const bus = (p, s, sda, scl) => { if (p.st.ok) { drv(p, sda, V(s, p, 0), 4700); drv(p, scl, V(s, p, 0), 4700); } };
+const bus = (p, s, sda, scl, vp) => { if (p.st.ok) { const v = V(s, p, vp || 0); drv(p, sda, v, 4700); drv(p, scl, v, 4700); } };
 
 reg('BMP280', { name: 'Presión BMP280 (I²C)', group: 'Sensores', i2c: { vcc: 0, gnd: 1, scl: 2, sda: 3 },
   desc: 'BMP280: presión 300–1100 hPa (±1 hPa) y temperatura −40…85 °C (±1 °C). Módulo GY-BMP280 con pull-ups: VCC, GND, SCL, SDA, CSB (déjalo sin conectar para I²C) y SDO (a GND = 0x76, a VCC = 0x77). Librería Adafruit_BMP280. En Arduino UNO: SDA = A4, SCL = A5; en ESP32-S3: SDA = GPIO8, SCL = GPIO9.',
@@ -1447,7 +1447,7 @@ reg('MPU6050', { name: 'Acelerómetro + giroscopio MPU-6050', group: 'Sensores',
 reg('OLED', { name: 'Pantalla OLED 128×64 (I²C)', group: 'Actuadores', i2c: { vcc: 1, gnd: 0, scl: 2, sda: 3 }, oled: true,
   desc: 'OLED de 0,96" con controlador SSD1306, 128×64 píxeles monocromo, I²C a 0x3C (0x3D si se cambia el puente). Alimentación 3,3–5 V (≈15 mA). Pines: GND, VCC, SCL, SDA. Librerías Adafruit_GFX y Adafruit_SSD1306: display.begin(SSD1306_SWITCHCAPVCC, 0x3C). SDA = A4 y SCL = A5 en el UNO; GPIO8/GPIO9 en el ESP32-S3.',
   pins: [{ n: 'GND', dx: 0 }, { n: 'VCC', dx: 1 }, { n: 'SCL', dx: 2 }, { n: 'SDA', dx: 3 }], box: { x: -70, y: -210, w: 200, h: 214 }, stim: [], props: [{ k: 'addr', label: 'Dirección I²C', opts: ['0x3C', '0x3D'], def: '0x3C' }],
-  model(s, p) { if (!pwr(p, s, 1, 0, 2.8, 5.6, 0.015)) return; bus(p, s, 3, 2); p.st.addr = parseInt(p.o.addr, 16) || 0x3C; },
+  model(s, p) { if (!pwr(p, s, 1, 0, 2.8, 5.6, 0.015)) return; bus(p, s, 3, 2, 1); p.st.addr = parseInt(p.o.addr, 16) || 0x3C; },
   readout: (it, sv) => { const st = statsOf(sv); return st.ok === false ? 'sin alimentación válida (3–5,5 V y GND a masa)' : `dirección I²C ${it.o.addr}` + (st.fbv ? ' · mostrando imagen' : ' · pantalla en blanco'); }, maxV: 5.6,
   draw(it, sv) { const st = statsOf(sv), url = oledUrl(st);
     return `<rect x="-62" y="-204" width="184" height="200" rx="4" fill="#1f3f86" stroke="#10285a"/>${hole(-52, -194)}${hole(112, -194)}${hole(-52, -16)}${hole(112, -16)}
@@ -1520,6 +1520,126 @@ const sound = (list) => { try {
   Object.keys(want).forEach(id => { let o = audio.osc[id]; if (!o) { o = audio.ctx.createOscillator(); o.type = 'square'; o.connect(audio.gain); o.start(); audio.osc[id] = o; } o.frequency.value = want[id]; });
 } catch (e) { } };
 root.SensCat = { CAT, KINDS, defaults, colSpan, thumb, sound, click, esc, reg, H: { V, drv, lnk, pwr, bus, pinsSvg, hole, smd, chip, led, clamp, statsOf, esc, P, PINC, GOLD, SENS, CAT, E } };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* Piezas de visualización y de entrada para la placa: tira y anillos NeoPixel (WS2812B), LCD 16×2 y 20×4 con adaptador I²C
+   (PCF8574 + HD44780), encoder rotativo KY-040 y relojes de tiempo real DS1307 y DS3231 (I²C).
+   Cada pieza modela su parte eléctrica (alimentación, pull-ups, contactos); el lado del programa (librerías) está en mcudisp.js. */
+(function (root) {
+'use strict';
+const SC = root.SensCat; if (!SC || !SC.H) return;
+const { V, drv, lnk, pwr, pinsSvg, hole, smd, chip, clamp, statsOf, esc, P } = SC.H;
+const reg = (kind, c) => { SC.reg(kind, c); if (SC.KINDS.indexOf(kind) < 0) SC.KINDS.push(kind); return c; };
+const SUP = root.DSim && root.DSim.SENSSUP;
+const fx = (x, d) => (+x).toFixed(d === undefined ? 1 : d).replace('.', ',');
+
+/* ---------- NeoPixel WS2812B ----------
+   Cada LED lleva su propio controlador: recibe 24 bits (verde, rojo, azul) por DIN y pasa el resto por DOUT al siguiente.
+   Consumo: ≈1 mA en reposo por LED y hasta 20 mA por color encendido al máximo (60 mA en blanco). */
+const neoI = (st, n) => { let i = n * 0.001; (st.px || []).forEach(c => { i += (c[0] + c[1] + c[2]) / 255 * 0.02; }); return i; };
+const neoDot = (x, y, c, r = 13) => { const m = c ? Math.max(c[0], c[1], c[2]) : 0, k = m ? 255 / m : 0, col = m ? `rgb(${Math.round(c[0] * k)},${Math.round(c[1] * k)},${Math.round(c[2] * k)})` : '', a = m ? Math.pow(m / 255, 0.45) : 0;
+  return `<rect x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" rx="2" fill="#f4f2ec" stroke="#9c9a92" stroke-width=".8"/><circle cx="${x}" cy="${y}" r="${r * .72}" fill="#e8e4d6" stroke="#c9c3ae"/>`
+    + `<rect x="${x - 3}" y="${y - 4}" width="6" height="8" fill="#3a3a3a" opacity=".35"/>` + (m ? `<circle cx="${x}" cy="${y}" r="${r * 1.9}" fill="${col}" opacity="${(a * .45).toFixed(3)}"/><circle cx="${x}" cy="${y}" r="${r * .75}" fill="${col}" opacity="${(.35 + .65 * a).toFixed(3)}"/>` : ''); };
+const neo = (kind, n, ring) => {
+  const R = ring ? (n === 12 ? 95 : 120) : 0, box = ring ? { x: 27 - R - 26, y: -2 * R - 62, w: 2 * R + 52, h: 2 * R + 66 } : { x: -22, y: -62, w: n * 47 + 8, h: 66 };
+  reg(kind, { name: ring ? `Anillo NeoPixel ${n} LED` : `Tira NeoPixel ${n} LED`, group: 'Actuadores', neo: n,
+    desc: `${ring ? 'Anillo' : 'Tira'} de ${n} LED RGB direccionables WS2812B («NeoPixel»). Patas: GND, DIN (datos) y 5V. Alimentación 3,5–5,3 V; cada LED gasta hasta 60 mA en blanco a plena potencia (${n * 60} mA en total: más de lo que da un pin de 5 V alimentado por USB si lo pones todo al máximo). Se controla con un solo pin y la librería Adafruit_NeoPixel. Recomendado: una resistencia de 300–500 Ω en serie con DIN y un condensador de 1000 µF entre 5V y GND. GND tiene que ser común con la placa. Con el ESP32 (3,3 V) los datos quedan por debajo del nivel alto que pide el WS2812B a 5 V (0,7·VDD = 3,5 V): suele funcionar, pero lo correcto es un adaptador de nivel.`,
+    pins: [{ n: 'GND', dx: 0 }, { n: 'DIN', dx: 1 }, { n: '5V', dx: 2 }], box, stim: [], maxV: 6,
+    model(s, p) { const st = p.st; if (!pwr(p, s, 2, 0, 3.5, 5.6, Math.max(0.001, neoI(st, n)))) return; st.mA = neoI(st, n) * 1000; },
+    readout: (it, sv) => { const st = statsOf(sv); if (st.ok === false) return 'sin alimentación válida (5V entre 3,5 y 5,3 V, y GND a masa)';
+      const on = (st.px || []).filter(c => c[0] + c[1] + c[2] > 0).length; return `${on} de ${n} LED encendidos · ${Math.round(st.mA || n)} mA` + (st.lvl ? '\n⚠ datos a 3,3 V con el WS2812B a 5 V: por debajo del nivel alto mínimo (3,5 V)' : '') + (st.shown ? '' : '\naún no ha recibido datos (strip.show())'); },
+    draw(it, sv) { const st = statsOf(sv), px = st.ok === false ? [] : (st.px || []);
+      if (!ring) { let h = `<rect x="-20" y="-60" width="${n * 47 + 4}" height="56" rx="4" fill="#1c1d1f" stroke="#000"/>`;
+        for (let i = 0; i < n; i++) h += neoDot(4 + i * 47 + 20, -36, px[i]) + `<text x="${4 + i * 47 + 20}" y="-10" font-size="6" fill="#8b8f93" text-anchor="middle">${i}</text>`;
+        return h + `<text x="${n * 47 - 14}" y="-50" font-size="6.5" fill="#c9cdd1" text-anchor="end">WS2812B · DIN →</text>${pinsSvg(this, true, '#c9cdd1', -14)}`; }
+      const cx = 18, cy = -R - 40; let h = `<circle cx="${cx}" cy="${cy}" r="${R + 22}" fill="#1c1d1f" stroke="#000"/><circle cx="${cx}" cy="${cy}" r="${R - 22}" fill="#f3f1e8" stroke="#000"/><path d="M-4,-6 V${cy + R - 8} M18,-6 V${cy + R - 8} M40,-6 V${cy + R - 8}" stroke="#2d2f31" stroke-width="12"/>`;
+      for (let i = 0; i < n; i++) { const a = Math.PI / 2 + i * 2 * Math.PI / n, x = cx + R * Math.cos(a) * -1, y = cy + R * Math.sin(a); h += neoDot(x, y, px[i], 12) + `<text x="${cx + (R - 32) * Math.cos(a) * -1}" y="${cy + (R - 32) * Math.sin(a) + 2}" font-size="7" fill="#6b6f73" text-anchor="middle">${i}</text>`; }
+      return h + `<text x="${cx}" y="${cy + 4}" font-size="9" font-weight="700" fill="#4b4f53" text-anchor="middle">WS2812B ×${n}</text>${pinsSvg(this, true, '#c9cdd1', -14)}`; } });
+  if (SUP) SUP[kind] = [2, 0, 6, 1];
+};
+neo('NEO8', 8, false); neo('NEO12', 12, true); neo('NEO16', 16, true);
+
+/* ---------- LCD HD44780 con adaptador I²C PCF8574 ----------
+   El adaptador lleva resistencias de pull-up de 4,7 kΩ en SDA y SCL, un trimmer de contraste y un puente para la retroiluminación.
+   La memoria de la pantalla (DDRAM, 80 caracteres) vive en la pieza: si el programa escribe y la pantalla no está conectada, no se ve nada. */
+const ROM = (b) => b === 92 ? '¥' : b === 126 ? '→' : b === 127 ? '←' : b === 223 ? '°' : b === 228 ? 'μ' : b === 244 ? 'Ω' : b === 255 ? '█' : b === 165 ? '·' : b >= 32 && b < 126 ? String.fromCharCode(b) : '▒';
+const lcd = (kind, cols, rows) => {
+  const CW = 28, CH = 42, W = cols * CW + (cols > 16 ? 134 : 120), H = rows * CH + (rows > 2 ? 257 : 170);   // tamaño real: 80×36 mm (16×2) y 98×60 mm (20×4)
+  reg(kind, { name: `LCD ${cols}×${rows} I²C`, group: 'Actuadores', i2c: { sda: 2, scl: 3 }, lcd: { cols, rows },
+    desc: `Pantalla LCD de ${cols}×${rows} caracteres (controlador HD44780) con adaptador I²C PCF8574 soldado detrás. Patas: GND, VCC, SDA y SCL. Alimentación 5 V (a 3,3 V apenas se ve). Dirección 0x27 (0x3F en los adaptadores PCF8574A). Librería LiquidCrystal_I2C: LiquidCrystal_I2C lcd(0x27, ${cols}, ${rows}); lcd.init(); lcd.backlight(); lcd.print(...). Sin lcd.backlight() la luz de fondo queda apagada. Ajusta el contraste en la barra de sensores (el trimmer azul del adaptador): muy bajo no se ve nada y muy alto salen rectángulos. Antes de inicializarla, la primera línea muestra rectángulos. Solo tiene los caracteres ASCII y algunos japoneses: «ñ», «á» o «°» escritos tal cual salen como símbolos raros (el grado es lcd.write(223)); con createChar puedes definir 8 caracteres propios. SDA = A4 y SCL = A5 en el UNO; GPIO8/GPIO9 en el ESP32-S3.`,
+    pins: [{ n: 'GND', dx: 0 }, { n: 'VCC', dx: 1 }, { n: 'SDA', dx: 2 }, { n: 'SCL', dx: 3 }], box: { x: -26, y: -H - 8, w: W + 12, h: H + 12 }, maxV: 6,
+    stim: [{ k: 'con', label: 'Contraste (trimmer)', unit: '%', min: 0, max: 100, step: 1, def: 55 }],
+    props: [{ k: 'addr', label: 'Dirección I²C', opts: ['0x27', '0x3F'], def: '0x27' }],
+    model(s, p) { const st = p.st; if (!pwr(p, s, 1, 0, 2.5, 5.6, st.lcd && st.lcd.bl ? 0.025 : 0.003)) return; const vc = st.vcc;
+      drv(p, 2, V(s, p, 1), 4700); drv(p, 3, V(s, p, 1), 4700); st.addr = parseInt(p.o.addr, 16) || 0x27; st.weak = vc < 4.2; },
+    readout: (it, sv) => { const st = statsOf(sv), L = st.lcd; if (st.ok === false) return 'sin alimentación válida (VCC a 5 V y GND a masa)';
+      return `dirección I²C ${it.o.addr}` + (!L || !L.init ? ' · sin inicializar (lcd.init())' : (L.bl ? ' · luz de fondo encendida' : ' · luz de fondo APAGADA (lcd.backlight())')) + (st.weak ? '\n⚠ a ' + fx(st.vcc) + ' V el contraste es muy débil: alimenta la pantalla a 5 V' : ''); },
+    draw(it, sv) { const st = statsOf(sv), L = st.ok === false ? null : st.lcd, pw = st.ok !== false && st.vcc > 2.5, bl = !!(L && L.bl) && pw;
+      let con = (+it.stim.con || 0) - (st.weak ? 40 : 0); const ink = !pw ? 0 : con < 15 ? 0 : con > 88 ? 1 : clamp((con - 15) / 35, 0, 1), ghost = !pw ? 0 : clamp((con - 70) / 18, 0, 1);
+      const x0 = (W - cols * CW) / 2 - 18, y0 = -H - 4 + (H - rows * CH) / 2 - 6, bg = bl ? '#9fd12f' : pw ? '#6f8f25' : '#5d6b45', fg = bl ? '#1d3a0a' : '#22300c';
+      let h = `<rect x="-22" y="${-H - 4}" width="${W + 4}" height="${H}" rx="4" fill="#1f6b3a" stroke="#0e3b1f"/>${hole(-10, -H + 8)}${hole(W - 30, -H + 8)}${hole(-10, -18)}${hole(W - 30, -18)}
+        <rect x="${x0 - 8}" y="${y0 - 12}" width="${cols * CW + 16}" height="${rows * CH + 22}" rx="2" fill="#111"/><rect x="${x0 - 4}" y="${y0 - 8}" width="${cols * CW + 8}" height="${rows * CH + 14}" fill="${bg}"/>`;
+      if (bl) h += `<rect x="${x0 - 4}" y="${y0 - 8}" width="${cols * CW + 8}" height="${rows * CH + 14}" fill="#e9ff8a" opacity=".25"/>`;
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const x = x0 + c * CW, y = y0 + r * CH;
+        h += `<rect x="${x + 1}" y="${y}" width="${CW - 4}" height="${CH - 6}" fill="${fg}" opacity="${(0.07 + ghost * 0.75).toFixed(2)}"/>`;
+        if (!L || ink <= 0) continue;
+        let code; if (!L.init) code = (r === 0 || r === 2) ? 255 : 32; else if (!L.on) code = 32; else { const ln = r === 0 ? 0 : r === 1 ? 1 : r === 2 ? 0 : 1, off = r >= 2 ? cols : 0; code = L.dd[ln * 40 + ((c + off + L.sh) % 40 + 40) % 40]; }
+        if (code < 16 && L.init) { const g = L.cg[code & 7] || []; for (let yy = 0; yy < 8; yy++) for (let xx = 0; xx < 5; xx++) if ((g[yy] >> (4 - xx)) & 1) h += `<rect x="${x + 1 + xx * 4.8}" y="${y + yy * 4.5}" width="4.3" height="4" fill="${fg}" opacity="${ink.toFixed(2)}"/>`; }
+        else if (code === 255) h += `<rect x="${x + 1}" y="${y}" width="${CW - 4}" height="${CH - 6}" fill="${fg}" opacity="${ink.toFixed(2)}"/>`;
+        else if (code !== 32) h += `<text x="${x + CW / 2 - 1}" y="${y + CH - 12}" font-family="'Courier New',monospace" font-size="33" font-weight="700" text-anchor="middle" fill="${fg}" opacity="${ink.toFixed(2)}">${esc(ROM(code))}</text>`;
+        if (L.init && L.on && L.cx === c && L.cy === r) { if (L.cur) h += `<rect x="${x + 1}" y="${y + CH - 10}" width="${CW - 4}" height="3" fill="${fg}" opacity="${ink.toFixed(2)}"/>`; if (L.blink && Math.floor(Date.now() / 500) % 2) h += `<rect x="${x + 1}" y="${y}" width="${CW - 4}" height="${CH - 6}" fill="${fg}" opacity="${(ink * .8).toFixed(2)}"/>`; } }
+      return h + `<rect x="2" y="-30" width="64" height="22" rx="2" fill="#20232a"/><text x="34" y="-16" font-size="7" fill="#9aa0a6" text-anchor="middle">PCF8574 · ${esc(it.o.addr)}</text><rect x="${W - 120}" y="-30" width="18" height="18" fill="#2f66b3" stroke="#18407a"/><circle cx="${W - 111}" cy="-21" r="5" fill="#d9dde0" transform="rotate(${it.stim.con * 2.7} ${W - 111} -21)"/>${pinsSvg(this, true, '#e7f3ea', -9)}`; } });
+  if (SUP) SUP[kind] = [1, 0, 6, 1];
+};
+lcd('LCD1602', 16, 2); lcd('LCD2004', 20, 4);
+
+/* ---------- encoder rotativo KY-040 ----------
+   Dos contactos (A = CLK, B = DT) que se cierran contra GND desfasados un cuarto de ciclo: en el sentido horario A cambia antes que B.
+   En cada punto de enclavamiento (detent) los dos quedan abiertos (a nivel alto por las resistencias de 10 kΩ del módulo).
+   El pulsador SW une SW con GND y no tiene resistencia de pull-up en el módulo: usa INPUT_PULLUP. */
+const SEQ = [[1, 0], [1, 1], [0, 1], [0, 0]];   // contactos cerrados (A, B) al girar a la derecha desde el reposo
+reg('ENC', { name: 'Encoder rotativo KY-040', group: 'Sensores',
+  desc: 'Encoder rotativo incremental con pulsador (KY-040, 20 pasos por vuelta). Patas: CLK (A), DT (B), SW (pulsador), + y GND. CLK y DT tienen resistencias de pull-up de 10 kΩ en el módulo (conecta + a 5 V o 3,3 V); SW no: usa INPUT_PULLUP. Al girar a la derecha, CLK baja antes que DT; a la izquierda, DT antes que CLK. Lectura típica: cuando CLK cambia, si DT es distinto de CLK has girado a la derecha. Mientras simulas, usa los botones de la barra de sensores (cada clic es un paso).',
+  pins: [{ n: 'CLK', dx: 0 }, { n: 'DT', dx: 1 }, { n: 'SW', dx: 2 }, { n: '+', dx: 3 }, { n: 'GND', dx: 4 }], box: { x: -26, y: -150, w: 124, h: 154 },
+  stim: [{ k: 'ccw', label: '↺ Izquierda', type: 'btn' }, { k: 'cw', label: '↻ Derecha', type: 'btn' }, { k: 'cw5', label: '↻ ×5', type: 'btn' }, { k: 'sw', label: 'Pulsar el eje', type: 'bool', def: 0 }],
+  model(s, p) { const st = p.st, t = s.t; st.q = st.q || []; st.pos = st.pos || 0;
+    if (p.stim.cw) { p.stim.cw = 0; st.q.push(1); } if (p.stim.ccw) { p.stim.ccw = 0; st.q.push(-1); } if (p.stim.cw5) { p.stim.cw5 = 0; for (let i = 0; i < 5; i++) st.q.push(1); }
+    if (!st.dir && st.q.length) { st.dir = st.q.shift(); st.ph = 0; st.tn = t + 0.002; }
+    if (st.dir && t >= st.tn) { st.ph++; st.tn = t + 0.002; if (st.ph >= 4) { st.pos += st.dir; st.dir = 0; } }
+    let a = 0, b = 0; if (st.dir) { const q = SEQ[st.ph]; a = st.dir > 0 ? q[0] : q[1]; b = st.dir > 0 ? q[1] : q[0]; }
+    st.a = a; st.b = b; lnk(p, 0, 3, 1e-4); lnk(p, 1, 3, 1e-4);
+    if (a) lnk(p, 0, 4, 1); if (b) lnk(p, 1, 4, 1); if (p.stim.sw) lnk(p, 2, 4, 1); },
+  readout: (it, sv) => { const st = statsOf(sv); return `posición ${st.pos || 0} pasos` + (it.stim.sw ? ' · pulsado' : ''); },
+  draw(it, sv) { const st = statsOf(sv), ang = ((st.pos || 0) * 18 + (st.dir ? st.dir * st.ph * 4.5 : 0));
+    return `<rect x="-22" y="-146" width="116" height="140" rx="4" fill="#1b2a3a" stroke="#0b141d"/>${hole(-10, -134)}${hole(82, -134)}
+      <rect x="6" y="-120" width="60" height="60" rx="3" fill="#bfc3c7" stroke="#6d7276"/><circle cx="36" cy="-90" r="26" fill="#2b2e31" stroke="#000"/>
+      <g transform="rotate(${ang} 36 -90)"><circle cx="36" cy="-90" r="20" fill="#3a3e42" stroke="#111"/>${Array.from({ length: 20 }, (_, i) => `<line x1="36" y1="-110" x2="36" y2="-106" stroke="#777" transform="rotate(${i * 18} 36 -90)"/>`).join('')}<path d="M36,-90 m-9,-4 h18 v8 h-18 z" fill="#c8ccd0"/><rect x="34.5" y="-106" width="3" height="10" fill="#f2efe4"/></g>
+      ${it.stim.sw ? '<circle cx="36" cy="-90" r="7" fill="#e0432f" opacity=".7"/>' : ''}<text x="36" y="-26" font-size="10" font-weight="700" fill="#dbe7f2" text-anchor="middle">KY-040</text>${pinsSvg(this, true, '#dbe7f2', -14)}`; } });
+if (SUP) SUP.ENC = [3, 4, 6, 0];
+
+/* ---------- relojes de tiempo real DS1307 y DS3231 (I²C, 0x68) ----------
+   La hora se guarda en la pieza como segundos desde 1970 (hora local, igual que RTClib). «Con pila y en hora» arranca con la hora del
+   ordenador; «Sin pila» arranca el 1/1/2000 a las 0:00 y, en el DS1307, parado hasta que el programa haga rtc.adjust(). */
+const rtc = (kind, o) => {
+  reg(kind, { name: o.name, group: 'Sensores', i2c: { sda: o.sda, scl: o.scl }, rtc: kind === 'RTC3231' ? 3231 : 1307,
+    desc: o.desc, pins: o.pins.map((n, dx) => ({ n, dx })), box: { x: -26, y: -150, w: o.pins.length * P + 34, h: 154 }, maxV: 6,
+    stim: kind === 'RTC3231' ? [{ k: 'temp', label: 'Temperatura', unit: '°C', min: -20, max: 70, step: 0.25, def: 22 }] : [],
+    props: [{ k: 'pila', label: 'Pila CR2032', opts: ['Con pila y en hora', 'Sin pila (sin poner en hora)'], def: 'Con pila y en hora' }],
+    model(s, p) { const st = p.st; if (!pwr(p, s, o.vcc, o.gnd, o.lo, 5.6, 0.0015)) return; drv(p, o.sda, V(s, p, o.vcc), 4700); drv(p, o.scl, V(s, p, o.vcc), 4700); st.addr = 0x68;
+      if (st.epoch === undefined) { const on = !/^Sin/.test(p.o.pila || ''), now = new Date(); st.epoch = on ? Math.floor(now.getTime() / 1000 - now.getTimezoneOffset() * 60) - s.t : 946684800 - s.t; st.halt = !on && kind === 'RTC1307'; st.osf = !on; }
+      st.t = s.t; st.temp = p.stim.temp; },
+    readout: (it, sv) => { const st = statsOf(sv); if (st.ok === false) return `sin alimentación válida (VCC ${kind === 'RTC1307' ? 'a 5 V: el DS1307 no funciona a 3,3 V' : 'entre 2,3 y 5,5 V'}, y GND a masa)`;
+      if (st.epoch === undefined) return ''; const sec = st.halt ? (st.hs === undefined ? 946684800 : st.hs) : st.epoch + st.t + 1e-6, d = new Date(sec * 1000);
+      const p2 = (x) => String(x).padStart(2, '0'); return `${p2(d.getUTCDate())}/${p2(d.getUTCMonth() + 1)}/${d.getUTCFullYear()} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}:${p2(d.getUTCSeconds())}` + (st.halt ? ' · PARADO (rtc.adjust() lo pone en marcha)' : '') + ' · I²C 0x68'; },
+    draw(it, sv) { return `<rect x="-22" y="-146" width="${o.pins.length * P + 26}" height="140" rx="4" fill="${o.col}" stroke="#0b141d"/>${hole(-10, -134)}${hole(o.pins.length * P - 8, -134)}
+      ${chip(o.pins.length * P / 2 - 30, -118, 34, 22, kind === 'RTC3231' ? 'DS3231' : 'DS1307')}<circle cx="${o.pins.length * P / 2 + 30}" cy="-90" r="24" fill="#c9ccd0" stroke="#7b8085"/><text x="${o.pins.length * P / 2 + 30}" y="-87" font-size="7" text-anchor="middle" fill="#555">${/^Sin/.test(it.o.pila || '') ? 'sin pila' : 'CR2032'}</text>
+      ${smd(-4, -70, 11, 6)}${smd(14, -70, 11, 6)}<text x="${o.pins.length * P / 2 - 6}" y="-34" font-size="10" font-weight="700" fill="#e7f0fc" text-anchor="middle">${esc(o.label)}</text>${pinsSvg(this, true, '#e7f0fc', -14)}`; } });
+  if (SUP) SUP[kind] = [o.vcc, o.gnd, 6, 1];
+};
+rtc('RTC1307', { name: 'Reloj RTC DS1307 (I²C)', label: 'Tiny RTC', col: '#1f4f8f', pins: ['SQ', 'DS', 'SCL', 'SDA', 'VCC', 'GND', 'BAT'], sda: 3, scl: 2, vcc: 4, gnd: 5, lo: 4.4,
+  desc: 'Módulo Tiny RTC con el reloj DS1307 (I²C, dirección 0x68; lleva además una EEPROM 24C32 en 0x50). Patas: SQ, DS, SCL, SDA, VCC, GND, BAT. Necesita 5 V (de 4,5 a 5,5 V): a 3,3 V no responde. Con pila CR2032 conserva la hora sin alimentación. Sin poner en hora está PARADO: rtc.isrunning() devuelve false hasta que haces rtc.adjust(DateTime(F(__DATE__), F(__TIME__))). Deriva típica: ±20 ppm (≈1 min al mes). Librería RTClib: RTC_DS1307 rtc; rtc.begin(); DateTime ahora = rtc.now(); ahora.hour()…' });
+rtc('RTC3231', { name: 'Reloj RTC DS3231 (I²C)', label: 'DS3231 ZS-042', col: '#0d6b8a', pins: ['32K', 'SQW', 'SCL', 'SDA', 'VCC', 'GND'], sda: 3, scl: 2, vcc: 4, gnd: 5, lo: 2.2,
+  desc: 'Módulo ZS-042 con el reloj DS3231 (I²C, dirección 0x68, la misma que el MPU6050: no pueden ir en el mismo bus). Patas: 32K, SQW, SCL, SDA, VCC, GND. Funciona de 2,3 a 5,5 V. Oscilador compensado en temperatura (±2 ppm, ≈1 min al año) y termómetro interno: rtc.getTemperature() en pasos de 0,25 °C. Si se quedó sin alimentación y sin pila, rtc.lostPower() devuelve true: ponlo en hora con rtc.adjust(...). Librería RTClib: RTC_DS3231 rtc;' });
 })(typeof window !== 'undefined' ? window : globalThis);
 
 /* Pod ambiental y de velocidad aerodinámica eXploraVTOL: sensores, tarjeta SD, controladora de vuelo y «entorno de vuelo».
@@ -5253,6 +5373,307 @@ M.dbgFmt = function fmtV(v, deep) {
 };
 })(typeof window !== 'undefined' ? window : globalThis);
 
+/* Librerías para las piezas de sensdisp.js: Adafruit_NeoPixel, LiquidCrystal_I2C, RTClib (DS1307 / DS3231, DateTime, TimeSpan)
+   y constantes binarias B0101 de Arduino. Cada librería busca su pieza en el circuito: si no está conectada (o no tiene
+   alimentación), el programa no ve nada, como en el taller. Ejemplos 39–42 con su montaje. Se engancha con M.pre y M.rhook. */
+(function (root) {
+'use strict';
+const M = root.Mcu; if (!M || !M.pre || !M.rhook) return;
+const exprEnd = (s, i) => { let d = 0; for (; i < s.length; i++) { const c = s[i]; if ('([{'.includes(c)) d++; else if (')]}'.includes(c)) { if (!d) return i; d--; } else if ((c === ';' || c === ',') && !d) return i; } return s.length; };
+
+M.pre.push((code) => {
+  code = code.replace(/\bB([01]{4,8})\b/g, '0b$1');
+  /* millis() / 1000 es una división de enteros (unsigned long): trunca */
+  code = code.replace(/\b(millis|micros)\s*\(\s*\)\s*\/\s*(\d+)(?![\d.eEfF])/g, 'Math.trunc($1() / $2)');
+  /* NeoPixel */
+  code = code.replace(/\bAdafruit_NeoPixel\s+(\w+)\s*(?:=\s*Adafruit_NeoPixel\s*)?\(([^;]*)\)\s*;/g, (m, n, a) => `const ${n} = __neo(${a});`).replace(/\bAdafruit_NeoPixel::/g, '__NeoS.');
+  /* LCD I²C */
+  code = code.replace(/\bLiquidCrystal_I2C\s+(\w+)\s*\(([^;]*)\)\s*;/g, (m, n, a) => `const ${n} = __lcdi2c(${a});`);
+  /* RTClib */
+  code = code.replace(/\bRTC_(DS1307|DS3231|PCF8523|PCF8563)\s+(\w+)\s*;/g, (m, k, n) => `const ${n} = __rtc('${k}');`);
+  code = code.replace(/(^|[;{}\n]\s*)DateTime(\s+\w+\s*\([^()]*\)\s*\{)/g, '$1void$2');
+  code = code.replace(/\b(?:DateTime|TimeSpan)\s+(\w+)\s*\(([^;]*)\)\s*;/g, (m, n, a) => `let ${n} = ${/^\s*DateTime/.test(m) ? 'DateTime' : 'TimeSpan'}(${a});`);
+  code = code.replace(/\bDateTime\s+(\w+)\s*;/g, 'let $1 = DateTime();').replace(/\bTimeSpan\s+(\w+)\s*;/g, 'let $1 = TimeSpan(0);');
+  const re = /\b(DateTime|TimeSpan)\s+(\w+)\s*=(?!=)/g; let out = '', last = 0, m;
+  while ((m = re.exec(code))) { const s = m.index + m[0].length, e = exprEnd(code, s); out += code.slice(last, m.index) + `let ${m[2]} = ${m[1] === 'DateTime' ? '__dt' : 'TimeSpan'}(${code.slice(s, e)})`; last = e; re.lastIndex = e; }
+  return out + code.slice(last);
+});
+
+/* ---------- RTClib: DateTime y TimeSpan ---------- */
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const p2 = (x) => String(x).padStart(2, '0');
+class DT {
+  constructor(y, mo, d, h, mi, s) { if (y >= 100) y -= 2000; this.y = y; this.m = mo; this.d = d; this.hh = h; this.mm = mi; this.ss = s; }
+  static fromUnix(t) { const x = new Date(Math.floor(t) * 1000); return new DT(x.getUTCFullYear(), x.getUTCMonth() + 1, x.getUTCDate(), x.getUTCHours(), x.getUTCMinutes(), x.getUTCSeconds()); }
+  year() { return this.y + 2000; } month() { return this.m; } day() { return this.d; } hour() { return this.hh; } minute() { return this.mm; } second() { return this.ss; }
+  twelveHour() { return this.hh === 0 ? 12 : this.hh > 12 ? this.hh - 12 : this.hh; } isPM() { return this.hh >= 12 ? 1 : 0; }
+  unixtime() { return Math.floor(Date.UTC(this.y + 2000, this.m - 1, this.d, this.hh, this.mm, this.ss) / 1000); }
+  secondstime() { return this.unixtime() - 946684800; }
+  dayOfTheWeek() { return new Date(this.unixtime() * 1000).getUTCDay(); }
+  isValid() { return this.m >= 1 && this.m <= 12 && this.d >= 1 && this.d <= 31 && this.hh < 24 && this.mm < 60 && this.ss < 60 && this.y < 100; }
+  timestamp(o) { const D = `${this.year()}-${p2(this.m)}-${p2(this.d)}`, T = `${p2(this.hh)}:${p2(this.mm)}:${p2(this.ss)}`; return o === 2 ? D : o === 1 ? T : D + 'T' + T; }
+  toString(f) { return String(f).replace(/YYYY/g, this.year()).replace(/YY/g, p2(this.y)).replace(/MMM/g, MON[this.m - 1] || '???').replace(/MM/g, p2(this.m)).replace(/DDD/g, DAYS[this.dayOfTheWeek()]).replace(/DD/g, p2(this.d))
+    .replace(/hh/g, p2(this.hh)).replace(/mm/g, p2(this.mm)).replace(/ss/g, p2(this.ss)).replace(/AP/g, this.isPM() ? 'PM' : 'AM').replace(/ap/g, this.isPM() ? 'pm' : 'am'); }
+  valueOf() { return this.unixtime(); }
+}
+class TS { constructor(s) { this.s = Math.trunc(s); } days() { return Math.trunc(this.s / 86400); } hours() { return Math.trunc(this.s / 3600) % 24; } minutes() { return Math.trunc(this.s / 60) % 60; } seconds() { return this.s % 60; } totalseconds() { return this.s; } valueOf() { return this.s; } }
+const DateTime = (a, b, c, d, e, f) => {
+  if (a instanceof DT) return new DT(a.y + 2000, a.m, a.d, a.hh, a.mm, a.ss);
+  if (a === undefined) return new DT(2000, 1, 1, 0, 0, 0);
+  if (typeof a === 'string') { const m = /(\w{3})\s+(\d+)\s+(\d{4})/.exec(a) || [], t = /(\d+):(\d+):(\d+)/.exec(b || '') || [0, 0, 0, 0];
+    if (m[0]) return new DT(+m[3], MON.indexOf(m[1]) + 1, +m[2], +t[1], +t[2], +t[3]);
+    const iso = /(\d{4})-(\d+)-(\d+)[T ](\d+):(\d+):(\d+)/.exec(a); if (iso) return new DT(+iso[1], +iso[2], +iso[3], +iso[4], +iso[5], +iso[6]); return new DT(2000, 1, 1, 0, 0, 0); }
+  if (b === undefined) return DT.fromUnix(Number(a));
+  return new DT(Number(a), Number(b), Number(c), Number(d) || 0, Number(e) || 0, Number(f) || 0);
+};
+const TimeSpan = (a, b, c, d) => a instanceof TS ? new TS(a.s) : b === undefined ? new TS(Number(a) || 0) : new TS(a * 86400 + b * 3600 + c * 60 + d);
+M.DateTime = DateTime;
+
+/* ---------- colores NeoPixel ---------- */
+const pack = (r, g, b, w) => ((((w || 0) & 255) << 24) | ((r & 255) << 16) | ((g & 255) << 8) | (b & 255)) >>> 0;
+const unpack = (c) => [(c >>> 16) & 255, (c >>> 8) & 255, c & 255];
+const gamma8 = (x) => Math.round(Math.pow((x & 255) / 255, 2.6) * 255);
+const ColorHSV = (h, s, v) => { h = ((Number(h) || 0) % 65536 + 65536) % 65536; s = (s === undefined ? 255 : s) / 255; v = (v === undefined ? 255 : v) / 255;
+  const x = h / 65536 * 6, i = Math.floor(x), f = x - i, p = v * (1 - s), q = v * (1 - s * f), t = v * (1 - s * (1 - f));
+  const [r, g, b] = [[v, t, p], [q, v, p], [p, v, t], [p, q, v], [t, p, v], [v, p, q]][i % 6]; return pack(Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)); };
+const NeoS = { Color: (r, g, b, w) => pack(r, g, b, w), ColorHSV, gamma8, gamma32: (c) => { const [r, g, b] = unpack(c); return pack(gamma8(r), gamma8(g), gamma8(b), gamma8(c >>> 24)); }, sine8: (x) => Math.round((Math.sin(((x & 255) / 256) * 2 * Math.PI - Math.PI / 2) * -1 + 1) * 127.5) };
+
+M.rhook.push((R, me) => {
+  const CAT = () => root.SensCat.CAT;
+  const parts = () => (me.sim ? me.sim.parts : []).filter(q => q.type === 'SENS' && CAT()[q.kind]);
+  /* ¿está el pin unido a ese nodo, directamente o con una resistencia en serie de hasta 1 kΩ? */
+  const linked = (a, b) => a != null && b != null && (a === b || me.sim.parts.some(q => q.type === 'R' && q.r <= 1000 && ((q.pins[0] === a && q.pins[1] === b) || (q.pins[1] === a && q.pins[0] === b))));
+  Object.assign(R, { NEO_GRB: 0x52, NEO_RGB: 0x06, NEO_RBG: 0x09, NEO_GRBW: 0xD2, NEO_RGBW: 0x1B, NEO_KHZ800: 0, NEO_KHZ400: 0x100, __NeoS: NeoS, DateTime, TimeSpan,
+    __dt: (x) => x instanceof DT ? x : typeof x === 'number' ? DT.fromUnix(x) : DateTime(x) });
+  { const d = new Date(); R.__DATE__ = `${MON[d.getMonth()]} ${String(d.getDate()).padStart(2, ' ')} ${d.getFullYear()}`; R.__TIME__ = `${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`; }
+
+  /* Adafruit_NeoPixel tira(N, PIN, NEO_GRB + NEO_KHZ800) */
+  R.__neo = (n, pin, type) => { let N = Math.max(0, n | 0), px = Array.from({ length: N }, () => [0, 0, 0]), br = 0, began = false;
+    const set = (i, c) => { i = Math.trunc(i); if (i >= 0 && i < N) px[i] = c; };
+    return Object.assign({
+      begin: () => { began = true; R.pinMode(pin, 1); }, updateLength: (k) => { N = k | 0; px = Array.from({ length: N }, () => [0, 0, 0]); }, setPin: (p) => { pin = p; if (began) R.pinMode(pin, 1); },
+      show: () => { if (!began || me.pm[pin] !== 1 || !me.sim) return; const pn = me.nodeOf(pin), k = br ? br / 256 : 1;
+        if (!me.neoWarn && !parts().some(q => CAT()[q.kind].neo)) { me.neoWarn = 1; me.note('No hay ninguna tira ni anillo NeoPixel en la protoboard: show() no tiene a quién mandar los datos.'); }
+        parts().forEach(q => { const c = CAT()[q.kind]; if (!c.neo || !q.st.ok || !linked(pn, q.pins[1])) return; const old = q.st.px || [];
+          q.st.px = Array.from({ length: c.neo }, (_, i) => i < N ? px[i].map(v => Math.round(v * k)) : (old[i] || [0, 0, 0])); q.st.shown = true; q.st.lvl = me.vdd < 0.7 * q.st.vcc - 0.05; }); },
+      clear: () => { px = px.map(() => [0, 0, 0]); },
+      setPixelColor: (i, r, g, b) => { if (g === undefined) set(i, unpack(Number(r) >>> 0)); else set(i, [r & 255, g & 255, b & 255]); },
+      getPixelColor: (i) => { const c = px[Math.trunc(i)]; return c ? pack(c[0], c[1], c[2]) : 0; },
+      fill: (c, first, count) => { const a = unpack(Number(c || 0) >>> 0); first = first | 0; const e = count ? Math.min(N, first + (count | 0)) : N; for (let i = first; i < e; i++) px[i] = a.slice(); },
+      setBrightness: (b) => { br = ((b | 0) + 1) & 255; }, getBrightness: () => (br - 1) & 255, numPixels: () => N, canShow: () => true, getPin: () => pin,
+      rainbow: (h0, reps, sat, bri, gam) => { h0 = h0 || 0; reps = reps === undefined ? 1 : reps; for (let i = 0; i < N; i++) { let c = ColorHSV(h0 + (i * reps * 65536) / N, sat, bri); if (gam !== false) c = NeoS.gamma32(c); set(i, unpack(c)); } }
+    }, NeoS); };
+
+  /* LiquidCrystal_I2C lcd(0x27, 16, 2): la memoria del HD44780 (DDRAM de 80 bytes, CGRAM de 8 caracteres) está en la pieza */
+  R.__lcdi2c = (addr, cols, rows) => { addr = addr || 0x27; cols = cols || 16; rows = rows || 2; let virt = null;
+    const tgt = () => { const d = me.devAt(addr); if (d && CAT()[d.kind].lcd) return d.st; if (!parts().some(q => CAT()[q.kind].lcd)) { if (!virt) { virt = me.mkLcd(); virt.begin(cols, rows); me.note('No hay ninguna LCD I²C en la protoboard: el texto sale en la LCD virtual del panel. Arrastra una «LCD 16×2 I²C» desde Actuadores para montarla de verdad.'); } return 'v'; } return null; };
+    const fresh = () => ({ init: true, dd: new Array(80).fill(32), ac: 0, sh: 0, bl: false, on: true, cur: false, blink: false, cg: Array.from({ length: 8 }, () => [0, 0, 0, 0, 0, 0, 0, 0]), cx: 0, cy: 0 });
+    const pos = (L, st) => { const pc = (st && root.SensCat.CAT) ? cols : cols, ln = L.ac < 40 ? 0 : 1; let p = ((L.ac % 40) - L.sh + 40) % 40; L.cx = -1; L.cy = -1; const pr = L.prow || 2;
+      if (pr <= 2) { if (p < pc) { L.cx = p; L.cy = ln; } } else { if (p < pc) { L.cx = p; L.cy = ln; } else if (p < 2 * pc) { L.cx = p - pc; L.cy = ln + 2; } } };
+    const op = (f, vf) => (...a) => { const t = tgt(); if (t === 'v') return vf ? vf(...a) : undefined; if (!t) return; if (!t.lcd) { if (f !== 'init') return; }
+      const d = me.devAt(addr); if (f === 'init') { t.lcd = fresh(); t.lcd.prow = CAT()[d.kind].lcd.rows; }
+      const L = t.lcd; if (!L) return; return OPS[f](L, ...a); };
+    const bytes = (x, b) => { if (x instanceof M.Ch) return [x.c]; const s = typeof x === 'string' ? x : me.fmt(x, b); return Array.from(new TextEncoder().encode(s)); };
+    const put = (L, arr) => { arr.forEach(c => { L.dd[L.ac] = c & 255; L.ac = (L.ac + 1) % 80; }); pos(L); return arr.length; };
+    const OFF = [0x00, 0x40, 0x14, 0x54];
+    const OPS = {
+      init: (L) => { pos(L); }, clear: (L) => { L.dd.fill(32); L.ac = 0; L.sh = 0; pos(L); }, home: (L) => { L.ac = 0; L.sh = 0; pos(L); },
+      setCursor: (L, c, r) => { r = Math.max(0, Math.min(rows - 1, Math.trunc(r))); const a = Math.trunc(c) + OFF[r]; L.ac = a >= 0x40 ? 40 + ((a - 0x40) % 40) : a % 40; pos(L); },
+      print: (L, x, b) => put(L, bytes(x, b)), println: (L, x, b) => put(L, (x === undefined ? [] : bytes(x, b)).concat([13, 10])),
+      write: (L, x) => put(L, typeof x === 'number' ? [x & 255] : bytes(x)),
+      backlight: (L) => { L.bl = true; }, noBacklight: (L) => { L.bl = false; }, setBacklight: (L, v) => { L.bl = !!v; },
+      display: (L) => { L.on = true; }, noDisplay: (L) => { L.on = false; }, cursor: (L) => { L.cur = true; }, noCursor: (L) => { L.cur = false; }, blink: (L) => { L.blink = true; }, noBlink: (L) => { L.blink = false; },
+      scrollDisplayLeft: (L) => { L.sh = (L.sh + 1) % 40; pos(L); }, scrollDisplayRight: (L) => { L.sh = (L.sh + 39) % 40; pos(L); },
+      createChar: (L, n, a) => { L.cg[n & 7] = Array.from({ length: 8 }, (_, i) => Number(a && a[i]) & 31); }
+    };
+    const v = (k) => (...a) => virt && virt[k] && virt[k](...a);
+    const obj = {}; Object.keys(OPS).forEach(k => { obj[k] = op(k, v(k === 'init' ? 'begin' : k)); });
+    obj.begin = (...a) => obj.init(); obj.init = (() => { const f = obj.init; return () => f(cols, rows); })();
+    ['leftToRight', 'rightToLeft', 'autoscroll', 'noAutoscroll', 'printstr'].forEach(k => { obj[k] = () => { }; });
+    return obj; };
+
+  /* RTClib: RTC_DS1307 / RTC_DS3231 rtc; */
+  R.__rtc = (kind) => { const dev = () => { const d = me.devAt(0x68); return d && CAT()[d.kind].rtc ? d : null; };
+    const sec = (st) => st.halt ? (st.hs === undefined ? 946684800 : st.hs) : st.epoch + me.sim.t + 1e-6;
+    return { begin: () => !!me.devAt(0x68),
+      now: () => { const d = dev(); if (!d) return new DT(2165, 165, 165, 165, 165, 85); return DT.fromUnix(sec(d.st)); },   // sin respuesta, el bus lee 0xFF en todos los registros
+      adjust: (t) => { const d = dev(); if (!d) return; const u = (t instanceof DT ? t : R.__dt(t)).unixtime(); d.st.epoch = u - me.sim.t; d.st.halt = false; d.st.osf = false; d.st.hs = undefined; },
+      isrunning: () => { const d = dev(); return d ? !d.st.halt : false; }, lostPower: () => { const d = dev(); return d ? !!d.st.osf : true; },
+      getTemperature: () => { const d = dev(); return d && CAT()[d.kind].rtc === 3231 ? Math.round((d.st.temp || 0) * 4) / 4 : 0; },
+      writeSqwPinMode: () => { }, readSqwPinMode: () => 0, disable32K: () => { }, enable32K: () => { }, initialized: () => { const d = dev(); return d ? !d.st.osf : false; }, start: () => { const d = dev(); if (d) d.st.halt = false; } }; };
+});
+
+/* ---------- ejemplos con su montaje ---------- */
+const PINS = { UNO: { neo: 6, clk: 2, dt: 3, sw: 4 }, ESP32: { neo: 5, clk: 15, dt: 16, sw: 17 } };
+const bd = (p) => p.AN === 'A0' ? 'UNO' : 'ESP32';
+M.EXAMPLE_LIST.push(
+  { id: 'neopixel', title: '39 · Tira NeoPixel: arcoíris y barrido', code: (p) => { const K = PINS[bd(p)]; return `// Tira de 8 LED WS2812B («NeoPixel»): un solo pin de datos para todos los LED.
+// DIN al pin ${K.neo} con una resistencia de 330 Ω en serie, 5V a 5 V y GND a GND (común con la placa).
+#include <Adafruit_NeoPixel.h>
+
+const int PIN_DATOS = ${K.neo};
+const int NUM_LED = 8;
+Adafruit_NeoPixel tira(NUM_LED, PIN_DATOS, NEO_GRB + NEO_KHZ800);
+
+void setup() {
+  tira.begin();
+  tira.setBrightness(80);      // 0–255: menos brillo, menos consumo
+  tira.show();                 // todos apagados
+}
+
+void loop() {
+  // barrido de un LED rojo
+  for (int i = 0; i < NUM_LED; i++) {
+    tira.clear();
+    tira.setPixelColor(i, tira.Color(255, 0, 0));
+    tira.show();
+    delay(80);
+  }
+  // arcoíris que gira
+  for (long tono = 0; tono < 65536; tono += 4096) {
+    tira.rainbow(tono);
+    tira.show();
+    delay(60);
+  }
+}
+`; } },
+  { id: 'lcdi2c', title: '40 · LCD 16×2 I²C: texto y caracteres propios', code: (p) => `// LCD 16×2 con adaptador I²C (PCF8574) en la dirección 0x27.
+// GND a GND, VCC a ${bd(p) === 'UNO' ? '5 V' : '3,3 V (a 3,3 V el contraste es débil: sube el trimmer en la barra de sensores)'}, SDA a ${bd(p) === 'UNO' ? 'A4' : 'GPIO8'} y SCL a ${bd(p) === 'UNO' ? 'A5' : 'GPIO9'}.
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+byte corazon[8] = {
+  B00000,
+  B01010,
+  B11111,
+  B11111,
+  B01110,
+  B00100,
+  B00000,
+  B00000
+};
+
+void setup() {
+  lcd.init();
+  lcd.backlight();             // sin esto, la luz de fondo queda apagada
+  lcd.createChar(0, corazon);
+  lcd.setCursor(0, 0);
+  lcd.print("Hola, EMI ");
+  lcd.write(0);                // el carácter propio número 0
+}
+
+void loop() {
+  lcd.setCursor(0, 1);
+  lcd.print("t = ");
+  lcd.print(millis() / 1000);
+  lcd.print(" s");
+  lcd.write(223);              // el símbolo de grado está en la posición 223
+  delay(250);
+}
+` },
+  { id: 'encoder', title: '41 · Encoder rotativo KY-040: contador', code: (p) => { const K = PINS[bd(p)]; return `// Encoder KY-040: CLK al pin ${K.clk}, DT al pin ${K.dt}, SW al pin ${K.sw}, + a ${bd(p) === 'UNO' ? '5 V' : '3,3 V'} y GND a GND.
+// Gíralo con los botones de la barra de sensores; al pulsar el eje, la cuenta vuelve a 0.
+const int CLK = ${K.clk}, DT = ${K.dt}, SW = ${K.sw};
+int posicion = 0;
+int clkAnterior;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(CLK, INPUT);          // el módulo ya lleva pull-up en CLK y DT
+  pinMode(DT, INPUT);
+  pinMode(SW, INPUT_PULLUP);    // en SW no
+  clkAnterior = digitalRead(CLK);
+}
+
+void loop() {
+  int clk = digitalRead(CLK);
+  if (clk != clkAnterior && clk == LOW) {     // flanco de bajada en CLK: un paso
+    if (digitalRead(DT) != clk) posicion++;   // DT todavía alto: a la derecha
+    else posicion--;
+    Serial.print("Posicion: ");
+    Serial.println(posicion);
+  }
+  clkAnterior = clk;
+  if (digitalRead(SW) == LOW) {
+    posicion = 0;
+    Serial.println("Puesta a cero");
+    delay(300);
+  }
+}
+`; } },
+  { id: 'rtc', title: '42 · Reloj RTC DS3231 con LCD I²C', code: (p) => `// Reloj con el DS3231 y una LCD 16×2 I²C: los dos en el mismo bus (SDA ${bd(p) === 'UNO' ? 'A4' : 'GPIO8'}, SCL ${bd(p) === 'UNO' ? 'A5' : 'GPIO9'}).
+// El DS3231 está en 0x68 y la LCD en 0x27: cada uno responde a su dirección.
+#include <Wire.h>
+#include <RTClib.h>
+#include <LiquidCrystal_I2C.h>
+
+RTC_DS3231 rtc;
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+char dias[7][4] = {"Dom", "Lun", "Mar", "Mie", "Jue", "Vie", "Sab"};
+
+void dosCifras(int n) {
+  if (n < 10) lcd.print('0');
+  lcd.print(n);
+}
+
+void setup() {
+  Serial.begin(9600);
+  lcd.init();
+  lcd.backlight();
+  if (!rtc.begin()) {
+    Serial.println("No encuentro el RTC");
+    lcd.print("Sin RTC");
+    while (true) delay(10);
+  }
+  if (rtc.lostPower()) {
+    Serial.println("El RTC perdio la hora: lo pongo en hora");
+    rtc.adjust(DateTime(F(__DATE__), F(__TIME__)));   // la hora en la que se compila
+  }
+}
+
+void loop() {
+  DateTime ahora = rtc.now();
+  lcd.setCursor(0, 0);
+  lcd.print(dias[ahora.dayOfTheWeek()]);
+  lcd.print(' ');
+  dosCifras(ahora.day()); lcd.print('/');
+  dosCifras(ahora.month()); lcd.print('/');
+  lcd.print(ahora.year());
+  lcd.setCursor(0, 1);
+  dosCifras(ahora.hour()); lcd.print(':');
+  dosCifras(ahora.minute()); lcd.print(':');
+  dosCifras(ahora.second());
+  lcd.print("  ");
+  lcd.print(rtc.getTemperature(), 1);
+  lcd.write(223);
+  lcd.print('C');
+  Serial.println(ahora.timestamp());
+  delay(1000);
+}
+` }
+);
+/* montajes: se añaden al switch de mcu.js envolviendo exampleCircuit */
+const ec0 = M.exampleCircuit;
+M.exampleCircuit = function (id, board) {
+  if (['neopixel', 'lcdi2c', 'encoder', 'rtc'].indexOf(id) < 0) return ec0(id, board);
+  const uno = board === 'UNO', K = PINS[uno ? 'UNO' : 'ESP32'], SC = root.SensCat, items = [], wires = [];
+  const sk = (n) => typeof n === 'number' ? (uno ? 's:D' + n : 's:GPIO' + n) : 's:' + n;
+  const G = 's:GND', V5 = 's:5V', VA = uno ? 's:5V' : 's:3V3', w = (a, b) => wires.push({ type: 'WIRE', a, b }), hl = (c, row) => `h:${c}${row || 'a'}`;
+  const sens = (kind, col, extra) => { const d = SC.defaults(kind); items.push(Object.assign({ type: 'SENS', kind, col, r: 5, stim: d.stim, o: d.o }, extra || {})); return (dx) => hl(col + dx); };
+  const sda = uno ? 'A4' : 8, scl = uno ? 'A5' : 9;
+  const lcd = (col) => { const l = sens('LCD1602', col, uno ? null : { stim: { con: 85 } }); w(l(0), G); w(l(1), VA); w(l(2), sk(sda)); w(l(3), sk(scl)); };
+  switch (id) {
+    case 'neopixel': { const n = sens('NEO8', 20); w(n(0), G); w(n(2), V5); w(sk(K.neo), hl(12)); items.push({ type: 'R', a: hl(12, 'c'), b: hl(21, 'c'), v: '330' }); break; }
+    case 'lcdi2c': lcd(5); break;
+    case 'encoder': { const e = sens('ENC', 5); w(e(0), sk(K.clk)); w(e(1), sk(K.dt)); w(e(2), sk(K.sw)); w(e(3), VA); w(e(4), G); break; }
+    case 'rtc': { lcd(5); const r = sens('RTC3231', 42); w(r(2), sk(scl)); w(r(3), sk(sda)); w(r(4), VA); w(r(5), G); break; }
+  }
+  return { items: items.concat(wires) };
+};
+})(typeof window !== 'undefined' ? window : globalThis);
+
 /* Ejemplos del proyecto eXploraVTOL (solo ESP32-S3): un programa y un montaje por sensor, y el pod completo. */
 (function (root) {
 'use strict';
@@ -5826,8 +6247,8 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, 
 
 /* ---- vocabulario ---- */
 const CONTROL = 'if else for while do switch case default break continue return goto'.split(' ');
-const TYPES = 'void int long short char byte float double bool boolean unsigned signed const static volatile String uint8_t uint16_t uint32_t uint64_t int8_t int16_t int32_t size_t word LiquidCrystal LiquidCrystal_I2C'.split(' ');
-const CONSTS = 'HIGH LOW INPUT OUTPUT INPUT_PULLUP LED_BUILTIN true false PI DEC HEX BIN OCT A0 A1 A2 A3 A4 A5 NULL RISING FALLING CHANGE ONLOW ONHIGH'.split(' ');
+const TYPES = 'void int long short char byte float double bool boolean unsigned signed const static volatile String uint8_t uint16_t uint32_t uint64_t int8_t int16_t int32_t size_t word LiquidCrystal LiquidCrystal_I2C Adafruit_NeoPixel RTC_DS1307 RTC_DS3231 DateTime TimeSpan'.split(' ');
+const CONSTS = 'HIGH LOW INPUT OUTPUT INPUT_PULLUP LED_BUILTIN true false PI DEC HEX BIN OCT A0 A1 A2 A3 A4 A5 NULL RISING FALLING CHANGE ONLOW ONHIGH NEO_GRB NEO_RGB NEO_KHZ800 __DATE__ __TIME__'.split(' ');
 const OBJECTS = ['Serial', 'EEPROM'];
 /* [nombre, firma, descripción] */
 const FUNCS = [
@@ -5860,7 +6281,10 @@ const FUNCS = [
 ];
 const SERIAL = [['begin', '(baudios)', 'Abre el puerto serie'], ['print', '(valor)', 'Escribe sin salto de línea'], ['println', '(valor)', 'Escribe con salto de línea'], ['write', '(byte)', 'Escribe un byte/carácter'], ['available', '()', 'Caracteres recibidos que aún no has leído'], ['read', '()', 'Lee un carácter recibido (-1 si no hay)'], ['peek', '()', 'Mira el siguiente carácter sin sacarlo'], ['parseInt', '()', 'Lee un número entero (espera hasta 1 s)'], ['parseFloat', '()', 'Lee un número decimal (espera hasta 1 s)'], ['readString', '()', 'Lee todo lo recibido hasta agotar el tiempo'], ['readStringUntil', "(carácter)", 'Lee hasta el carácter indicado'], ['setTimeout', '(ms)', 'Tiempo máximo de espera de las lecturas']];
 const EEPR = [['read', '(dirección)', 'Lee un byte (255 si nunca se escribió)'], ['write', '(dirección, byte)', 'Escribe un byte'], ['update', '(dirección, byte)', 'Escribe solo si el valor cambia'], ['get', '(dirección, variable)', 'Lee una variable completa'], ['put', '(dirección, valor)', 'Guarda una variable completa'], ['length', '()', 'Tamaño de la EEPROM en bytes'], ['begin', '(tamaño)', 'Reserva memoria (solo ESP32)'], ['commit', '()', 'Graba los cambios (solo ESP32)']];
-const LCD = [['begin', '(columnas, filas)', 'Inicializa la pantalla'], ['setCursor', '(columna, fila)', 'Coloca el cursor'], ['print', '(valor)', 'Escribe en la pantalla'], ['write', '(carácter)', 'Escribe un carácter'], ['clear', '()', 'Borra la pantalla'], ['home', '()', 'Cursor a (0,0)'], ['backlight', '()', 'Enciende la retroiluminación'], ['noBacklight', '()', 'Apaga la retroiluminación'], ['display', '()', 'Muestra el contenido'], ['noDisplay', '()', 'Oculta el contenido'], ['cursor', '()', 'Muestra el cursor'], ['noCursor', '()', 'Oculta el cursor'], ['blink', '()', 'Cursor parpadeante'], ['noBlink', '()', 'Sin parpadeo']];
+const LCD = [['init', '()', 'Inicializa la LCD I²C'], ['createChar', '(n, patrón[8])', 'Define el carácter propio n (0–7)'], ['scrollDisplayLeft', '()', 'Desplaza el texto a la izquierda'], ['begin', '(columnas, filas)', 'Inicializa la pantalla'], ['setCursor', '(columna, fila)', 'Coloca el cursor'], ['print', '(valor)', 'Escribe en la pantalla'], ['write', '(carácter)', 'Escribe un carácter'], ['clear', '()', 'Borra la pantalla'], ['home', '()', 'Cursor a (0,0)'], ['backlight', '()', 'Enciende la retroiluminación'], ['noBacklight', '()', 'Apaga la retroiluminación'], ['display', '()', 'Muestra el contenido'], ['noDisplay', '()', 'Oculta el contenido'], ['cursor', '()', 'Muestra el cursor'], ['noCursor', '()', 'Oculta el cursor'], ['blink', '()', 'Cursor parpadeante'], ['noBlink', '()', 'Sin parpadeo']];
+const NEO = [['begin', '()', 'Prepara el pin de datos'], ['show', '()', 'Manda los colores a la tira'], ['setPixelColor', '(n, r, g, b)', 'Color del LED n (0 = el primero)'], ['Color', '(r, g, b)', 'Junta r, g, b en un número de 32 bits'], ['clear', '()', 'Apaga todos (hay que llamar a show)'], ['fill', '(color, primero, cuántos)', 'Rellena un tramo'], ['setBrightness', '(0-255)', 'Brillo general'], ['numPixels', '()', 'Número de LED'], ['ColorHSV', '(tono 0-65535, sat, brillo)', 'Color por tono'], ['rainbow', '(tonoInicial)', 'Arcoíris en toda la tira'], ['getPixelColor', '(n)', 'Color guardado del LED n']];
+const RTCM = [['begin', '()', 'Busca el reloj en el bus I²C (0x68)'], ['now', '()', 'Fecha y hora actuales (DateTime)'], ['adjust', '(DateTime(...))', 'Pone el reloj en hora'], ['isrunning', '()', 'DS1307: ¿está en marcha?'], ['lostPower', '()', 'DS3231: ¿perdió la hora?'], ['getTemperature', '()', 'DS3231: temperatura interna']];
+const DTM = [['year', '()', 'Año'], ['month', '()', 'Mes 1-12'], ['day', '()', 'Día del mes'], ['hour', '()', 'Hora 0-23'], ['minute', '()', 'Minuto'], ['second', '()', 'Segundo'], ['dayOfTheWeek', '()', 'Día de la semana (0 = domingo)'], ['unixtime', '()', 'Segundos desde 1970'], ['timestamp', '()', 'Texto AAAA-MM-DDThh:mm:ss'], ['toString', '("DD/MM/YYYY hh:mm:ss")', 'Texto con el formato que pongas']];
 /* plantillas: «|» marca dónde queda el cursor */
 const SNIPS = [
   ['for', 'bucle for', 'for (int i = 0; i < |; i++) {\n  \n}'],
@@ -5875,6 +6299,9 @@ const SNIPS = [
   ['leerserie', 'leer un carácter del serie', 'if (Serial.available() > 0) {\n  char c = Serial.read();\n  |\n}'],
   ['isr', 'interrupción externa', 'volatile int cuenta = 0;\n\nvoid rutina() {\n  cuenta++;\n}\n\n// en setup(): attachInterrupt(digitalPinToInterrupt(|), rutina, FALLING);'],
   ['lcd', 'declarar una LCD', 'LiquidCrystal lcd(12, 11, 5, 4, A0, A1);'],
+  ['lcdi2c', 'LCD 16×2 I²C', '#include <Wire.h>\n#include <LiquidCrystal_I2C.h>\n\nLiquidCrystal_I2C lcd(0x27, 16, 2);\n\n// en setup(): lcd.init(); lcd.backlight();|'],
+  ['neopixel', 'tira NeoPixel', '#include <Adafruit_NeoPixel.h>\n\nAdafruit_NeoPixel tira(8, |6, NEO_GRB + NEO_KHZ800);\n\n// en setup(): tira.begin();'],
+  ['rtc', 'reloj RTC DS3231', '#include <RTClib.h>\n\nRTC_DS3231 rtc;\n\n// en setup(): rtc.begin();\n// en loop(): DateTime ahora = rtc.now();|'],
   ['keypad', 'teclado 4×4 (Keypad)', '#include <Keypad.h>\n\nconst byte FILAS = 4, COLUMNAS = 4;\nchar teclas[FILAS][COLUMNAS] = {\n  {\'1\', \'2\', \'3\', \'A\'},\n  {\'4\', \'5\', \'6\', \'B\'},\n  {\'7\', \'8\', \'9\', \'C\'},\n  {\'*\', \'0\', \'#\', \'D\'}\n};\nbyte pinesFilas[FILAS] = {9, 8, 7, 6};\nbyte pinesColumnas[COLUMNAS] = {5, 4, 3, 2};\nKeypad teclado = Keypad(makeKeymap(teclas), pinesFilas, pinesColumnas, FILAS, COLUMNAS);\n// en loop(): char tecla = teclado.getKey();|']
 ];
 CE.WORDS = { CONTROL, TYPES, CONSTS, FUNCS, SERIAL, EEPR, LCD };
@@ -5988,7 +6415,8 @@ class Editor {
     const add = (n, sig, desc, t, ins) => { if (!pre || n.toLowerCase().startsWith(pre)) res.push({ n, sig, desc, t, ins: ins || n }); };
     if (c.kind === 'm') {
       const lcds = new Set([...v.matchAll(/\bLiquidCrystal(?:_I2C)?\s+(\w+)/g)].map(x => x[1]));
-      const list = c.obj === 'Serial' ? SERIAL : c.obj === 'EEPROM' ? EEPR : lcds.has(c.obj) ? LCD : [];
+      const neos = new Set([...v.matchAll(/\bAdafruit_NeoPixel\s+(\w+)/g)].map(x => x[1])), rtcs = new Set([...v.matchAll(/\bRTC_DS\d+\s+(\w+)/g)].map(x => x[1])), dts = new Set([...v.matchAll(/\bDateTime\s+(\w+)/g)].map(x => x[1]));
+      const list = c.obj === 'Serial' ? SERIAL : c.obj === 'EEPROM' ? EEPR : lcds.has(c.obj) ? LCD : neos.has(c.obj) ? NEO : rtcs.has(c.obj) ? RTCM : dts.has(c.obj) ? DTM : [];
       list.forEach(f => add(f[0], f[1], f[2], 'f', f[0] + (f[1] === '()' ? '()' : '(|)')));
     } else {
       if (!pre && !force) return [];
@@ -7216,6 +7644,10 @@ function buildGuide() {
   <li><b>shiftOut, shiftIn, 74HC595 y 74HC165</b>: <code>shiftOut(datos, reloj, MSBFIRST | LSBFIRST, valor)</code> saca un byte por un 74HC595 (en «Integrados»), y <code>shiftIn</code> lo lee de un 74HC165. En el 595 los datos pasan a las salidas con el flanco de subida de STCP (el «cerrojo»), MR̅ va a VCC y OE̅ a GND. <code>shiftIn</code> lee después del flanco de subida, como el de Arduino: con un 74HC165 se pierde el primer bit si no pones el reloj a 1 antes de leer, igual que en la placa real. Cada pin cambia como mucho una vez por paso de simulación. Si el programa da un pulso de reloj con dos <code>digitalWrite</code> seguidos, el segundo cambio espera al paso siguiente, para que el integrado vea todos los flancos; por eso un byte tarda unos 0,8 ms en salir, en vez de los 0,1 ms de la placa real.</li>
   <li><b>Teclado 4×4 y librería Keypad</b>: el «Teclado 4×4» (en «Sensores») es una matriz de pulsadores sin electrónica: patas F1-F4 (filas) y C1-C4 (columnas). Con <code>#include &lt;Keypad.h&gt;</code> funcionan <code>Keypad(makeKeymap(teclas), filas, columnas, 4, 4)</code>, <code>getKey()</code> (devuelve <code>NO_KEY</code>, que vale 0, si no hay tecla nueva), <code>waitForKey()</code>, <code>getState()</code>, <code>isPressed()</code>, <code>setDebounceTime()</code>, <code>setHoldTime()</code> y <code>addEventListener()</code>. La librería barre el teclado de verdad: pone a 0 una columna cada vez y lee las filas con <code>INPUT_PULLUP</code>, así que un cable cambiado da teclas equivocadas, como en el taller. Mientras simulas, haz clic en una tecla y mantenla; con Mayús + clic se queda pulsada. En la barra superior también se elige la tecla. Una tecla pulsada durante un <code>delay()</code> se pierde, igual que en la placa real. Ejemplo 37: clave de acceso. Los arrays de dos dimensiones (<code>char teclas[4][4] = {{…}}</code>) ya se admiten.</li>
   <li><b>Display de 7 segmentos con la placa</b>: los ejemplos 34 (un pin por segmento) y 35 (con un 74HC595, solo 3 pines) montan el circuito completo, con una resistencia de 330 Ω por segmento y el común del display a GND.</li>
+  <li><b>NeoPixel</b> (en «Actuadores»: tira de 8 y anillos de 12 y 16 LED WS2812B): patas GND, DIN y 5V. Librería <code>Adafruit_NeoPixel</code>: <code>begin</code>, <code>setPixelColor</code>, <code>Color</code>, <code>show</code>, <code>clear</code>, <code>fill</code>, <code>setBrightness</code>, <code>ColorHSV</code>, <code>rainbow</code>. Los colores solo cambian con <code>show()</code>. DIN tiene que ir al pin del programa directamente o con una resistencia en serie de hasta 1 kΩ, y GND tiene que ser común. La lectura de la pieza da el consumo (hasta 60 mA por LED en blanco).</li>
+  <li><b>LCD 16×2 y 20×4 I²C</b> (en «Actuadores»): pantallas HD44780 con adaptador PCF8574 (0x27 o 0x3F), montadas de verdad en el bus I²C. Librería <code>LiquidCrystal_I2C</code>: <code>init</code>, <code>backlight</code>, <code>setCursor</code>, <code>print</code>, <code>write</code>, <code>clear</code>, <code>createChar</code> (8 caracteres propios; admite <code>B01010</code>), <code>scrollDisplayLeft</code>, <code>cursor</code>, <code>blink</code>. Se comportan como las reales: sin <code>init()</code> salen rectángulos en la primera línea, sin <code>backlight()</code> la luz queda apagada, el contraste se ajusta en la barra de sensores, a 3,3 V apenas se ve, el texto que pasa de la columna 16 se pierde (en la 20×4 salta a la tercera línea) y la «ñ» o el «°» escritos tal cual salen como símbolos raros (el grado es <code>lcd.write(223)</code>). Si en la protoboard no hay ninguna LCD I²C, el texto sale en la LCD virtual del panel con un aviso.</li>
+  <li><b>Encoder rotativo KY-040</b> (en «Sensores»): patas CLK, DT, SW, + y GND. Gíralo con los botones ↺ / ↻ de la barra de sensores (cada clic es un paso: CLK y DT bajan desfasados) y pulsa el eje con la casilla. CLK y DT llevan pull-up en el módulo; SW no (usa <code>INPUT_PULLUP</code>).</li>
+  <li><b>Relojes RTC DS1307 y DS3231</b> (en «Sensores», I²C 0x68). Librería <code>RTClib</code>: <code>RTC_DS3231 rtc;</code>, <code>begin</code>, <code>now</code>, <code>adjust(DateTime(F(__DATE__), F(__TIME__)))</code>, <code>isrunning</code>, <code>lostPower</code>, <code>getTemperature</code>, y <code>DateTime</code> (<code>year()</code>, <code>hour()</code>, <code>dayOfTheWeek()</code>, <code>timestamp()</code>, <code>toString("DD/MM/YYYY")</code>…) con <code>TimeSpan</code>. «Con pila y en hora» arranca con la hora del ordenador; «Sin pila» arranca el 1/1/2000 y el DS1307 está parado hasta <code>adjust()</code>. El DS1307 necesita 5 V: a 3,3 V no responde y <code>now()</code> devuelve 2165/165/165 165:165:85, como el real. El DS3231 comparte dirección con el MPU6050.</li>
   <li><b>Display de 4 dígitos</b> (en «Actuadores», 5641AS de cátodo común o 5641BS de ánodo común): los cuatro dígitos comparten los segmentos, así que hay que multiplexar, encendiendo un dígito cada vez durante unos milisegundos. El dibujo muestra el brillo medio de los últimos 40 ms, como lo ve el ojo. Si el barrido es lento, los dígitos parpadean; si no apagas los dígitos antes de cambiar los segmentos, aparecen «fantasmas». La pata de un dígito lleva la corriente de hasta 8 segmentos: con 330 Ω pasaría de los 40 mA del pin, así que en el ejemplo 38 se usan resistencias de 1 kΩ.</li>
   <li><b>Depurador (🐞 Depurar)</b>: haz clic en el número de una línea del código para poner un <b>punto de ruptura</b> (se pone en rojo; otro clic lo quita) y pulsa «🐞 Depurar». El programa se para <b>antes de ejecutar</b> esa línea, que se marca en amarillo, y aparece la ventana de variables: las <b>locales</b> de la función en la que está, las <b>globales</b>, la pila de llamadas (<code>loop() › suma()</code>) y <code>millis()</code>. Los char se ven como letra y código (<code>'a' (97)</code>) y los arrays entre llaves. Botones: <b>▶ Continuar</b> (F8) hasta el siguiente punto de ruptura · <b>⤵ Paso a paso</b> (F11) una línea, entrando en tus funciones · <b>↷ Paso por encima</b> (F10) una línea, sin entrar en las funciones a las que llama · <b>⤴ Salir de la función</b> (Mayús+F11) · <b>❚❚ Pausar</b> donde esté · <b>■ Terminar</b>. Sin puntos de ruptura se para en la primera línea de <code>setup()</code>. Mientras está parado, el circuito también se congela, así que <code>millis()</code> no avanza; un <code>delay()</code> sí transcurre al pasar por encima de él. No se para dentro de las rutinas de interrupción ni en los métodos de las clases. «▶ Compilar y simular» vuelve a la ejecución normal.</li>
   <li><b>EEPROM y Preferences</b>: <code>EEPROM.read/write/update/get/put</code> y <code>EEPROM[i]</code>. La UNO tiene 1024 bytes y una posición sin escribir vale 255. En el ESP32 hay que llamar a <code>EEPROM.begin(n)</code> y los cambios no se guardan hasta <code>EEPROM.commit()</code>; también hay <code>Preferences</code> (<code>putInt/getInt</code>, <code>putString/getString</code>…). Los datos se guardan en el proyecto: sobreviven a «Compilar y simular», a guardar y abrir el archivo y al autoguardado. «Borrar EEPROM» los deja a 255.</li>
@@ -7315,7 +7747,7 @@ function buildMcuPage() {
     <div id="mcdbg" class="mcdbg" hidden><div class="row"><button class="b sm prim" data-g="go" title="Sigue hasta el próximo punto de ruptura (F8)">▶ Continuar</button><button class="b sm" data-g="pause" title="Para el programa en la línea que vaya a ejecutar">❚❚ Pausar</button><button class="b sm" data-g="in" title="Ejecuta una línea; si llama a una función tuya, entra en ella (F11)">⤵ Paso a paso</button><button class="b sm" data-g="over" title="Ejecuta la línea entera, también las funciones a las que llama (F10)">↷ Paso por encima</button><button class="b sm" data-g="out" title="Termina la función actual y para al volver (Mayús+F11)">⤴ Salir de la función</button><button class="b sm" data-g="stop" title="Detiene la simulación y sale del depurador">■ Terminar</button></div><div id="mcdv"></div></div>
     <div id="mcside"><div class="ch">Monitor serie</div><pre id="mcsr" class="serial"></pre><div class="row mcin"><input id="mcsi" type="text" placeholder="Escribe y pulsa Enter" autocomplete="off" spellcheck="false" title="Texto que recibe Serial.read(), Serial.parseInt()…"><select id="mcsl" title="Carácter que se añade al final de lo que envías (como en el monitor serie del IDE de Arduino)"><option value="">Sin ajuste de línea</option><option value="\n">Nueva línea</option><option value="\r">Retorno de carro</option><option value="\r\n">Ambos NL y CR</option></select><button class="b sm" id="mcss">Enviar</button></div><div class="row"><button class="b sm" id="mcsc">Borrar</button><button class="b sm" id="mcse" title="Deja la EEPROM (y las Preferences del ESP32) como recién fabricada: todo a 255">Borrar EEPROM</button></div>
     <div class="ch">Pantalla LCD 16×2 <span class="mut">(virtual, no usa pines)</span></div><div id="mclcd" class="lcd"></div><div class="mut" id="mcpins"></div></div>
-    <p class="mut sm">C++ de Arduino (subconjunto): variables, funciones, if/for/while, millis, delay, pinMode/digitalWrite/digitalRead, analogRead/Write, Serial (con entrada), attachInterrupt, EEPROM, char como número, arrays 2D, shiftOut/shiftIn, Keypad, depurador por líneas, sprintf, LiquidCrystal. La división de enteros trunca como en C.</p>`;
+    <p class="mut sm">C++ de Arduino (subconjunto): variables, funciones, if/for/while, millis, delay, pinMode/digitalWrite/digitalRead, analogRead/Write, Serial (con entrada), attachInterrupt, EEPROM, char como número, arrays 2D, shiftOut/shiftIn, Keypad, NeoPixel, LCD I²C, RTClib, depurador por líneas, sprintf, LiquidCrystal. La división de enteros trunca como en C.</p>`;
   App.mced = new CodeEd.Editor($('#mced'), { onInput: () => { const b = App.board.board.mcu; if (b) { b.code = $('#mcc').value; App.touch(); } } }); App.mced.ta.id = 'mcc';
   { const ed = $('#mced'), rz = $('#mcrz'), setH = (h) => { ed.style.height = Math.round(Math.max(120, Math.min(window.innerHeight * 0.9, h))) + 'px'; };
     rz.onpointerdown = (e) => { const y0 = e.clientY, h0 = ed.offsetHeight; rz.setPointerCapture(e.pointerId); rz.onpointermove = (ev) => setH(h0 + ev.clientY - y0); rz.onpointerup = () => { rz.onpointermove = null; rz.onpointerup = null; }; e.preventDefault(); };

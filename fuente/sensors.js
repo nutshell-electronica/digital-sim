@@ -262,7 +262,7 @@ CAT.RGB.pins.forEach(() => 0);
 const ROWYS = { j: 100, i: 118, h: 136, g: 154, f: 172, e: 214, d: 232, c: 250, b: 268, a: 286 }, ROWSS = ['j', 'i', 'h', 'g', 'f', 'e', 'd', 'c', 'b', 'a'];
 const hiDy = (it) => { const r = it.r === undefined ? 5 : it.r; return ROWYS[ROWSS[r - 1]] - ROWYS[ROWSS[r]]; };
 const pwr = (p, s, v, g, lo, hi, i) => { const vc = V(s, p, v) - V(s, p, g); p.st.vcc = vc; p.st.ok = vc > lo && vc < hi && p.pins[g] === 0; if (p.st.ok) lnk(p, v, g, 1 / (vc / i)); return p.st.ok; };
-const bus = (p, s, sda, scl) => { if (p.st.ok) { drv(p, sda, V(s, p, 0), 4700); drv(p, scl, V(s, p, 0), 4700); } };
+const bus = (p, s, sda, scl, vp) => { if (p.st.ok) { const v = V(s, p, vp || 0); drv(p, sda, v, 4700); drv(p, scl, v, 4700); } };
 
 reg('BMP280', { name: 'Presión BMP280 (I²C)', group: 'Sensores', i2c: { vcc: 0, gnd: 1, scl: 2, sda: 3 },
   desc: 'BMP280: presión 300–1100 hPa (±1 hPa) y temperatura −40…85 °C (±1 °C). Módulo GY-BMP280 con pull-ups: VCC, GND, SCL, SDA, CSB (déjalo sin conectar para I²C) y SDO (a GND = 0x76, a VCC = 0x77). Librería Adafruit_BMP280. En Arduino UNO: SDA = A4, SCL = A5; en ESP32-S3: SDA = GPIO8, SCL = GPIO9.',
@@ -286,7 +286,7 @@ reg('MPU6050', { name: 'Acelerómetro + giroscopio MPU-6050', group: 'Sensores',
 reg('OLED', { name: 'Pantalla OLED 128×64 (I²C)', group: 'Actuadores', i2c: { vcc: 1, gnd: 0, scl: 2, sda: 3 }, oled: true,
   desc: 'OLED de 0,96" con controlador SSD1306, 128×64 píxeles monocromo, I²C a 0x3C (0x3D si se cambia el puente). Alimentación 3,3–5 V (≈15 mA). Pines: GND, VCC, SCL, SDA. Librerías Adafruit_GFX y Adafruit_SSD1306: display.begin(SSD1306_SWITCHCAPVCC, 0x3C). SDA = A4 y SCL = A5 en el UNO; GPIO8/GPIO9 en el ESP32-S3.',
   pins: [{ n: 'GND', dx: 0 }, { n: 'VCC', dx: 1 }, { n: 'SCL', dx: 2 }, { n: 'SDA', dx: 3 }], box: { x: -70, y: -210, w: 200, h: 214 }, stim: [], props: [{ k: 'addr', label: 'Dirección I²C', opts: ['0x3C', '0x3D'], def: '0x3C' }],
-  model(s, p) { if (!pwr(p, s, 1, 0, 2.8, 5.6, 0.015)) return; bus(p, s, 3, 2); p.st.addr = parseInt(p.o.addr, 16) || 0x3C; },
+  model(s, p) { if (!pwr(p, s, 1, 0, 2.8, 5.6, 0.015)) return; bus(p, s, 3, 2, 1); p.st.addr = parseInt(p.o.addr, 16) || 0x3C; },
   readout: (it, sv) => { const st = statsOf(sv); return st.ok === false ? 'sin alimentación válida (3–5,5 V y GND a masa)' : `dirección I²C ${it.o.addr}` + (st.fbv ? ' · mostrando imagen' : ' · pantalla en blanco'); }, maxV: 5.6,
   draw(it, sv) { const st = statsOf(sv), url = oledUrl(st);
     return `<rect x="-62" y="-204" width="184" height="200" rx="4" fill="#1f3f86" stroke="#10285a"/>${hole(-52, -194)}${hole(112, -194)}${hole(-52, -16)}${hole(112, -16)}

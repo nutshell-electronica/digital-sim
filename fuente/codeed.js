@@ -7,8 +7,8 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, 
 
 /* ---- vocabulario ---- */
 const CONTROL = 'if else for while do switch case default break continue return goto'.split(' ');
-const TYPES = 'void int long short char byte float double bool boolean unsigned signed const static volatile String uint8_t uint16_t uint32_t uint64_t int8_t int16_t int32_t size_t word LiquidCrystal LiquidCrystal_I2C'.split(' ');
-const CONSTS = 'HIGH LOW INPUT OUTPUT INPUT_PULLUP LED_BUILTIN true false PI DEC HEX BIN OCT A0 A1 A2 A3 A4 A5 NULL RISING FALLING CHANGE ONLOW ONHIGH'.split(' ');
+const TYPES = 'void int long short char byte float double bool boolean unsigned signed const static volatile String uint8_t uint16_t uint32_t uint64_t int8_t int16_t int32_t size_t word LiquidCrystal LiquidCrystal_I2C Adafruit_NeoPixel RTC_DS1307 RTC_DS3231 DateTime TimeSpan'.split(' ');
+const CONSTS = 'HIGH LOW INPUT OUTPUT INPUT_PULLUP LED_BUILTIN true false PI DEC HEX BIN OCT A0 A1 A2 A3 A4 A5 NULL RISING FALLING CHANGE ONLOW ONHIGH NEO_GRB NEO_RGB NEO_KHZ800 __DATE__ __TIME__'.split(' ');
 const OBJECTS = ['Serial', 'EEPROM'];
 /* [nombre, firma, descripción] */
 const FUNCS = [
@@ -41,7 +41,10 @@ const FUNCS = [
 ];
 const SERIAL = [['begin', '(baudios)', 'Abre el puerto serie'], ['print', '(valor)', 'Escribe sin salto de línea'], ['println', '(valor)', 'Escribe con salto de línea'], ['write', '(byte)', 'Escribe un byte/carácter'], ['available', '()', 'Caracteres recibidos que aún no has leído'], ['read', '()', 'Lee un carácter recibido (-1 si no hay)'], ['peek', '()', 'Mira el siguiente carácter sin sacarlo'], ['parseInt', '()', 'Lee un número entero (espera hasta 1 s)'], ['parseFloat', '()', 'Lee un número decimal (espera hasta 1 s)'], ['readString', '()', 'Lee todo lo recibido hasta agotar el tiempo'], ['readStringUntil', "(carácter)", 'Lee hasta el carácter indicado'], ['setTimeout', '(ms)', 'Tiempo máximo de espera de las lecturas']];
 const EEPR = [['read', '(dirección)', 'Lee un byte (255 si nunca se escribió)'], ['write', '(dirección, byte)', 'Escribe un byte'], ['update', '(dirección, byte)', 'Escribe solo si el valor cambia'], ['get', '(dirección, variable)', 'Lee una variable completa'], ['put', '(dirección, valor)', 'Guarda una variable completa'], ['length', '()', 'Tamaño de la EEPROM en bytes'], ['begin', '(tamaño)', 'Reserva memoria (solo ESP32)'], ['commit', '()', 'Graba los cambios (solo ESP32)']];
-const LCD = [['begin', '(columnas, filas)', 'Inicializa la pantalla'], ['setCursor', '(columna, fila)', 'Coloca el cursor'], ['print', '(valor)', 'Escribe en la pantalla'], ['write', '(carácter)', 'Escribe un carácter'], ['clear', '()', 'Borra la pantalla'], ['home', '()', 'Cursor a (0,0)'], ['backlight', '()', 'Enciende la retroiluminación'], ['noBacklight', '()', 'Apaga la retroiluminación'], ['display', '()', 'Muestra el contenido'], ['noDisplay', '()', 'Oculta el contenido'], ['cursor', '()', 'Muestra el cursor'], ['noCursor', '()', 'Oculta el cursor'], ['blink', '()', 'Cursor parpadeante'], ['noBlink', '()', 'Sin parpadeo']];
+const LCD = [['init', '()', 'Inicializa la LCD I²C'], ['createChar', '(n, patrón[8])', 'Define el carácter propio n (0–7)'], ['scrollDisplayLeft', '()', 'Desplaza el texto a la izquierda'], ['begin', '(columnas, filas)', 'Inicializa la pantalla'], ['setCursor', '(columna, fila)', 'Coloca el cursor'], ['print', '(valor)', 'Escribe en la pantalla'], ['write', '(carácter)', 'Escribe un carácter'], ['clear', '()', 'Borra la pantalla'], ['home', '()', 'Cursor a (0,0)'], ['backlight', '()', 'Enciende la retroiluminación'], ['noBacklight', '()', 'Apaga la retroiluminación'], ['display', '()', 'Muestra el contenido'], ['noDisplay', '()', 'Oculta el contenido'], ['cursor', '()', 'Muestra el cursor'], ['noCursor', '()', 'Oculta el cursor'], ['blink', '()', 'Cursor parpadeante'], ['noBlink', '()', 'Sin parpadeo']];
+const NEO = [['begin', '()', 'Prepara el pin de datos'], ['show', '()', 'Manda los colores a la tira'], ['setPixelColor', '(n, r, g, b)', 'Color del LED n (0 = el primero)'], ['Color', '(r, g, b)', 'Junta r, g, b en un número de 32 bits'], ['clear', '()', 'Apaga todos (hay que llamar a show)'], ['fill', '(color, primero, cuántos)', 'Rellena un tramo'], ['setBrightness', '(0-255)', 'Brillo general'], ['numPixels', '()', 'Número de LED'], ['ColorHSV', '(tono 0-65535, sat, brillo)', 'Color por tono'], ['rainbow', '(tonoInicial)', 'Arcoíris en toda la tira'], ['getPixelColor', '(n)', 'Color guardado del LED n']];
+const RTCM = [['begin', '()', 'Busca el reloj en el bus I²C (0x68)'], ['now', '()', 'Fecha y hora actuales (DateTime)'], ['adjust', '(DateTime(...))', 'Pone el reloj en hora'], ['isrunning', '()', 'DS1307: ¿está en marcha?'], ['lostPower', '()', 'DS3231: ¿perdió la hora?'], ['getTemperature', '()', 'DS3231: temperatura interna']];
+const DTM = [['year', '()', 'Año'], ['month', '()', 'Mes 1-12'], ['day', '()', 'Día del mes'], ['hour', '()', 'Hora 0-23'], ['minute', '()', 'Minuto'], ['second', '()', 'Segundo'], ['dayOfTheWeek', '()', 'Día de la semana (0 = domingo)'], ['unixtime', '()', 'Segundos desde 1970'], ['timestamp', '()', 'Texto AAAA-MM-DDThh:mm:ss'], ['toString', '("DD/MM/YYYY hh:mm:ss")', 'Texto con el formato que pongas']];
 /* plantillas: «|» marca dónde queda el cursor */
 const SNIPS = [
   ['for', 'bucle for', 'for (int i = 0; i < |; i++) {\n  \n}'],
@@ -56,6 +59,9 @@ const SNIPS = [
   ['leerserie', 'leer un carácter del serie', 'if (Serial.available() > 0) {\n  char c = Serial.read();\n  |\n}'],
   ['isr', 'interrupción externa', 'volatile int cuenta = 0;\n\nvoid rutina() {\n  cuenta++;\n}\n\n// en setup(): attachInterrupt(digitalPinToInterrupt(|), rutina, FALLING);'],
   ['lcd', 'declarar una LCD', 'LiquidCrystal lcd(12, 11, 5, 4, A0, A1);'],
+  ['lcdi2c', 'LCD 16×2 I²C', '#include <Wire.h>\n#include <LiquidCrystal_I2C.h>\n\nLiquidCrystal_I2C lcd(0x27, 16, 2);\n\n// en setup(): lcd.init(); lcd.backlight();|'],
+  ['neopixel', 'tira NeoPixel', '#include <Adafruit_NeoPixel.h>\n\nAdafruit_NeoPixel tira(8, |6, NEO_GRB + NEO_KHZ800);\n\n// en setup(): tira.begin();'],
+  ['rtc', 'reloj RTC DS3231', '#include <RTClib.h>\n\nRTC_DS3231 rtc;\n\n// en setup(): rtc.begin();\n// en loop(): DateTime ahora = rtc.now();|'],
   ['keypad', 'teclado 4×4 (Keypad)', '#include <Keypad.h>\n\nconst byte FILAS = 4, COLUMNAS = 4;\nchar teclas[FILAS][COLUMNAS] = {\n  {\'1\', \'2\', \'3\', \'A\'},\n  {\'4\', \'5\', \'6\', \'B\'},\n  {\'7\', \'8\', \'9\', \'C\'},\n  {\'*\', \'0\', \'#\', \'D\'}\n};\nbyte pinesFilas[FILAS] = {9, 8, 7, 6};\nbyte pinesColumnas[COLUMNAS] = {5, 4, 3, 2};\nKeypad teclado = Keypad(makeKeymap(teclas), pinesFilas, pinesColumnas, FILAS, COLUMNAS);\n// en loop(): char tecla = teclado.getKey();|']
 ];
 CE.WORDS = { CONTROL, TYPES, CONSTS, FUNCS, SERIAL, EEPR, LCD };
@@ -169,7 +175,8 @@ class Editor {
     const add = (n, sig, desc, t, ins) => { if (!pre || n.toLowerCase().startsWith(pre)) res.push({ n, sig, desc, t, ins: ins || n }); };
     if (c.kind === 'm') {
       const lcds = new Set([...v.matchAll(/\bLiquidCrystal(?:_I2C)?\s+(\w+)/g)].map(x => x[1]));
-      const list = c.obj === 'Serial' ? SERIAL : c.obj === 'EEPROM' ? EEPR : lcds.has(c.obj) ? LCD : [];
+      const neos = new Set([...v.matchAll(/\bAdafruit_NeoPixel\s+(\w+)/g)].map(x => x[1])), rtcs = new Set([...v.matchAll(/\bRTC_DS\d+\s+(\w+)/g)].map(x => x[1])), dts = new Set([...v.matchAll(/\bDateTime\s+(\w+)/g)].map(x => x[1]));
+      const list = c.obj === 'Serial' ? SERIAL : c.obj === 'EEPROM' ? EEPR : lcds.has(c.obj) ? LCD : neos.has(c.obj) ? NEO : rtcs.has(c.obj) ? RTCM : dts.has(c.obj) ? DTM : [];
       list.forEach(f => add(f[0], f[1], f[2], 'f', f[0] + (f[1] === '()' ? '()' : '(|)')));
     } else {
       if (!pre && !force) return [];
