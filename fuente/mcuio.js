@@ -75,8 +75,8 @@ M.rhook.push((R, me) => {
     let s = '', dot = false; for (;;) { c = yield* wait(); if (c === null) break; if (isD(c) || (c === '-' && s === '') || (c === '.' && !dot)) { if (c === '.') dot = true; s += c; me.rx.shift(); } else break; }
     const v = parseFloat(s); return isNaN(v) ? 0 : v; };
   S.readString = function* () { let s = ''; for (;;) { const c = yield* wait(); if (c === null) return s; s += c; me.rx.shift(); } };
-  S.readStringUntil = function* (t) { let s = ''; t = typeof t === 'number' ? String.fromCharCode(t) : t; for (;;) { const c = yield* wait(); if (c === null) return s; me.rx.shift(); if (c === t) return s; s += c; } };
-  R.__ord = (x) => typeof x === 'string' ? x.charCodeAt(0) : x;
+  S.readStringUntil = function* (t) { let s = ''; t = typeof t === 'number' || (M.isCh && M.isCh(t)) ? String.fromCharCode(+t) : String(t); for (;;) { const c = yield* wait(); if (c === null) return s; me.rx.shift(); if (c === t) return s; s += c; } };
+  R.__ord = (x) => typeof x === 'string' ? x.charCodeAt(0) : (M.isCh && M.isCh(x)) ? +x : x;
   /* texto que llega desde el monitor: cada carácter tarda 10 bits / baudios en llegar */
   me.rxSend = (txt) => { let at = Math.max(me.rxLast, me.t); let drop = 0;
     for (const ch of String(txt)) { if (me.rx.length >= me.rxCap) { drop++; continue; } at += 10 / me.baud; me.rx.push({ c: ch, at }); }

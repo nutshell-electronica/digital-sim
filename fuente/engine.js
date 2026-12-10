@@ -39,7 +39,7 @@ const DS = {
   '194': '74LS194.pdf', '83': '74LS83 - 4-Bit Binary Adder - FAIRCHILD.pdf', '148': '74LS148 - 8-Line-to-3-Line Priority Encoders - MOTOROLA.pdf', '165': '74LS165.pdf', '190': '74190.pdf', '10': '74LS10.pdf', '14': '74LS14.pdf', '175': '74LS175.pdf', '555': 'LM555 - multivibrador.pdf'
 };
 /* Hojas de datos: siempre la versión HC en alldatasheet.es, preferentemente de NXP (o STMicroelectronics en el 555) */
-const HCMAP = { '83': '283', '47': '4511', '48': '4511' };
+const HCMAP = { '83': '283', '47': '4511', '48': '4511', '595': '595' };
 E.dsFile = (id) => { id = String(id); if (id.indexOf('555') >= 0) return 'NE555'; const k = id.replace(/^74(LS|HC)?/, ''); if (!DS[k] && !HCMAP[k]) return null; return '74HC' + (HCMAP[k] || k); };
 E.dsMaker = (id) => (String(id).indexOf('555') >= 0 ? 'STMicroelectronics' : 'NXP');
 E.dsHref = (id) => { const f = E.dsFile(id); return f ? 'https://www.alldatasheet.es/view.jsp?Searchword=' + encodeURIComponent(f + ' ' + E.dsMaker(id)) : null; };
@@ -207,6 +207,25 @@ IC['74LS165'] = { id: '74LS165', name: '74LS165', desc: 'Registro de desplazamie
     return { 9: s.q[7], 7: s.q[7] ? 0 : 1 };
   } };
 
+IC['74HC165'] = Object.assign({}, IC['74LS165'], { id: '74HC165', name: '74HC165', fam: 'HC', desc: 'Registro de desplazamiento 8 bits, entrada paralelo y salida serie (PL activa a 0): para leer 8 entradas con shiftIn' });
+
+/* 74HC595: registro de desplazamiento de 8 bits con registro de salida (latch) y salidas triestado.
+   SHCP sube: entra DS y todo corre una posición (Q7S saca el último bit). STCP sube: lo desplazado pasa a Q0…Q7.
+   MR̅ a 0 borra el registro de desplazamiento (no las salidas); OE̅ a 1 deja Q0…Q7 al aire (alta impedancia).
+   Con SHCP y STCP unidos, la salida va un pulso por detrás, como dice la hoja de datos. */
+IC['74HC595'] = { id: '74HC595', name: '74HC595', desc: 'Registro de desplazamiento 8 bits, entrada serie y salida paralelo con latch (shiftOut): ST_CP pasa los datos a las salidas, OE̅ activa a 0', n: 16, vcc: 16, gnd: 8, fam: 'HC',
+  pn: { 1: 'Q1', 2: 'Q2', 3: 'Q3', 4: 'Q4', 5: 'Q5', 6: 'Q6', 7: 'Q7', 8: 'GND', 9: 'Q7S', 10: 'MR̅', 11: 'SHCP', 12: 'STCP', 13: 'OE̅', 14: 'DS', 15: 'Q0', 16: 'VCC' },
+  ins: [10, 11, 12, 13, 14], outs: [15, 1, 2, 3, 4, 5, 6, 7, 9],
+  init(p) { p.st = { sr: [0, 0, 0, 0, 0, 0, 0, 0], q: [0, 0, 0, 0, 0, 0, 0, 0], sc: 1, tc: 1 }; },
+  eval(p, i) {
+    const s = p.st, sh = i[11] === 1 && s.sc === 0, st = i[12] === 1 && s.tc === 0; s.sc = i[11]; s.tc = i[12];
+    if (st) s.q = s.sr.slice();                                     // primero el latch: con los dos relojes unidos va un pulso por detrás
+    if (i[10] === 0) s.sr = [0, 0, 0, 0, 0, 0, 0, 0]; else if (sh) s.sr = [i[14]].concat(s.sr.slice(0, 7));
+    const o = { 9: s.sr[7] };
+    if (i[13] === 0) [15, 1, 2, 3, 4, 5, 6, 7].forEach((pin, k) => { o[pin] = s.q[k]; });
+    return o;
+  } };
+
 /* 555 (modelo analógico-digital): pines 1 GND 2 TRIG 3 OUT 4 RST 5 CTRL 6 THR 7 DIS 8 VCC */
 IC['NE555'] = { id: 'NE555', name: 'NE555', desc: 'Temporizador 555 (astable / monoestable)', n: 8, vcc: 8, gnd: 1, fam: 'ID', analog: '555',
   pn: { 1: 'GND', 2: 'TRIG', 3: 'OUT', 4: 'RESET', 5: 'CTRL', 6: 'THR', 7: 'DIS', 8: 'VCC' } };
@@ -367,7 +386,7 @@ class Sim {
         case 'SW': G2(pn[0], pn[1], p.closed ? 1000 : 1e-12); break;
         case 'V': { const g = 1000; G2(pn[0], 0, g); I1(pn[0], p.v * g); break; }
         case 'LED': { const [vf, rs] = p.led; const g = p.st.on ? 1 / rs : GMIN; G2(pn[0], pn[1], g); if (p.st.on) { I1(pn[0], vf * g); I1(pn[1], -vf * g); } break; }
-        case 'DISP7': { const [vf, rs] = p.led; const com = pn[7];
+        case 'DISP7': { const [vf, rs] = p.led; const com = pn[pn.length > 8 ? 8 : 7];   // patas a…g, dp y común (la central)
           for (let k = 0; k < 8; k++) { const a = p.ca ? com : pn[k], c = p.ca ? pn[k] : com; const on = p.st.on[k]; const g = on ? 1 / rs : GMIN; G2(a, c, g); if (on) { I1(a, vf * g); I1(c, -vf * g); } }
           break; }
         case 'IC': case 'GATE': case 'FF': case 'SRC': case 'MCU': case 'SENS': {
@@ -390,7 +409,7 @@ class Sim {
     for (const p of this.parts) {
       if (p.type === 'LED') { const vd = v[p.pins[0]] - v[p.pins[1]], vf = p.led[0], s = p.st; const on = s.on ? (vd - vf) / p.led[1] > 1e-7 : vd > vf + 0.002; if (on !== s.on) { s.on = on; ch = true; } s.i = on ? Math.max(0, (vd - vf) / p.led[1]) : 0; }
       else if (p.type === 'DISP7') { const vf = p.led[0], s = p.st;
-        for (let k = 0; k < 8; k++) { const vd = p.ca ? v[p.pins[7]] - v[p.pins[k]] : v[p.pins[k]] - v[p.pins[7]]; const on = s.on[k] ? (vd - vf) / p.led[1] > 1e-7 : vd > vf + 0.002; if (on !== !!s.on[k]) { s.on[k] = on ? 1 : 0; ch = true; } s.i[k] = on ? Math.max(0, (vd - vf) / p.led[1]) : 0; } }
+        const cm = p.pins[p.pins.length > 8 ? 8 : 7]; for (let k = 0; k < 8; k++) { const vd = p.ca ? v[cm] - v[p.pins[k]] : v[p.pins[k]] - v[cm]; const on = s.on[k] ? (vd - vf) / p.led[1] > 1e-7 : vd > vf + 0.002; if (on !== !!s.on[k]) { s.on[k] = on ? 1 : 0; ch = true; } s.i[k] = on ? Math.max(0, (vd - vf) / p.led[1]) : 0; } }
     }
     return ch;
   }
@@ -412,7 +431,7 @@ class Sim {
     const v = this.v; let m = null;
     if (p.type === 'R' && !p.open) { const V = v[p.pins[0]] - v[p.pins[1]], P = V * V / Math.max(p.r, 1e-3); if (P > 0.25) m = `la resistencia disipa ${(P * 1e3).toFixed(0)} mW (${(Math.abs(V / p.r) * 1e3).toFixed(0)} mA con ${V.toFixed(1).replace('.', ',')} V); aguanta 250 mW (1/4 W). Queda abierta.`; }
     else if (p.type === 'LED' && !p.dead) { if (p.st.i > 0.03) m = `circulan ${(p.st.i * 1e3).toFixed(0)} mA; el máximo del LED es 30 mA (normal: 10-20 mA). Falta una resistencia en serie o es demasiado pequeña (a 5 V, ≥ 180 Ω).`; }
-    else if (p.type === 'DISP7' && !p.dead) { const com = p.pins[7]; for (let k = 0; k < 8; k++) { if (!p.st.on[k]) continue; const a = p.ca ? com : p.pins[k], c = p.ca ? p.pins[k] : com, i = (v[a] - v[c] - p.led[0]) / p.led[1]; if (i > 0.03) { m = `el segmento ${'abcdefgp'[k]} soporta ${(i * 1e3).toFixed(0)} mA; el máximo es 30 mA (normal: 10-20 mA). Cada segmento necesita su resistencia en serie.`; break; } } }
+    else if (p.type === 'DISP7' && !p.dead) { const com = p.pins[p.pins.length > 8 ? 8 : 7]; for (let k = 0; k < 8; k++) { if (!p.st.on[k]) continue; const a = p.ca ? com : p.pins[k], c = p.ca ? p.pins[k] : com, i = (v[a] - v[c] - p.led[0]) / p.led[1]; if (i > 0.03) { m = `el segmento ${'abcdefgp'[k]} soporta ${(i * 1e3).toFixed(0)} mA; el máximo es 30 mA (normal: 10-20 mA). Cada segmento necesita su resistencia en serie.`; break; } } }
     else if (p.type === 'IC' && !p.burned && p.powered && p.out && p.def && !p.def.analog) { for (const pin in p.out) { const i = p.pk[pin - 1] ? p.pi[pin - 1] - p.pg[pin - 1] * v[p.pins[pin - 1]] : 0; if (Math.abs(i) > 0.025) { m = `la salida de la pata ${pin} ${i > 0 ? 'entrega' : 'absorbe'} ${(Math.abs(i) * 1e3).toFixed(0)} mA; el máximo es 25 mA. Suele ser un cortocircuito de la salida a +5 V o a GND, o un LED sin resistencia.`; break; } } }
     else if (p.type === 'IC' && p.burned) m = 'alimentación fuera de límites: el integrado está dañado.';
     else if (p.type === 'SENS' && p.st && !p.st.burned) { const u = E.SENSSUP && E.SENSSUP[p.kind], a = u && p.pins[u[0]], b = u && p.pins[u[1]];

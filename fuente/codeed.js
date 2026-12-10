@@ -28,6 +28,8 @@ const FUNCS = [
   ['abs', '(x)', 'Valor absoluto'], ['min', '(a, b)', 'Mínimo'], ['max', '(a, b)', 'Máximo'],
   ['sq', '(x)', 'Cuadrado'], ['sqrt', '(x)', 'Raíz cuadrada'], ['pow', '(base, exp)', 'Potencia'],
   ['sin', '(rad)', 'Seno'], ['cos', '(rad)', 'Coseno'],
+  ['shiftOut', '(dataPin, clockPin, MSBFIRST, valor)', 'Saca un byte bit a bit (74HC595)'], ['shiftIn', '(dataPin, clockPin, MSBFIRST)', 'Lee un byte bit a bit (74HC165)'],
+  ['toupper', '(c)', 'Mayúscula (devuelve int: usa (char) para imprimir la letra)'], ['tolower', '(c)', 'Minúscula (devuelve int)'], ['isDigit', '(c)', '¿Es una cifra 0-9?'], ['isAlpha', '(c)', '¿Es una letra?'], ['isAlphaNumeric', '(c)', '¿Letra o cifra?'], ['isUpperCase', '(c)', '¿Mayúscula?'], ['isLowerCase', '(c)', '¿Minúscula?'], ['isSpace', '(c)', '¿Espacio, tabulador o salto de línea?'], ['isPunct', '(c)', '¿Signo de puntuación?'], ['isHexadecimalDigit', '(c)', '¿Cifra hexadecimal?'],
   ['bitRead', '(x, n)', 'Lee el bit n'], ['bitWrite', '(x, n, bit)', 'Escribe el bit n'],
   ['lowByte', '(x)', 'Byte bajo'], ['highByte', '(x)', 'Byte alto'],
   ['sprintf', '(buf, formato, ...)', 'Formatea texto: %d %02d %s %c %x %f'],

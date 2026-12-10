@@ -11,7 +11,7 @@ function exprEnd(s, i) { let d = 0; for (; i < s.length; i++) { const c = s[i]; 
 function matchParen(s, i) { let d = 0; for (; i < s.length; i++) { if (s[i] === '(') d++; else if (s[i] === ')') { d--; if (d === 0) return i; } } return -1; }
 
 M.transpile = function (src) {
-  const lits = []; let code = src.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, ' ').replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, m => { lits.push(m); return `__S${lits.length - 1}__`; });
+  const lits = []; let code = src.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, ' ').replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, m => { const q = m[0] === "'" ? M.charCode(m) : null; if (q !== null) return `__Q${q}__`; lits.push(m); return `__S${lits.length - 1}__`; });
   const warn = [];
   code = code.replace(/^\s*#include[^\n]*/gm, '').replace(/^\s*#define\s+(\w+)\s+([^\n]+)/gm, 'const $1 = $2;');
   M.pre.forEach(f => { code = f(code); });
@@ -62,7 +62,8 @@ M.transpile = function (src) {
   code = code.replace(/\b(\d+\.\d*|\.\d+)[fF]\b/g, '$1').replace(/\b(\d+)[uU]?[lL]{1,2}\b/g, '$1').replace(/\b(\d+)[uU]\b/g, '$1');
   code = code.replace(/\bsprintf\s*\(\s*(\w+)\s*,/g, '$1 = __sprintf(').replace(/\bsnprintf\s*\(\s*(\w+)\s*,[^,]+,/g, '$1 = __sprintf(');
   code = code.replace(/\bsizeof\s*\(\s*(\w+)\s*\)\s*\/\s*sizeof\s*\(\s*\w+\s*\[\s*0\s*\]\s*\)/g, '$1.length').replace(/\bsizeof\s*\(\s*(?!int\b|byte\b|char\b|float\b|long\b)(\w+)\s*\)/g, '$1.length').replace(/\bstrlen\s*\(/g, '__strlen(').replace(/\.length\s*\(\s*\)/g, '.length');
-  code = code.replace(/\((?:unsigned\s+)?(?:int|long|short|byte|uint8_t|uint16_t|uint32_t|char)\)\s*\(/g, '__i(').replace(/\((?:unsigned\s+)?(?:int|long|short|byte|uint8_t|uint16_t|uint32_t|char)\)\s*(\w+)/g, '__i($1)').replace(/\((?:float|double)\)\s*/g, '');
+  code = code.replace(/\((?:unsigned\s+)?char\)\s*\(/g, '__chr(').replace(/\((?:unsigned\s+)?char\)\s*(\w+(?:\.\w+)*(?:\s*\([^()]*\))?)/g, '__chr($1)');
+  code = code.replace(/\((?:unsigned\s+)?(?:int|long|short|byte|uint8_t|uint16_t|uint32_t)\)\s*\(/g, '__i(').replace(/\((?:unsigned\s+)?(?:int|long|short|byte|uint8_t|uint16_t|uint32_t)\)\s*(\w+)/g, '__i($1)').replace(/\((?:float|double)\)\s*/g, '');
   code = code.replace(/\b(?:delay|delayMicroseconds|pulseIn)\s*\(/g, m => 'yield* ' + m).replace(/\b(\w+)\.requestTemperatures\s*\(/g, 'yield* $1.requestTemperatures(');
   funcs.forEach(f => { const re = new RegExp(`(?<!function\\*\\s)(?<!yield\\*\\s)(?<![\\w.])${f}\\s*\\(`); let m, guard = 0;
     while ((m = re.exec(code)) && guard++ < 5000) { let d = 0, j = m.index + m[0].length - 1; for (; j < code.length; j++) { if (code[j] === '(') d++; else if (code[j] === ')' && --d === 0) break; }
@@ -74,9 +75,25 @@ M.transpile = function (src) {
       else if (code[j] === ';') { o3 += code.slice(l3, j) + ' yield* __t();'; l3 = j; re.lastIndex = j; }
       else { re.lastIndex = p1; } } code = o3 + code.slice(l3); };
   tickIt('while'); tickIt('for'); code = code.replace(/\bdo\s*\{/g, 'do { yield* __t();');
+  code = code.replace(/__Q(\d+)__/g, (m, k) => `__C(${k})`);
   code = code.replace(/__S(\d+)__/g, (m, k) => { const s = lits[+k]; return s[0] === "'" && s.length <= 4 ? JSON.stringify(s.slice(1, -1).replace(/\\n/, '\n').replace(/\\'/, "'")).replace(/^"(.)"$/, (q, c) => c.length ? `"${c}"` : q) : s; });
   return { code, funcs, lcds, warn };
 };
+
+/* ---------- char: un objeto que se imprime como letra y opera como número ----------
+   'a' y las variables char valen un Ch: en aritmética y comparaciones es su código (c - 'a', c < 'z', c == 97),
+   al imprimirlo o concatenarlo con un String es la letra. Se reutiliza un único objeto por código para que
+   c == 'a' compare bien. El carácter 0 es el número 0, para que if (tecla) funcione como en C. */
+class Ch { constructor(c) { this.c = c; } valueOf() { return this.c; } toString() { return String.fromCharCode(this.c); } [Symbol.toPrimitive](h) { return h === 'string' ? String.fromCharCode(this.c) : this.c; } }
+const CHS = [];
+M.Ch = Ch;
+M.ch = (n) => { n = Math.trunc(Number(n)); if (!isFinite(n)) return n; n = ((n % 256) + 256) % 256; if (n === 0) return 0; return CHS[n] || (CHS[n] = new Ch(n)); };
+M.isCh = (x) => x instanceof Ch;
+M.toChr = (x) => x instanceof Ch ? x : typeof x === 'number' ? M.ch(x) : typeof x === 'boolean' ? M.ch(+x) : (typeof x === 'string' && x.length === 1) ? M.ch(x.charCodeAt(0)) : x;
+const ESC = { n: 10, r: 13, t: 9, '0': 0, '\\': 92, "'": 39, '"': 34, a: 7, b: 8, f: 12, v: 11, '?': 63 };
+M.charCode = (lit) => { const b = lit.slice(1, -1); if (b.length === 1 && b !== '\\') return b.charCodeAt(0);
+  if (b[0] !== '\\') return null; if (b.length === 2 && ESC[b[1]] !== undefined) return ESC[b[1]];
+  let m = /^\\x([0-9a-fA-F]{1,2})$/.exec(b); if (m) return parseInt(m[1], 16); m = /^\\([0-7]{1,3})$/.exec(b); if (m) return parseInt(m[1], 8) & 255; return null; };
 
 /* ---------- utilidades de formato ---------- */
 const fmtNum = (x) => Number.isInteger(x) ? String(x) : (+x).toFixed(2);
@@ -88,7 +105,7 @@ function sprintf(fmt, ...a) { let i = 0; return String(fmt).replace(/%([-0 +]*)(
 class McuCtl {
   constructor(boardName, part, src, o = {}) {
     this.board = boardName; this.part = part; this.vdd = part.vdd; this.names = part.names; this.src = src; this.serial = ''; this.t0 = 0;
-    this.ns = 0; this.pmAt = {}; this.pm = {}; this.out = {}; this.pwm = {}; this.tn = {}; this.sv = {}; this.gl = {}; this.i2c = boardName === 'UNO' ? { sda: 18, scl: 19 } : { sda: 8, scl: 9 }; this.spi = boardName === 'UNO' ? { sck: 13, miso: 12, mosi: 11, cs: 10 } : { sck: 12, miso: 13, mosi: 11, cs: 10 }; this.wtx = []; this.wrx = []; this.lcd = null; this.err = null; this.ledL = 0; this.wake = 0; this.running = true; this.inl = {}; this.warned = new Set();
+    this.ns = 0; this.drv = {}; this.chg = {}; this.evq = []; this.pmAt = {}; this.pm = {}; this.out = {}; this.pwm = {}; this.tn = {}; this.sv = {}; this.gl = {}; this.i2c = boardName === 'UNO' ? { sda: 18, scl: 19 } : { sda: 8, scl: 9 }; this.spi = boardName === 'UNO' ? { sck: 13, miso: 12, mosi: 11, cs: 10 } : { sck: 12, miso: 13, mosi: 11, cs: 10 }; this.wtx = []; this.wrx = []; this.lcd = null; this.err = null; this.ledL = 0; this.wake = 0; this.running = true; this.inl = {}; this.warned = new Set();
     this.idxOf = {}; this.names.forEach((n, i) => { const k = Board.pinNumber(boardName, n); if (k !== null) this.idxOf[k] = i; });
     this.onSerial = o.onSerial; this.store = o.store;
     try { this.compile(); } catch (e) { this.err = 'Error al compilar: ' + e.message; this.running = false; }
@@ -97,7 +114,7 @@ class McuCtl {
     const tr = M.transpile(this.src); this.tr = tr; const me = this, UNO = this.board === 'UNO';
     const R = {
       HIGH: 1, LOW: 0, INPUT: 0, OUTPUT: 1, INPUT_PULLUP: 2, LED_BUILTIN: UNO ? 13 : 48, A0: 14, A1: 15, A2: 16, A3: 17, A4: 18, A5: 19, DEC: 'DEC', HEX: 'HEX', BIN: 'BIN', OCT: 'OCT', STATUS_OK: 0, STATUS_ERROR: 1, STATUS_TIMEOUT: 3, PICC_CMD_MF_AUTH_KEY_A: 0x60, PICC_CMD_MF_AUTH_KEY_B: 0x61, PICC_TYPE_UNKNOWN: 0, PICC_TYPE_ISO_14443_4: 1, PICC_TYPE_ISO_18092: 2, PICC_TYPE_MIFARE_MINI: 3, PICC_TYPE_MIFARE_1K: 4, PICC_TYPE_MIFARE_4K: 5, PICC_TYPE_MIFARE_UL: 6, PICC_TYPE_MIFARE_PLUS: 7, PICC_TYPE_MIFARE_DESFIRE: 8, PICC_TYPE_TNP3XXX: 9, PICC_TYPE_NOT_COMPLETE: 255, PI: Math.PI,
-      pinMode: (p, m) => { me.pm[p] = m; me.pmAt[p] = me.ns; delete me.pwm[p]; }, digitalWrite: (p, v) => { me.out[p] = v ? 1 : 0; if (v) me.gl[p] = 1; delete me.pwm[p]; },
+      pinMode: (p, m) => { me.pm[p] = m; me.pmAt[p] = me.ns; delete me.pwm[p]; }, digitalWrite: (p, v) => { v = v ? 1 : 0; me.out[p] = v; if (v) me.gl[p] = 1; delete me.pwm[p]; me.drive(p, v); },
       digitalRead: (p) => (me.pm[p] === 2 && me.ns - (me.pmAt[p] === undefined ? -9 : me.pmAt[p]) < 3) ? 1 : (me.inl[p] ? 1 : 0),   // la resistencia de pull-up actúa en el acto; el solver tarda un par de pasos en reflejarla analogRead: (p) => { const k = this.idxOf[p]; if (k === undefined || !me.sim) return 0; const v = me.sim.vp[me.part.pins[k]]; return Math.max(0, Math.min(UNO ? 1023 : 4095, Math.round(v / me.vdd * (UNO ? 1023 : 4095)))); },
       analogWrite: (p, v) => { me.pwm[p] = Math.max(0, Math.min(255, v)) / 255; me.pm[p] = 1; },
       delay: function* (ms) { yield ms / 1000; }, delayMicroseconds: function* (us) { yield us / 1e6; }, __t: function* () { yield 8e-6; },
@@ -130,7 +147,7 @@ class McuCtl {
         const pr = (x, b) => { for (const ch of me.fmt(x, b)) putc(ch); };
         return { begin: (v, a) => { if (typeof a === 'number') addr = a; return !!dev(); }, clearDisplay: () => { fb.fill(0); cx = 0; cy = 0; }, display: () => { const d = dev(); if (!d) return; d.st.fb = fb.slice(); d.st.fbv = (d.st.fbv || 0) + 1; },
           setTextSize: (s) => { ts = Math.max(1, Math.trunc(s)); }, setTextColor: (c, b) => { col = c; bg = b === undefined ? c : b; }, setCursor: (x, y) => { cx = Math.trunc(x); cy = Math.trunc(y); }, setTextWrap: (w) => { wrap = !!w; }, cp437: () => { },
-          print: (x, b) => pr(x, b), println: (x, b) => { if (x !== undefined) pr(x, b); putc('\n'); }, write: (c) => putc(typeof c === 'number' ? String.fromCharCode(c) : c), width: () => W, height: () => H, getCursorX: () => cx, getCursorY: () => cy,
+          print: (x, b) => pr(x, b), println: (x, b) => { if (x !== undefined) pr(x, b); putc('\n'); }, write: (c) => putc(typeof c === 'number' || c instanceof Ch ? String.fromCharCode(+c & 255) : String(c)), width: () => W, height: () => H, getCursorX: () => cx, getCursorY: () => cy,
           drawPixel: (x, y, c) => px(x, y, c), drawLine: (a, b, c, d, e) => line(a, b, c, d, e), drawFastHLine: (x, y, w, c) => line(x, y, x + w - 1, y, c), drawFastVLine: (x, y, h, c) => line(x, y, x, y + h - 1, c),
           drawRect: (x, y, w, h, c) => { line(x, y, x + w - 1, y, c); line(x, y + h - 1, x + w - 1, y + h - 1, c); line(x, y, x, y + h - 1, c); line(x + w - 1, y, x + w - 1, y + h - 1, c); }, fillRect: (x, y, w, h, c) => fillR(x, y, w, h, c), drawRoundRect: (x, y, w, h, r, c) => { line(x, y, x + w - 1, y, c); line(x, y + h - 1, x + w - 1, y + h - 1, c); line(x, y, x, y + h - 1, c); line(x + w - 1, y, x + w - 1, y + h - 1, c); }, fillRoundRect: (x, y, w, h, r, c) => fillR(x, y, w, h, c),
           drawCircle: (x, y, r, c) => circ(x, y, r, c, false), fillCircle: (x, y, r, c) => circ(x, y, r, c, true), drawTriangle: (a, b, c, d, e, f, g) => { line(a, b, c, d, g); line(c, d, e, f, g); line(e, f, a, b, g); }, fillScreen: (c) => fb.fill(c ? 1 : 0),
@@ -157,9 +174,9 @@ class McuCtl {
         return { begin: () => { }, setResolution: (r) => { res = Math.max(9, Math.min(12, r)); }, getDeviceCount: () => sens() ? 1 : 0, isConnected: () => !!sens(),
           requestTemperatures: function* () { const p = sens(); yield p ? 0.75 / Math.pow(2, 12 - res) : 0.001; const q = sens(); if (q) { const stp = 0.0625 * Math.pow(2, 12 - res); val = Math.round(Math.max(-55, Math.min(125, q.stim.temp)) / stp) * stp; conv = true; } else { conv = false; } },
           getTempCByIndex: () => sens() ? val : -127, getTempFByIndex: () => sens() ? val * 1.8 + 32 : -196.6, getTempC: () => sens() ? val : -127 }; }, attachInterrupt: () => { }, digitalPinToInterrupt: (x) => x,
-      __chr: (x) => typeof x === 'number' ? String.fromCharCode(x & 255) : x,
-      __i: (x) => typeof x === 'number' ? Math.trunc(x) : (typeof x === 'string' && x.length === 1 ? x.charCodeAt(0) : x), __strlen: (s) => String(s).length, __sprintf: sprintf,
-      Serial: { begin: () => { }, print: (x, b) => me.sprint(x, b), println: (x, b) => { me.sprint(x === undefined ? '' : x, b); me.sprint('\n'); }, write: (x) => me.sprint(typeof x === 'number' ? String.fromCharCode(x) : x), available: () => 0, read: () => -1, flush: () => { }, printf: (f, ...a) => me.sprint(sprintf(f, ...a)) },
+      __chr: M.toChr, __C: M.ch,
+      __i: (x) => typeof x === 'number' ? Math.trunc(x) : x instanceof Ch ? x.c : (typeof x === 'string' && x.length === 1 ? x.charCodeAt(0) : typeof x === 'boolean' ? +x : x), __strlen: (s) => String(s).length, __sprintf: sprintf,
+      Serial: { begin: () => { }, print: (x, b) => me.sprint(x, b), println: (x, b) => { me.sprint(x === undefined ? '' : x, b); me.sprint('\n'); }, write: (x) => me.sprint(typeof x === 'number' || x instanceof Ch ? String.fromCharCode(+x & 255) : x), available: () => 0, read: () => -1, flush: () => { }, printf: (f, ...a) => me.sprint(sprintf(f, ...a)) },
       __lcd: () => me.mkLcd()
     };
     M.rhook.forEach(f => f(R, me));
@@ -168,7 +185,7 @@ class McuCtl {
     this.gen = (function* () { yield* prog.setup(); for (;;) { yield* prog.loop(); yield 1e-5; } })();
   }
   nodeOf(p) { const k = this.idxOf[p]; return k === undefined ? null : this.part.pins[k]; }
-  fmt(x, b) { return typeof x === 'number' ? (Number.isNaN(x) ? 'nan' : !isFinite(x) ? 'inf' : typeof b === 'string' ? (Number.isInteger(x) ? Math.trunc(x).toString({ HEX: 16, BIN: 2, OCT: 8, DEC: 10 }[b] || 10).toUpperCase() : fmtNum(x)) : typeof b === 'number' && b >= 0 ? x.toFixed(Math.min(b, 8)) : fmtNum(x)) : String(x); }
+  fmt(x, b) { if (x instanceof Ch) { if (b === undefined) return String(x); x = x.c; } if (typeof x === 'boolean') x = +x; return typeof x === 'number' ? (Number.isNaN(x) ? 'nan' : !isFinite(x) ? 'inf' : typeof b === 'string' ? (Number.isInteger(x) ? Math.trunc(x).toString({ HEX: 16, BIN: 2, OCT: 8, DEC: 10 }[b] || 10).toUpperCase() : fmtNum(x)) : typeof b === 'number' && b >= 0 ? x.toFixed(Math.min(b, 8)) : fmtNum(x)) : String(x); }
   devAt(addr) { if (!this.sim) return null; const ns = this.nodeOf(this.i2c.sda), nc = this.nodeOf(this.i2c.scl); if (ns == null || nc == null) return null; const CAT = root.SensCat && root.SensCat.CAT;
     for (const q of this.sim.parts) { if (q.type !== 'SENS') continue; const c = CAT[q.kind]; if (!c || !c.i2c) continue; if (q.pins[c.i2c.sda] === ns && q.pins[c.i2c.scl] === nc && q.st.ok && q.st.addr === addr) return q; } return null; }
   mpuInit(d) { if (!d.st.regs) { d.st.regs = {}; d.st.regs[0x75] = 0x68; d.st.regs[0x6B] = 0x40; d.st.sleep = true; } }
@@ -222,24 +239,31 @@ class McuCtl {
     const L = this.lcd, put = (s) => { for (const ch of String(s)) { if (L.cy >= L.rows) break; const r = L.buf[L.cy]; if (L.cx < L.cols) L.buf[L.cy] = r.slice(0, L.cx) + ch + r.slice(L.cx + 1); L.cx++; } };
     return { begin: (c, r) => { L.cols = c || 16; L.rows = r || 2; L.buf = Array.from({ length: L.rows }, () => ' '.repeat(L.cols)); }, setCursor: (c, r) => { L.cx = Math.trunc(c); L.cy = Math.trunc(r); }, print: (x, b) => put(b ? Number(x).toString(b).toUpperCase() : fmtNum2(x)), println: (x) => { put(fmtNum2(x)); L.cy++; L.cx = 0; }, write: (x) => put(typeof x === 'number' ? String.fromCharCode(x) : x), clear: () => { L.buf = L.buf.map(() => ' '.repeat(L.cols)); L.cx = 0; L.cy = 0; }, home: () => { L.cx = 0; L.cy = 0; }, backlight: () => { L.on = true; }, noBacklight: () => { L.on = false; }, init: () => { }, createChar: () => { }, display: () => { }, noDisplay: () => { }, cursor: () => { }, noCursor: () => { }, blink: () => { }, noBlink: () => { } }; }
   sprint(x, b) { const s = this.fmt(x, b); this.serial += s; if (this.serial.length > 20000) this.serial = this.serial.slice(-15000); this.onSerial && this.onSerial(); }
+  /* Cada pin solo puede cambiar una vez por paso de simulación: si el programa lo cambia dos veces seguidas
+     (un pulso de reloj con digitalWrite HIGH y LOW, shiftOut…), los cambios esperan en cola, en orden, al paso
+     siguiente. Así el circuito ve todos los flancos aunque el paso (50 µs) sea más largo que el pulso real.
+     El programa sigue viendo me.out al momento (SPI, I2C…); solo se retrasa lo que sale por las patas. */
+  drive(p, v) { if (!this.evq.length && (this.chg[p] !== this.ns || this.drv[p] === v)) { if (this.drv[p] !== v) { this.drv[p] = v; this.chg[p] = this.ns; } } else this.evq.push([p, v]); }
+  drained() { const q = this.evq; while (q.length) { const [p, v] = q[0]; if (this.chg[p] === this.ns && this.drv[p] !== v) break; q.shift(); if (this.drv[p] !== v) { this.drv[p] = v; this.chg[p] = this.ns; } } return !q.length; }
+  outV(k) { return k in this.drv ? this.drv[k] : (this.out[k] || 0); }
   /* llamado por el motor en cada paso */
   sample(levels, t, sim) {
-    this.t = t - this.t0; this.sim = sim; this.ns++;
+    this.t = t - this.t0; this.sim = sim; this.ns++; this.drained();
     if (!this.booted) { this.booted = true; if (sim.parts.some(q => q.type === 'SENS')) this.wake = Math.max(this.wake, 0.1); }
     for (const k in this.idxOf) this.inl[k] = (this.dead && this.dead.has(k)) ? 0 : levels[this.idxOf[k]];
-    if (this.running && this.gen) {
+    if (this.running && this.gen && this.evq.length < 256) {
       let budget = 4000;
       while (this.wake <= this.t && budget-- > 0) { let r; try { r = this.gen.next(); } catch (e) { this.err = 'Error en ejecución: ' + e.message; this.running = false; break; } if (r.done) { this.running = false; break; } this.wake = Math.max(this.wake, this.t - 2e-3) + (typeof r.value === 'number' ? r.value : 0); }
     }
     const dr = new Array(this.names.length);
     for (const k in this.idxOf) { const i = this.idxOf[k], m = this.pm[k];
-      if (m === 1) { let v = this.out[k] || 0; if (this.pwm[k] !== undefined) v = ((this.t * 490) % 1) < this.pwm[k] ? 1 : 0;
+      if (m === 1) { let v = this.outV(k); if (this.pwm[k] !== undefined) v = ((this.t * 490) % 1) < this.pwm[k] ? 1 : 0;
         const tn = this.tn[k]; if (tn) { if (this.t >= tn.until) delete this.tn[k]; else v = ((this.t * tn.f) % 1) < 0.5 ? 1 : 0; }
         const sv = this.sv[k]; if (sv) { const dt = sim.dt, per = Math.max(2, Math.round(0.02 / dt)); if (sv.k === 0) { sv.acc += sv.us * 1e-6 / dt; sv.n = Math.floor(sv.acc); sv.acc -= sv.n; } v = sv.k < sv.n ? 1 : 0; sv.k = (sv.k + 1) % per; }
         else if (!v && this.gl[k]) { const f = this.findSens(k); if (f && f.p.kind === 'HCSR04' && f.i === 1) v = 1; }
         dr[i] = v ? 1 : 2; } else if (m === 2) dr[i] = 3; if (this.dead && this.dead.has(k)) dr[i] = 0; }
     this.gl = {};
-    this.ledL = (this.out[this.board === 'UNO' ? 13 : 48] || 0) && this.pm[this.board === 'UNO' ? 13 : 48] === 1;
+    this.ledL = this.outV(this.board === 'UNO' ? 13 : 48) && this.pm[this.board === 'UNO' ? 13 : 48] === 1;
     return dr;
   }
   /* Protección: un pin con más tensión que su alimentación (+0,5 V) o con más de 40 mA durante unas comprobaciones seguidas
@@ -330,6 +354,19 @@ M.exampleCircuit = function (id, bd) {
       if (id === 'rfid') { led(20, P.L, 'green'); led(27, P.L2, 'red'); } break; }
     case 'mcp3008': { sens('MCP3008', 5); const p = sens('POT', 22), hi = (dx) => hl(5 + dx, 'j'); w(p(0), VA); w(p(2), G); w(p(1), hl(5));
       w(hi(0), VA); w(hi(1), VA); w(hi(2), G); w(hi(7), G); w(hi(3), sk(uno ? 13 : 12)); w(hi(4), sk(uno ? 12 : 13)); w(hi(5), sk(11)); w(hi(6), sk(P.B)); break; }
+    case 'seg7': case 'hc595': {
+      /* display de cátodo común en la columna 30 y banco de resistencias a caballo del canal central (columnas 18-25) */
+      const D = 30, segH = [[D + 3, 'j'], [D + 4, 'j'], [D + 3, 'a'], [D + 1, 'a'], [D, 'a'], [D + 1, 'j'], [D, 'j'], [D + 4, 'a']];   // a b c d e f g dp
+      items.push({ type: 'D7', col: D, r: 5, ca: 0 }); w(hl(D + 2, 'a'), G);
+      const bank = (i, from) => { const c = 18 + i; w(from, hl(c, 'j')); R(hl(c, 'g'), hl(c, 'd'), '330'); w(hl(c, 'a'), hl(segH[i][0], segH[i][1])); };
+      if (id === 'seg7') { const S = M.SEG7[uno ? 'UNO' : 'ESP32']; S.forEach((pin, i) => bank(i, sk(pin))); }
+      else { const K = M.SR595[uno ? 'UNO' : 'ESP32'], C = 4;   // 74HC595 en la columna 4: patas 1-8 abajo (columnas 4-11), 16-9 arriba (4-11)
+        items.push({ type: 'IC', ic: '74HC595', col: C, r: 5, label: 'U1' });
+        const up = (pin) => C + (16 - pin), lo = (pin) => C + pin - 1;
+        w(hl(up(16), 'j'), VA); w(hl(lo(8), 'a'), G); w(hl(up(10), 'j'), VA); w(hl(up(13), 'j'), G);
+        w(hl(up(14), 'j'), sk(K.ds)); w(hl(up(11), 'j'), sk(K.sh)); w(hl(up(12), 'j'), sk(K.st));
+        bank(0, hl(up(15), 'i')); for (let q = 1; q <= 7; q++) bank(q, hl(lo(q), 'a')); }
+      break; }
     default: return null;
   }
   return { items: items.concat(wires) };
