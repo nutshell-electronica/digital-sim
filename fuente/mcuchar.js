@@ -108,6 +108,7 @@ const CIF = `const byte CIFRA[10] = {         // bit 0 = a … bit 6 = g (1 = se
   0b1101101, 0b1111101, 0b0000111, 0b1111111, 0b1101111    // 5 6 7 8 9
 };`;
 M.SEG7 = { UNO: [2, 3, 4, 5, 6, 7, 13], ESP32: [4, 5, 6, 7, 15, 16, 17] };
+M.SEG4 = { UNO: { s: [2, 3, 4, 5, 6, 7, 8, 9], d: [10, 11, 12, 13] }, ESP32: { s: [4, 5, 6, 7, 15, 16, 17, 18], d: [8, 9, 10, 11] } };
 M.SR595 = { UNO: { ds: 11, sh: 12, st: 8 }, ESP32: { ds: 11, sh: 12, st: 10 } };
 const bdOf = (p) => p.AN === 'A0' ? 'UNO' : 'ESP32';
 M.EXAMPLE_LIST.push(
@@ -154,6 +155,44 @@ void loop() {
     shiftOut(DATOS, RELOJ, MSBFIRST, patron);       // el bit 7 entra el primero y acaba en Q7
     digitalWrite(CERROJO, HIGH);                    // ahora se ve el número nuevo
     delay(700);
+  }
+}`; } },
+  { id: 'seg4', title: '38 · Display de 4 dígitos multiplexado: contador', code: (p) => { const K = M.SEG4[bdOf(p)]; return `// Contador de 0 a 9999 en un display de 4 dígitos de cátodo común (5641AS), multiplexado.
+// Segmentos a, b, c, d, e, f, g, dp → pines ${K.s.join(', ')}, cada uno con su resistencia de 1 kΩ.
+// Dígitos D1, D2, D3, D4 → pines ${K.d.join(', ')} (un dígito se enciende poniendo su pata a LOW).
+// Solo hay un dígito encendido cada vez. Al cambiar cada 4 ms, el ojo ve los cuatro a la vez.
+// Con 1 kΩ, la pata de un dígito lleva como mucho 8 × 3 mA: por debajo de los 40 mA del pin.
+const int SEG[8] = {${K.s.join(', ')}};
+const int DIG[4] = {${K.d.join(', ')}};
+${CIF}
+
+int cuenta = 0;
+unsigned long t0 = 0;
+
+void mostrarDigito(int d, int cifra) {
+  for (int k = 0; k < 4; k++) digitalWrite(DIG[k], HIGH);        // apaga todos antes de cambiar los segmentos
+  for (int s = 0; s < 7; s++) digitalWrite(SEG[s], bitRead(CIFRA[cifra], s));
+  digitalWrite(DIG[d], LOW);                                      // enciende solo este dígito
+}
+
+void setup() {
+  for (int s = 0; s < 8; s++) pinMode(SEG[s], OUTPUT);
+  for (int d = 0; d < 4; d++) {
+    pinMode(DIG[d], OUTPUT);
+    digitalWrite(DIG[d], HIGH);                                   // empiezan apagados
+  }
+}
+
+void loop() {
+  int n = cuenta;
+  for (int d = 3; d >= 0; d--) {                                  // D4 muestra las unidades
+    mostrarDigito(d, n % 10);
+    n = n / 10;
+    delay(4);
+  }
+  if (millis() - t0 >= 100) {                                     // la cuenta sube 10 veces por segundo
+    t0 = millis();
+    cuenta = (cuenta + 1) % 10000;
   }
 }`; } },
   { id: 'cesar', title: '36 · char: cifrado César por el monitor serie', code: () => `// Escribe un texto en el cuadro de debajo del monitor serie, elige «Nueva línea» y pulsa Enviar: sale cifrado.

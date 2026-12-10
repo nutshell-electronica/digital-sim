@@ -67,6 +67,26 @@ reg('KEYPAD', { name: 'Teclado 4×4', group: 'Sensores', desc: 'Teclado de membr
       s += `<g data-sdrag="key" data-sid="${it.id}" data-key="${i}" style="cursor:pointer"><rect x="${x}" y="${y}" width="30" height="30" rx="4" fill="${pr ? '#e0553a' : lt ? '#c43d33' : '#3d79c4'}" stroke="${pr ? '#fff' : '#0c0f12'}" stroke-width="${pr ? 2 : 1}"/><text x="${x + 15}" y="${y + 21}" font-size="15" font-weight="700" text-anchor="middle" fill="#fff" pointer-events="none">${esc(t)}</text></g>`; });
     return s + pinsSvg(this, true, '#dfe3e5', 12); } });
 
+/* Display de 4 dígitos de 7 segmentos (5641AS cátodo común / 5641BS ánodo común), multiplexado.
+   32 LED en matriz: el segmento k del dígito d va entre la pata del segmento y la del dígito. El motor los resuelve como
+   LED reales (p.leds) y aquí se calcula el brillo medio de los últimos ~40 ms: la persistencia de la visión. */
+const D4P = [['a', 1, 1], ['b', 5, 1], ['c', 3, 0], ['d', 1, 0], ['e', 0, 0], ['f', 2, 1], ['g', 4, 0], ['dp', 2, 0], ['D1', 0, 1], ['D2', 3, 1], ['D3', 4, 1], ['D4', 5, 0]];
+reg('DISP4', { name: 'Display 4 dígitos', group: 'Actuadores', desc: 'Display de 4 dígitos de 7 segmentos (5641AS de cátodo común o 5641BS de ánodo común). Patas abajo, de izquierda a derecha: e d dp c g D4; arriba: D1 a f D2 D3 b. Los 4 dígitos comparten las patas de los segmentos: para ver números distintos hay que multiplexar (encender un dígito cada vez, muy rápido). Cada segmento necesita su resistencia, y la pata de un dígito lleva la corriente de hasta 8 segmentos: en la placa, usa resistencias de 1 kΩ o un transistor por dígito para no pasar de 40 mA por pin.',
+  pins: D4P.map(([n, dx, hi]) => hi ? { n, dx, hi: true } : { n, dx }), box: { x: -70, y: -76, w: 230, h: 82 }, stim: [],
+  props: [{ k: 'tipo', label: 'Tipo', opts: ['Cátodo común (5641AS)', 'Ánodo común (5641BS)'], def: 'Cátodo común (5641AS)' }],
+  model(s, p) { const ca = /nodo/.test(p.o.tipo || ''), st = p.st;
+    if (!p.leds || p._ca !== ca) { p._ca = ca; p.ledv = [1.8, 25]; p.leds = []; for (let d = 0; d < 4; d++) for (let k = 0; k < 8; k++) p.leds.push(ca ? [8 + d, k] : [k, 8 + d]); st.lon = new Array(32).fill(0); st.li = new Array(32).fill(0); st.b = new Array(32).fill(0); }
+    const f = Math.exp(-s.dt / 0.04); for (let j = 0; j < 32; j++) st.b[j] = st.b[j] * f + (st.lon[j] ? st.li[j] : 0) * (1 - f); },
+  readout: (it, sv) => { const b = statsOf(sv).b; if (!b) return 'Apagado'; const m = Math.max(...b); return m > 1e-4 ? `Corriente media del segmento más brillante: ${(m * 1e3).toFixed(1).replace('.', ',')} mA` : 'Apagado'; },
+  draw(it, sv) { const dh = hiDy(it), b = statsOf(sv).b || [], X = -66, W = 222, top = dh - 22;
+    let s = `<rect x="${X}" y="${top}" width="${W}" height="${-top + 16}" rx="3" fill="#1f2224" stroke="#0b0c0d"/>`;
+    const seg = { a: [6, 0, 20, 4], b: [27, 4, 4, 22], c: [27, 30, 4, 22], d: [6, 52, 20, 4], e: [1, 30, 4, 22], f: [1, 4, 4, 22], g: [6, 26, 20, 4] };
+    for (let d = 0; d < 4; d++) { const ox = X + 16 + d * 52, oy = top + 8;
+      Object.entries(seg).forEach(([k, r], i) => { const v = b[d * 8 + i] || 0, a = v > 2e-4 ? Math.min(1, 0.35 + v / 0.0025) : 0; s += `<rect x="${ox + r[0]}" y="${oy + r[1]}" width="${r[2]}" height="${r[3]}" rx="1.4" fill="#3a3d3b"/>${a ? `<rect x="${ox + r[0]}" y="${oy + r[1]}" width="${r[2]}" height="${r[3]}" rx="1.4" fill="#ff4a2e" opacity="${a.toFixed(2)}"/>` : ''}`; });
+      const v = b[d * 8 + 7] || 0, a = v > 2e-4 ? Math.min(1, 0.35 + v / 0.0025) : 0; s += `<circle cx="${ox + 37}" cy="${oy + 55}" r="2.6" fill="${a ? '#ff4a2e' : '#3a3d3b'}" opacity="${a ? a.toFixed(2) : 1}"/>`; }
+    s += `<text x="${X + W - 4}" y="${top + 68}" font-size="5.5" text-anchor="end" fill="#8f938f">${/nodo/.test(it.o.tipo || '') ? '5641BS' : '5641AS'}</text>`;
+    return s + this.pins.map(q => `<rect x="${q.dx * P - 2.2}" y="${q.hi ? dh - 5 : -5}" width="4.4" height="10" fill="${PINC}" stroke="#7b7e7b" stroke-width=".5"/><text x="${q.dx * P}" y="${q.hi ? dh - 8 : 12}" font-size="5.6" font-weight="700" text-anchor="middle" fill="#3a3d3b">${esc(q.n)}</text>`).join(''); } });
+
 /* Fotorresistencia LDR GL5528 */
 reg('LDR', { name: 'Fotorresistencia (LDR)', group: 'Sensores', desc: 'LDR GL5528: ≈15 kΩ a 10 lux, ≈1 kΩ a 1000 lux, > 500 kΩ casi a oscuras (γ ≈ 0,6). Se usa en divisor de tensión con una resistencia fija.',
   pins: [{ n: '1', dx: 0 }, { n: '2', dx: 1 }], box: { x: -14, y: -62, w: 46, h: 66 },

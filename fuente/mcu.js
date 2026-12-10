@@ -355,6 +355,12 @@ M.exampleCircuit = function (id, bd) {
     case 'mcp3008': { sens('MCP3008', 5); const p = sens('POT', 22), hi = (dx) => hl(5 + dx, 'j'); w(p(0), VA); w(p(2), G); w(p(1), hl(5));
       w(hi(0), VA); w(hi(1), VA); w(hi(2), G); w(hi(7), G); w(hi(3), sk(uno ? 13 : 12)); w(hi(4), sk(uno ? 12 : 13)); w(hi(5), sk(11)); w(hi(6), sk(P.B)); break; }
     case 'teclado': { const K = M.KEYPINS[uno ? 'UNO' : 'ESP32'], k = sens('KEYPAD', 5, { r: 8 }); K.f.concat(K.c).forEach((pin, i) => w(k(i), sk(pin))); led(24, K.ok, 'green'); led(33, K.ko, 'red'); break; }
+    case 'seg4': { const K = M.SEG4[uno ? 'UNO' : 'ESP32'], D = 30;
+      /* 5641AS en la columna 30: abajo e d dp c g D4 (30-35), arriba D1 a f D2 D3 b */
+      items.push({ type: 'SENS', kind: 'DISP4', col: D, r: 5, stim: {}, o: { tipo: 'Cátodo común (5641AS)' } });
+      const segH = [[D + 1, 'j'], [D + 5, 'j'], [D + 3, 'a'], [D + 1, 'a'], [D, 'a'], [D + 2, 'j'], [D + 4, 'a'], [D + 2, 'a']], digH = [[D, 'j'], [D + 3, 'j'], [D + 4, 'j'], [D + 5, 'a']];
+      K.s.forEach((pin, i) => { const c = 18 + i; w(sk(pin), hl(c, 'j')); R(hl(c, 'g'), hl(c, 'd'), '1k'); w(hl(c, 'a'), hl(segH[i][0], segH[i][1])); });
+      K.d.forEach((pin, i) => w(sk(pin), hl(digH[i][0], digH[i][1]))); break; }
     case 'seg7': case 'hc595': {
       /* display de cátodo común en la columna 30 y banco de resistencias a caballo del canal central (columnas 18-25) */
       const D = 30, segH = [[D + 3, 'j'], [D + 4, 'j'], [D + 3, 'a'], [D + 1, 'a'], [D, 'a'], [D + 1, 'j'], [D, 'j'], [D + 4, 'a']];   // a b c d e f g dp

@@ -609,6 +609,7 @@ class Sim {
         case 'IC': case 'GATE': case 'FF': case 'SRC': case 'MCU': case 'SENS': {
           for (let i = 0; i < pn.length; i++) { if (pn[i] == null) continue; const g = p.pg[i]; if (g > GMIN * 2 || p.pk[i]) { G2(pn[i], 0, g); I1(pn[i], p.pi[i]); } }
           if (p.links) for (const [a, c, g, is] of p.links) { G2(pn[a], pn[c], g); if (is) { I1(pn[a], is); I1(pn[c], -is); } }
+          if (p.leds && !(p.st && p.st.burned)) { const [vf, rs] = p.ledv, on = p.st.lon; for (let j = 0; j < p.leds.length; j++) { const a = pn[p.leds[j][0]], c = pn[p.leds[j][1]]; if (a == null || c == null) continue; const g = on[j] ? 1 / rs : GMIN; G2(a, c, g); if (on[j]) { I1(a, vf * g); I1(c, -vf * g); } } }
           break; }
       }
     }
@@ -625,6 +626,8 @@ class Sim {
     let ch = false; const v = this.v;
     for (const p of this.parts) {
       if (p.type === 'LED') { const vd = v[p.pins[0]] - v[p.pins[1]], vf = p.led[0], s = p.st; const on = s.on ? (vd - vf) / p.led[1] > 1e-7 : vd > vf + 0.002; if (on !== s.on) { s.on = on; ch = true; } s.i = on ? Math.max(0, (vd - vf) / p.led[1]) : 0; }
+      else if (p.leds && p.type === 'SENS') { const [vf, rs] = p.ledv, s = p.st; if (s.burned) continue;
+        for (let j = 0; j < p.leds.length; j++) { const a = p.pins[p.leds[j][0]], c = p.pins[p.leds[j][1]]; if (a == null || c == null) { s.lon[j] = 0; s.li[j] = 0; continue; } const vd = v[a] - v[c]; const on = s.lon[j] ? (vd - vf) / rs > 1e-7 : vd > vf + 0.002; if (on !== !!s.lon[j]) { s.lon[j] = on ? 1 : 0; ch = true; } s.li[j] = on ? Math.max(0, (vd - vf) / rs) : 0; } }
       else if (p.type === 'DISP7') { const vf = p.led[0], s = p.st;
         const cm = p.pins[p.pins.length > 8 ? 8 : 7]; for (let k = 0; k < 8; k++) { const vd = p.ca ? v[cm] - v[p.pins[k]] : v[p.pins[k]] - v[cm]; const on = s.on[k] ? (vd - vf) / p.led[1] > 1e-7 : vd > vf + 0.002; if (on !== !!s.on[k]) { s.on[k] = on ? 1 : 0; ch = true; } s.i[k] = on ? Math.max(0, (vd - vf) / p.led[1]) : 0; } }
     }
@@ -651,6 +654,7 @@ class Sim {
     else if (p.type === 'DISP7' && !p.dead) { const com = p.pins[p.pins.length > 8 ? 8 : 7]; for (let k = 0; k < 8; k++) { if (!p.st.on[k]) continue; const a = p.ca ? com : p.pins[k], c = p.ca ? p.pins[k] : com, i = (v[a] - v[c] - p.led[0]) / p.led[1]; if (i > 0.03) { m = `el segmento ${'abcdefgp'[k]} soporta ${(i * 1e3).toFixed(0)} mA; el máximo es 30 mA (normal: 10-20 mA). Cada segmento necesita su resistencia en serie.`; break; } } }
     else if (p.type === 'IC' && !p.burned && p.powered && p.out && p.def && !p.def.analog) { for (const pin in p.out) { const i = p.pk[pin - 1] ? p.pi[pin - 1] - p.pg[pin - 1] * v[p.pins[pin - 1]] : 0; if (Math.abs(i) > 0.025) { m = `la salida de la pata ${pin} ${i > 0 ? 'entrega' : 'absorbe'} ${(Math.abs(i) * 1e3).toFixed(0)} mA; el máximo es 25 mA. Suele ser un cortocircuito de la salida a +5 V o a GND, o un LED sin resistencia.`; break; } } }
     else if (p.type === 'IC' && p.burned) m = 'alimentación fuera de límites: el integrado está dañado.';
+    else if (p.type === 'SENS' && p.leds && p.st && !p.st.burned && p.st.li) { const j = p.st.li.findIndex(i => i > 0.03); if (j >= 0) m = `el segmento ${'abcdefg'[j % 8] || 'dp'} del dígito ${Math.floor(j / 8) + 1} soporta ${(p.st.li[j] * 1e3).toFixed(0)} mA; el máximo es 30 mA. Cada segmento necesita su resistencia en serie.`; }
     else if (p.type === 'SENS' && p.st && !p.st.burned) { const u = E.SENSSUP && E.SENSSUP[p.kind], a = u && p.pins[u[0]], b = u && p.pins[u[1]];
       if (u && a != null && b != null) { const vc = v[a] - v[b]; if (vc > u[2]) m = `alimentado con ${vc.toFixed(1).replace('.', ',')} V; el máximo absoluto es ${String(u[2]).replace('.', ',')} V. Queda inutilizado.`; else if (u[3] && vc < -0.7) m = `alimentado con la polaridad invertida (${vc.toFixed(1).replace('.', ',')} V): +V va a la pata de más tensión. Queda inutilizado.`; } }
     if (!m) { p.ovN = 0; return null; }
@@ -1216,6 +1220,26 @@ reg('KEYPAD', { name: 'Teclado 4×4', group: 'Sensores', desc: 'Teclado de membr
     KEYS.forEach((t, i) => { const r = Math.floor(i / 4), c = i % 4, x = X + 6 + c * 33.5, y = Y + 6 + r * 34.5, pr = on === i, lt = /[A-D]/.test(t);
       s += `<g data-sdrag="key" data-sid="${it.id}" data-key="${i}" style="cursor:pointer"><rect x="${x}" y="${y}" width="30" height="30" rx="4" fill="${pr ? '#e0553a' : lt ? '#c43d33' : '#3d79c4'}" stroke="${pr ? '#fff' : '#0c0f12'}" stroke-width="${pr ? 2 : 1}"/><text x="${x + 15}" y="${y + 21}" font-size="15" font-weight="700" text-anchor="middle" fill="#fff" pointer-events="none">${esc(t)}</text></g>`; });
     return s + pinsSvg(this, true, '#dfe3e5', 12); } });
+
+/* Display de 4 dígitos de 7 segmentos (5641AS cátodo común / 5641BS ánodo común), multiplexado.
+   32 LED en matriz: el segmento k del dígito d va entre la pata del segmento y la del dígito. El motor los resuelve como
+   LED reales (p.leds) y aquí se calcula el brillo medio de los últimos ~40 ms: la persistencia de la visión. */
+const D4P = [['a', 1, 1], ['b', 5, 1], ['c', 3, 0], ['d', 1, 0], ['e', 0, 0], ['f', 2, 1], ['g', 4, 0], ['dp', 2, 0], ['D1', 0, 1], ['D2', 3, 1], ['D3', 4, 1], ['D4', 5, 0]];
+reg('DISP4', { name: 'Display 4 dígitos', group: 'Actuadores', desc: 'Display de 4 dígitos de 7 segmentos (5641AS de cátodo común o 5641BS de ánodo común). Patas abajo, de izquierda a derecha: e d dp c g D4; arriba: D1 a f D2 D3 b. Los 4 dígitos comparten las patas de los segmentos: para ver números distintos hay que multiplexar (encender un dígito cada vez, muy rápido). Cada segmento necesita su resistencia, y la pata de un dígito lleva la corriente de hasta 8 segmentos: en la placa, usa resistencias de 1 kΩ o un transistor por dígito para no pasar de 40 mA por pin.',
+  pins: D4P.map(([n, dx, hi]) => hi ? { n, dx, hi: true } : { n, dx }), box: { x: -70, y: -76, w: 230, h: 82 }, stim: [],
+  props: [{ k: 'tipo', label: 'Tipo', opts: ['Cátodo común (5641AS)', 'Ánodo común (5641BS)'], def: 'Cátodo común (5641AS)' }],
+  model(s, p) { const ca = /nodo/.test(p.o.tipo || ''), st = p.st;
+    if (!p.leds || p._ca !== ca) { p._ca = ca; p.ledv = [1.8, 25]; p.leds = []; for (let d = 0; d < 4; d++) for (let k = 0; k < 8; k++) p.leds.push(ca ? [8 + d, k] : [k, 8 + d]); st.lon = new Array(32).fill(0); st.li = new Array(32).fill(0); st.b = new Array(32).fill(0); }
+    const f = Math.exp(-s.dt / 0.04); for (let j = 0; j < 32; j++) st.b[j] = st.b[j] * f + (st.lon[j] ? st.li[j] : 0) * (1 - f); },
+  readout: (it, sv) => { const b = statsOf(sv).b; if (!b) return 'Apagado'; const m = Math.max(...b); return m > 1e-4 ? `Corriente media del segmento más brillante: ${(m * 1e3).toFixed(1).replace('.', ',')} mA` : 'Apagado'; },
+  draw(it, sv) { const dh = hiDy(it), b = statsOf(sv).b || [], X = -66, W = 222, top = dh - 22;
+    let s = `<rect x="${X}" y="${top}" width="${W}" height="${-top + 16}" rx="3" fill="#1f2224" stroke="#0b0c0d"/>`;
+    const seg = { a: [6, 0, 20, 4], b: [27, 4, 4, 22], c: [27, 30, 4, 22], d: [6, 52, 20, 4], e: [1, 30, 4, 22], f: [1, 4, 4, 22], g: [6, 26, 20, 4] };
+    for (let d = 0; d < 4; d++) { const ox = X + 16 + d * 52, oy = top + 8;
+      Object.entries(seg).forEach(([k, r], i) => { const v = b[d * 8 + i] || 0, a = v > 2e-4 ? Math.min(1, 0.35 + v / 0.0025) : 0; s += `<rect x="${ox + r[0]}" y="${oy + r[1]}" width="${r[2]}" height="${r[3]}" rx="1.4" fill="#3a3d3b"/>${a ? `<rect x="${ox + r[0]}" y="${oy + r[1]}" width="${r[2]}" height="${r[3]}" rx="1.4" fill="#ff4a2e" opacity="${a.toFixed(2)}"/>` : ''}`; });
+      const v = b[d * 8 + 7] || 0, a = v > 2e-4 ? Math.min(1, 0.35 + v / 0.0025) : 0; s += `<circle cx="${ox + 37}" cy="${oy + 55}" r="2.6" fill="${a ? '#ff4a2e' : '#3a3d3b'}" opacity="${a ? a.toFixed(2) : 1}"/>`; }
+    s += `<text x="${X + W - 4}" y="${top + 68}" font-size="5.5" text-anchor="end" fill="#8f938f">${/nodo/.test(it.o.tipo || '') ? '5641BS' : '5641AS'}</text>`;
+    return s + this.pins.map(q => `<rect x="${q.dx * P - 2.2}" y="${q.hi ? dh - 5 : -5}" width="4.4" height="10" fill="${PINC}" stroke="#7b7e7b" stroke-width=".5"/><text x="${q.dx * P}" y="${q.hi ? dh - 8 : 12}" font-size="5.6" font-weight="700" text-anchor="middle" fill="#3a3d3b">${esc(q.n)}</text>`).join(''); } });
 
 /* Fotorresistencia LDR GL5528 */
 reg('LDR', { name: 'Fotorresistencia (LDR)', group: 'Sensores', desc: 'LDR GL5528: ≈15 kΩ a 10 lux, ≈1 kΩ a 1000 lux, > 500 kΩ casi a oscuras (γ ≈ 0,6). Se usa en divisor de tensión con una resistencia fija.',
@@ -3568,6 +3592,12 @@ M.exampleCircuit = function (id, bd) {
     case 'mcp3008': { sens('MCP3008', 5); const p = sens('POT', 22), hi = (dx) => hl(5 + dx, 'j'); w(p(0), VA); w(p(2), G); w(p(1), hl(5));
       w(hi(0), VA); w(hi(1), VA); w(hi(2), G); w(hi(7), G); w(hi(3), sk(uno ? 13 : 12)); w(hi(4), sk(uno ? 12 : 13)); w(hi(5), sk(11)); w(hi(6), sk(P.B)); break; }
     case 'teclado': { const K = M.KEYPINS[uno ? 'UNO' : 'ESP32'], k = sens('KEYPAD', 5, { r: 8 }); K.f.concat(K.c).forEach((pin, i) => w(k(i), sk(pin))); led(24, K.ok, 'green'); led(33, K.ko, 'red'); break; }
+    case 'seg4': { const K = M.SEG4[uno ? 'UNO' : 'ESP32'], D = 30;
+      /* 5641AS en la columna 30: abajo e d dp c g D4 (30-35), arriba D1 a f D2 D3 b */
+      items.push({ type: 'SENS', kind: 'DISP4', col: D, r: 5, stim: {}, o: { tipo: 'Cátodo común (5641AS)' } });
+      const segH = [[D + 1, 'j'], [D + 5, 'j'], [D + 3, 'a'], [D + 1, 'a'], [D, 'a'], [D + 2, 'j'], [D + 4, 'a'], [D + 2, 'a']], digH = [[D, 'j'], [D + 3, 'j'], [D + 4, 'j'], [D + 5, 'a']];
+      K.s.forEach((pin, i) => { const c = 18 + i; w(sk(pin), hl(c, 'j')); R(hl(c, 'g'), hl(c, 'd'), '1k'); w(hl(c, 'a'), hl(segH[i][0], segH[i][1])); });
+      K.d.forEach((pin, i) => w(sk(pin), hl(digH[i][0], digH[i][1]))); break; }
     case 'seg7': case 'hc595': {
       /* display de cátodo común en la columna 30 y banco de resistencias a caballo del canal central (columnas 18-25) */
       const D = 30, segH = [[D + 3, 'j'], [D + 4, 'j'], [D + 3, 'a'], [D + 1, 'a'], [D, 'a'], [D + 1, 'j'], [D, 'j'], [D + 4, 'a']];   // a b c d e f g dp
@@ -4813,6 +4843,7 @@ const CIF = `const byte CIFRA[10] = {         // bit 0 = a … bit 6 = g (1 = se
   0b1101101, 0b1111101, 0b0000111, 0b1111111, 0b1101111    // 5 6 7 8 9
 };`;
 M.SEG7 = { UNO: [2, 3, 4, 5, 6, 7, 13], ESP32: [4, 5, 6, 7, 15, 16, 17] };
+M.SEG4 = { UNO: { s: [2, 3, 4, 5, 6, 7, 8, 9], d: [10, 11, 12, 13] }, ESP32: { s: [4, 5, 6, 7, 15, 16, 17, 18], d: [8, 9, 10, 11] } };
 M.SR595 = { UNO: { ds: 11, sh: 12, st: 8 }, ESP32: { ds: 11, sh: 12, st: 10 } };
 const bdOf = (p) => p.AN === 'A0' ? 'UNO' : 'ESP32';
 M.EXAMPLE_LIST.push(
@@ -4859,6 +4890,44 @@ void loop() {
     shiftOut(DATOS, RELOJ, MSBFIRST, patron);       // el bit 7 entra el primero y acaba en Q7
     digitalWrite(CERROJO, HIGH);                    // ahora se ve el número nuevo
     delay(700);
+  }
+}`; } },
+  { id: 'seg4', title: '38 · Display de 4 dígitos multiplexado: contador', code: (p) => { const K = M.SEG4[bdOf(p)]; return `// Contador de 0 a 9999 en un display de 4 dígitos de cátodo común (5641AS), multiplexado.
+// Segmentos a, b, c, d, e, f, g, dp → pines ${K.s.join(', ')}, cada uno con su resistencia de 1 kΩ.
+// Dígitos D1, D2, D3, D4 → pines ${K.d.join(', ')} (un dígito se enciende poniendo su pata a LOW).
+// Solo hay un dígito encendido cada vez. Al cambiar cada 4 ms, el ojo ve los cuatro a la vez.
+// Con 1 kΩ, la pata de un dígito lleva como mucho 8 × 3 mA: por debajo de los 40 mA del pin.
+const int SEG[8] = {${K.s.join(', ')}};
+const int DIG[4] = {${K.d.join(', ')}};
+${CIF}
+
+int cuenta = 0;
+unsigned long t0 = 0;
+
+void mostrarDigito(int d, int cifra) {
+  for (int k = 0; k < 4; k++) digitalWrite(DIG[k], HIGH);        // apaga todos antes de cambiar los segmentos
+  for (int s = 0; s < 7; s++) digitalWrite(SEG[s], bitRead(CIFRA[cifra], s));
+  digitalWrite(DIG[d], LOW);                                      // enciende solo este dígito
+}
+
+void setup() {
+  for (int s = 0; s < 8; s++) pinMode(SEG[s], OUTPUT);
+  for (int d = 0; d < 4; d++) {
+    pinMode(DIG[d], OUTPUT);
+    digitalWrite(DIG[d], HIGH);                                   // empiezan apagados
+  }
+}
+
+void loop() {
+  int n = cuenta;
+  for (int d = 3; d >= 0; d--) {                                  // D4 muestra las unidades
+    mostrarDigito(d, n % 10);
+    n = n / 10;
+    delay(4);
+  }
+  if (millis() - t0 >= 100) {                                     // la cuenta sube 10 veces por segundo
+    t0 = millis();
+    cuenta = (cuenta + 1) % 10000;
   }
 }`; } },
   { id: 'cesar', title: '36 · char: cifrado César por el monitor serie', code: () => `// Escribe un texto en el cuadro de debajo del monitor serie, elige «Nueva línea» y pulsa Enviar: sale cifrado.
@@ -6995,6 +7064,7 @@ function buildGuide() {
   <li><b>shiftOut, shiftIn, 74HC595 y 74HC165</b>: <code>shiftOut(datos, reloj, MSBFIRST | LSBFIRST, valor)</code> saca un byte por un 74HC595 (en «Integrados»), y <code>shiftIn</code> lo lee de un 74HC165. En el 595 los datos pasan a las salidas con el flanco de subida de STCP (el «cerrojo»), MR̅ va a VCC y OE̅ a GND. <code>shiftIn</code> lee después del flanco de subida, como el de Arduino: con un 74HC165 se pierde el primer bit si no pones el reloj a 1 antes de leer, igual que en la placa real. Cada pin cambia como mucho una vez por paso de simulación. Si el programa da un pulso de reloj con dos <code>digitalWrite</code> seguidos, el segundo cambio espera al paso siguiente, para que el integrado vea todos los flancos; por eso un byte tarda unos 0,8 ms en salir, en vez de los 0,1 ms de la placa real.</li>
   <li><b>Teclado 4×4 y librería Keypad</b>: el «Teclado 4×4» (en «Sensores») es una matriz de pulsadores sin electrónica: patas F1-F4 (filas) y C1-C4 (columnas). Con <code>#include &lt;Keypad.h&gt;</code> funcionan <code>Keypad(makeKeymap(teclas), filas, columnas, 4, 4)</code>, <code>getKey()</code> (devuelve <code>NO_KEY</code>, que vale 0, si no hay tecla nueva), <code>waitForKey()</code>, <code>getState()</code>, <code>isPressed()</code>, <code>setDebounceTime()</code>, <code>setHoldTime()</code> y <code>addEventListener()</code>. La librería barre el teclado de verdad: pone a 0 una columna cada vez y lee las filas con <code>INPUT_PULLUP</code>, así que un cable cambiado da teclas equivocadas, como en el taller. Mientras simulas, haz clic en una tecla y mantenla; con Mayús + clic se queda pulsada. En la barra superior también se elige la tecla. Una tecla pulsada durante un <code>delay()</code> se pierde, igual que en la placa real. Ejemplo 37: clave de acceso. Los arrays de dos dimensiones (<code>char teclas[4][4] = {{…}}</code>) ya se admiten.</li>
   <li><b>Display de 7 segmentos con la placa</b>: los ejemplos 34 (un pin por segmento) y 35 (con un 74HC595, solo 3 pines) montan el circuito completo, con una resistencia de 330 Ω por segmento y el común del display a GND.</li>
+  <li><b>Display de 4 dígitos</b> (en «Actuadores», 5641AS de cátodo común o 5641BS de ánodo común): los cuatro dígitos comparten los segmentos, así que hay que multiplexar, encendiendo un dígito cada vez durante unos milisegundos. El dibujo muestra el brillo medio de los últimos 40 ms, como lo ve el ojo. Si el barrido es lento, los dígitos parpadean; si no apagas los dígitos antes de cambiar los segmentos, aparecen «fantasmas». La pata de un dígito lleva la corriente de hasta 8 segmentos: con 330 Ω pasaría de los 40 mA del pin, así que en el ejemplo 38 se usan resistencias de 1 kΩ.</li>
   <li><b>EEPROM y Preferences</b>: <code>EEPROM.read/write/update/get/put</code> y <code>EEPROM[i]</code>. La UNO tiene 1024 bytes y una posición sin escribir vale 255. En el ESP32 hay que llamar a <code>EEPROM.begin(n)</code> y los cambios no se guardan hasta <code>EEPROM.commit()</code>; también hay <code>Preferences</code> (<code>putInt/getInt</code>, <code>putString/getString</code>…). Los datos se guardan en el proyecto: sobreviven a «Compilar y simular», a guardar y abrir el archivo y al autoguardado. «Borrar EEPROM» los deja a 255.</li>
   <li><b>Editor de código</b>: «⤢ Ampliar» lo abre a casi toda la pantalla (con el monitor serie y la LCD al lado; Esc o «⤡ Reducir» vuelve); también puedes arrastrar la barra gris bajo el editor o usar ▲ ▼ para cambiar su alto.</li>
   <li><b>Arrastrar piezas</b>: se mueven con libertad; solo se «imantan» a un agujero cuando quedan a menos de unos 6 px. Una pieza que queda entre agujeros no conecta con nada.</li>

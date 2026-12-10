@@ -392,6 +392,7 @@ class Sim {
         case 'IC': case 'GATE': case 'FF': case 'SRC': case 'MCU': case 'SENS': {
           for (let i = 0; i < pn.length; i++) { if (pn[i] == null) continue; const g = p.pg[i]; if (g > GMIN * 2 || p.pk[i]) { G2(pn[i], 0, g); I1(pn[i], p.pi[i]); } }
           if (p.links) for (const [a, c, g, is] of p.links) { G2(pn[a], pn[c], g); if (is) { I1(pn[a], is); I1(pn[c], -is); } }
+          if (p.leds && !(p.st && p.st.burned)) { const [vf, rs] = p.ledv, on = p.st.lon; for (let j = 0; j < p.leds.length; j++) { const a = pn[p.leds[j][0]], c = pn[p.leds[j][1]]; if (a == null || c == null) continue; const g = on[j] ? 1 / rs : GMIN; G2(a, c, g); if (on[j]) { I1(a, vf * g); I1(c, -vf * g); } } }
           break; }
       }
     }
@@ -408,6 +409,8 @@ class Sim {
     let ch = false; const v = this.v;
     for (const p of this.parts) {
       if (p.type === 'LED') { const vd = v[p.pins[0]] - v[p.pins[1]], vf = p.led[0], s = p.st; const on = s.on ? (vd - vf) / p.led[1] > 1e-7 : vd > vf + 0.002; if (on !== s.on) { s.on = on; ch = true; } s.i = on ? Math.max(0, (vd - vf) / p.led[1]) : 0; }
+      else if (p.leds && p.type === 'SENS') { const [vf, rs] = p.ledv, s = p.st; if (s.burned) continue;
+        for (let j = 0; j < p.leds.length; j++) { const a = p.pins[p.leds[j][0]], c = p.pins[p.leds[j][1]]; if (a == null || c == null) { s.lon[j] = 0; s.li[j] = 0; continue; } const vd = v[a] - v[c]; const on = s.lon[j] ? (vd - vf) / rs > 1e-7 : vd > vf + 0.002; if (on !== !!s.lon[j]) { s.lon[j] = on ? 1 : 0; ch = true; } s.li[j] = on ? Math.max(0, (vd - vf) / rs) : 0; } }
       else if (p.type === 'DISP7') { const vf = p.led[0], s = p.st;
         const cm = p.pins[p.pins.length > 8 ? 8 : 7]; for (let k = 0; k < 8; k++) { const vd = p.ca ? v[cm] - v[p.pins[k]] : v[p.pins[k]] - v[cm]; const on = s.on[k] ? (vd - vf) / p.led[1] > 1e-7 : vd > vf + 0.002; if (on !== !!s.on[k]) { s.on[k] = on ? 1 : 0; ch = true; } s.i[k] = on ? Math.max(0, (vd - vf) / p.led[1]) : 0; } }
     }
@@ -434,6 +437,7 @@ class Sim {
     else if (p.type === 'DISP7' && !p.dead) { const com = p.pins[p.pins.length > 8 ? 8 : 7]; for (let k = 0; k < 8; k++) { if (!p.st.on[k]) continue; const a = p.ca ? com : p.pins[k], c = p.ca ? p.pins[k] : com, i = (v[a] - v[c] - p.led[0]) / p.led[1]; if (i > 0.03) { m = `el segmento ${'abcdefgp'[k]} soporta ${(i * 1e3).toFixed(0)} mA; el máximo es 30 mA (normal: 10-20 mA). Cada segmento necesita su resistencia en serie.`; break; } } }
     else if (p.type === 'IC' && !p.burned && p.powered && p.out && p.def && !p.def.analog) { for (const pin in p.out) { const i = p.pk[pin - 1] ? p.pi[pin - 1] - p.pg[pin - 1] * v[p.pins[pin - 1]] : 0; if (Math.abs(i) > 0.025) { m = `la salida de la pata ${pin} ${i > 0 ? 'entrega' : 'absorbe'} ${(Math.abs(i) * 1e3).toFixed(0)} mA; el máximo es 25 mA. Suele ser un cortocircuito de la salida a +5 V o a GND, o un LED sin resistencia.`; break; } } }
     else if (p.type === 'IC' && p.burned) m = 'alimentación fuera de límites: el integrado está dañado.';
+    else if (p.type === 'SENS' && p.leds && p.st && !p.st.burned && p.st.li) { const j = p.st.li.findIndex(i => i > 0.03); if (j >= 0) m = `el segmento ${'abcdefg'[j % 8] || 'dp'} del dígito ${Math.floor(j / 8) + 1} soporta ${(p.st.li[j] * 1e3).toFixed(0)} mA; el máximo es 30 mA. Cada segmento necesita su resistencia en serie.`; }
     else if (p.type === 'SENS' && p.st && !p.st.burned) { const u = E.SENSSUP && E.SENSSUP[p.kind], a = u && p.pins[u[0]], b = u && p.pins[u[1]];
       if (u && a != null && b != null) { const vc = v[a] - v[b]; if (vc > u[2]) m = `alimentado con ${vc.toFixed(1).replace('.', ',')} V; el máximo absoluto es ${String(u[2]).replace('.', ',')} V. Queda inutilizado.`; else if (u[3] && vc < -0.7) m = `alimentado con la polaridad invertida (${vc.toFixed(1).replace('.', ',')} V): +V va a la pata de más tensión. Queda inutilizado.`; } }
     if (!m) { p.ovN = 0; return null; }

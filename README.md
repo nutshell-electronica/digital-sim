@@ -50,7 +50,7 @@ El trabajo se autoguarda en el navegador. Para conservarlo, guárdalo en un arch
 
 ## Limitaciones
 
-- El código de Arduino/ESP32 es un **subconjunto de C++**: variables, funciones, `if/for/while`, `millis`, `delay`, `pinMode`, `digitalRead/Write`, `analogRead/Write`, `Serial` (con entrada desde el monitor: `read`, `parseInt`, `readString`…), `attachInterrupt`, `EEPROM` y `Preferences` (persisten en el proyecto), `char` como número (`c - 'a'`, `toupper`, `isDigit`…), `shiftOut`/`shiftIn` con los registros 74HC595 y 74HC165, arrays de dos dimensiones, teclado 4×4 con la librería `Keypad`, `sprintf` y `LiquidCrystal`. I²C y SPI se emulan a nivel de librería, sin temporización de bits. Las rutinas de interrupción se ejecutan enteras, sin ceder el control.
+- El código de Arduino/ESP32 es un **subconjunto de C++**: variables, funciones, `if/for/while`, `millis`, `delay`, `pinMode`, `digitalRead/Write`, `analogRead/Write`, `Serial` (con entrada desde el monitor: `read`, `parseInt`, `readString`…), `attachInterrupt`, `EEPROM` y `Preferences` (persisten en el proyecto), `char` como número (`c - 'a'`, `toupper`, `isDigit`…), `shiftOut`/`shiftIn` con los registros 74HC595 y 74HC165, arrays de dos dimensiones, teclado 4×4 con la librería `Keypad`, displays de 7 segmentos de 1 y 4 dígitos (multiplexado, con persistencia de la visión), `sprintf` y `LiquidCrystal`. I²C y SPI se emulan a nivel de librería, sin temporización de bits. Las rutinas de interrupción se ejecutan enteras, sin ceder el control.
 - Es un simulador pedagógico de paso fijo, no SPICE: no sustituye a la medida en el banco.
 - La Alhambra II se dibuja a partir de la serigrafía de la placa, no es una copia exacta.
 
