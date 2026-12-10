@@ -10,9 +10,11 @@ const QUAL = '(?:(?:const|static|volatile|unsigned|signed)\\s+)*';
 function exprEnd(s, i) { let d = 0; for (; i < s.length; i++) { const c = s[i]; if (c === '(' || c === '[' || c === '{') d++; else if (c === ')' || c === ']' || c === '}') { if (d === 0) return i; d--; } else if ((c === ';' || c === ',') && d === 0) return i; } return s.length; }
 function matchParen(s, i) { let d = 0; for (; i < s.length; i++) { if (s[i] === '(') d++; else if (s[i] === ')') { d--; if (d === 0) return i; } } return -1; }
 
-M.transpile = function (src) {
-  const lits = []; let code = src.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, ' ').replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, m => { const q = m[0] === "'" ? M.charCode(m) : null; if (q !== null) return `__Q${q}__`; lits.push(m); return `__S${lits.length - 1}__`; });
+M.transpile = function (src, opt) {
+  const dbg = !!(opt && opt.dbg && M.dbgMark);
+  const lits = []; let code = src.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, dbg ? (m => m.replace(/[^\n]/g, ' ')) : ' ').replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, m => { const q = m[0] === "'" ? M.charCode(m) : null; if (q !== null) return `__Q${q}__`; lits.push(m); return `__S${lits.length - 1}__`; });
   const warn = [];
+  if (dbg) code = M.dbgMark(code);
   code = code.replace(/^\s*#include[^\n]*/gm, '').replace(/^\s*#define\s+(\w+)\s+([^\n]+)/gm, 'const $1 = $2;');
   M.pre.forEach(f => { code = f(code); });
   const funcs = [];
@@ -75,6 +77,7 @@ M.transpile = function (src) {
       else if (code[j] === ';') { o3 += code.slice(l3, j) + ' yield* __t();'; l3 = j; re.lastIndex = j; }
       else { re.lastIndex = p1; } } code = o3 + code.slice(l3); };
   tickIt('while'); tickIt('for'); code = code.replace(/\bdo\s*\{/g, 'do { yield* __t();');
+  if (dbg) code = M.dbgFin(code);
   code = code.replace(/__Q(\d+)__/g, (m, k) => `__C(${k})`);
   code = code.replace(/__S(\d+)__/g, (m, k) => { const s = lits[+k]; return s[0] === "'" && s.length <= 4 ? JSON.stringify(s.slice(1, -1).replace(/\\n/, '\n').replace(/\\'/, "'")).replace(/^"(.)"$/, (q, c) => c.length ? `"${c}"` : q) : s; });
   return { code, funcs, lcds, warn };
@@ -107,15 +110,16 @@ class McuCtl {
     this.board = boardName; this.part = part; this.vdd = part.vdd; this.names = part.names; this.src = src; this.serial = ''; this.t0 = 0;
     this.ns = 0; this.drv = {}; this.chg = {}; this.evq = []; this.pmAt = {}; this.pm = {}; this.out = {}; this.pwm = {}; this.tn = {}; this.sv = {}; this.gl = {}; this.i2c = boardName === 'UNO' ? { sda: 18, scl: 19 } : { sda: 8, scl: 9 }; this.spi = boardName === 'UNO' ? { sck: 13, miso: 12, mosi: 11, cs: 10 } : { sck: 12, miso: 13, mosi: 11, cs: 10 }; this.wtx = []; this.wrx = []; this.lcd = null; this.err = null; this.ledL = 0; this.wake = 0; this.running = true; this.inl = {}; this.warned = new Set();
     this.idxOf = {}; this.names.forEach((n, i) => { const k = Board.pinNumber(boardName, n); if (k !== null) this.idxOf[k] = i; });
-    this.onSerial = o.onSerial; this.store = o.store;
+    this.onSerial = o.onSerial; this.store = o.store; this.dbg = o.dbg || null;
     try { this.compile(); } catch (e) { this.err = 'Error al compilar: ' + e.message; this.running = false; }
   }
   compile() {
-    const tr = M.transpile(this.src); this.tr = tr; const me = this, UNO = this.board === 'UNO';
+    const tr = M.transpile(this.src, { dbg: !!this.dbg }); this.tr = tr; const me = this, UNO = this.board === 'UNO';
     const R = {
       HIGH: 1, LOW: 0, INPUT: 0, OUTPUT: 1, INPUT_PULLUP: 2, LED_BUILTIN: UNO ? 13 : 48, A0: 14, A1: 15, A2: 16, A3: 17, A4: 18, A5: 19, DEC: 'DEC', HEX: 'HEX', BIN: 'BIN', OCT: 'OCT', STATUS_OK: 0, STATUS_ERROR: 1, STATUS_TIMEOUT: 3, PICC_CMD_MF_AUTH_KEY_A: 0x60, PICC_CMD_MF_AUTH_KEY_B: 0x61, PICC_TYPE_UNKNOWN: 0, PICC_TYPE_ISO_14443_4: 1, PICC_TYPE_ISO_18092: 2, PICC_TYPE_MIFARE_MINI: 3, PICC_TYPE_MIFARE_1K: 4, PICC_TYPE_MIFARE_4K: 5, PICC_TYPE_MIFARE_UL: 6, PICC_TYPE_MIFARE_PLUS: 7, PICC_TYPE_MIFARE_DESFIRE: 8, PICC_TYPE_TNP3XXX: 9, PICC_TYPE_NOT_COMPLETE: 255, PI: Math.PI,
       pinMode: (p, m) => { me.pm[p] = m; me.pmAt[p] = me.ns; delete me.pwm[p]; }, digitalWrite: (p, v) => { v = v ? 1 : 0; me.out[p] = v; if (v) me.gl[p] = 1; delete me.pwm[p]; me.drive(p, v); },
-      digitalRead: (p) => (me.pm[p] === 2 && me.ns - (me.pmAt[p] === undefined ? -9 : me.pmAt[p]) < 3) ? 1 : (me.inl[p] ? 1 : 0),   // la resistencia de pull-up actúa en el acto; el solver tarda un par de pasos en reflejarla analogRead: (p) => { const k = this.idxOf[p]; if (k === undefined || !me.sim) return 0; const v = me.sim.vp[me.part.pins[k]]; return Math.max(0, Math.min(UNO ? 1023 : 4095, Math.round(v / me.vdd * (UNO ? 1023 : 4095)))); },
+      digitalRead: (p) => (me.pm[p] === 2 && me.ns - (me.pmAt[p] === undefined ? -9 : me.pmAt[p]) < 3) ? 1 : (me.inl[p] ? 1 : 0),   // la resistencia de pull-up actúa en el acto; el solver tarda un par de pasos en reflejarla
+      analogRead: (p) => { const k = this.idxOf[p]; if (k === undefined || !me.sim) return 0; const v = me.sim.vp[me.part.pins[k]]; return Math.max(0, Math.min(UNO ? 1023 : 4095, Math.round(v / me.vdd * (UNO ? 1023 : 4095)))); },
       analogWrite: (p, v) => { me.pwm[p] = Math.max(0, Math.min(255, v)) / 255; me.pm[p] = 1; },
       delay: function* (ms) { yield ms / 1000; }, delayMicroseconds: function* (us) { yield us / 1e6; }, __t: function* () { yield 8e-6; },
       millis: () => Math.floor(me.t * 1000), micros: () => Math.floor(me.t * 1e6),
@@ -253,7 +257,7 @@ class McuCtl {
     for (const k in this.idxOf) this.inl[k] = (this.dead && this.dead.has(k)) ? 0 : levels[this.idxOf[k]];
     if (this.running && this.gen && this.evq.length < 256) {
       let budget = 4000;
-      while (this.wake <= this.t && budget-- > 0) { let r; try { r = this.gen.next(); } catch (e) { this.err = 'Error en ejecución: ' + e.message; this.running = false; break; } if (r.done) { this.running = false; break; } this.wake = Math.max(this.wake, this.t - 2e-3) + (typeof r.value === 'number' ? r.value : 0); }
+      while (this.wake <= this.t && budget-- > 0 && !(this.dbg && this.dbg.paused)) { let r; try { r = this.gen.next(); } catch (e) { this.err = 'Error en ejecución' + (this.dbg && this.line ? ' (línea ' + this.line + ')' : '') + ': ' + e.message; this.running = false; break; } if (r.done) { this.running = false; break; } this.wake = Math.max(this.wake, this.t - 2e-3) + (typeof r.value === 'number' ? r.value : 0); }
     }
     const dr = new Array(this.names.length);
     for (const k in this.idxOf) { const i = this.idxOf[k], m = this.pm[k];

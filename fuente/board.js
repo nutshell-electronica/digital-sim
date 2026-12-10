@@ -487,7 +487,7 @@ B.Editor = class {
     const last = this.lastTs || ts; this.lastTs = ts;
     if (this.running) {
       const want = Math.min(0.05, (ts - last) / 1000) * this.speed, t0 = performance.now(); this.acc = (this.acc || 0) + want / this.dt; const n = Math.floor(this.acc); this.acc -= n;
-      for (let i = 0; i < n; i++) { this.sim.step(); if ((i & 63) === 0 && performance.now() - t0 > 14) break; }
+      for (let i = 0; i < n; i++) { this.sim.step(); if (!this.running) { this.acc = 0; break; } if ((i & 63) === 0 && performance.now() - t0 > 14) break; }
       this.checks(); this.dirty = true;
     }
     this.snd(vis);

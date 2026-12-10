@@ -91,12 +91,15 @@ class Editor {
   constructor(host, o = {}) {
     this.host = host; this.o = o; this.ac = null;
     host.classList.add('ce');
-    host.innerHTML = `<div class="ce-g"><div></div></div><div class="ce-w"><pre class="ce-p" aria-hidden="true"><code></code></pre><textarea class="ce-t" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea></div><div class="ce-ac" hidden></div>`;
+    host.innerHTML = `<div class="ce-g"><div></div></div><div class="ce-w"><div class="ce-hl" hidden></div><pre class="ce-p" aria-hidden="true"><code></code></pre><textarea class="ce-t" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea></div><div class="ce-ac" hidden></div>`;
     this.g = host.querySelector('.ce-g > div'); this.p = host.querySelector('.ce-p code'); this.ta = host.querySelector('.ce-t'); this.pop = host.querySelector('.ce-ac');
     const ta = this.ta, d = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
     Object.defineProperty(ta, 'value', { get() { return d.get.call(ta); }, set: (v) => { d.set.call(ta, v); this.render(); } });
-    this.mw = null;
-    ta.addEventListener('input', () => { this.render(); this.o.onInput && this.o.onInput(); this.suggest(); });
+    this.mw = null; this.bp = new Set(); this.cur = 0; this.hl = host.querySelector('.ce-hl');
+    /* puntos de ruptura: clic en el número de línea */
+    host.querySelector('.ce-g').addEventListener('mousedown', (e) => { e.preventDefault(); const r = this.g.parentElement.getBoundingClientRect(), n = Math.floor((e.clientY - r.top - 6 + this.ta.scrollTop) / 18) + 1;
+      if (n < 1 || n > this.nl) return; if (this.bp.has(n)) this.bp.delete(n); else this.bp.add(n); this.gutter(); this.o.onBp && this.o.onBp(n, this.bp.has(n)); });
+    ta.addEventListener('input', () => { this.shiftBp(); this.render(); this.o.onInput && this.o.onInput(); this.suggest(); });
     ta.addEventListener('scroll', () => this.sync());
     ta.addEventListener('keydown', (e) => this.key(e));
     ta.addEventListener('blur', () => setTimeout(() => this.hide(), 120));
@@ -109,10 +112,17 @@ class Editor {
   metrics() { if (!this.mw) { const s = document.createElement('span'); s.className = 'ce-m'; s.textContent = 'M'.repeat(40); this.host.appendChild(s); this.mw = s.getBoundingClientRect().width / 40 || 7.5; s.remove(); } return this.mw; }
   render() {
     const v = this.ta.value; this.p.innerHTML = CE.highlight(v) + '\n';
-    const n = v.split('\n').length; if (this.nl !== n) { this.nl = n; let h = ''; for (let i = 1; i <= n; i++) h += i + '\n'; this.g.textContent = h; }
+    const n = v.split('\n').length; if (this.nl !== n) { this.nl = n; this.gutter(); }
     this.sync();
   }
-  sync() { const t = this.ta; this.p.style.transform = `translate(${-t.scrollLeft}px,${-t.scrollTop}px)`; this.g.style.transform = `translateY(${-t.scrollTop}px)`; }
+  gutter() { let h = ''; for (let i = 1; i <= this.nl; i++) { const c = (this.bp.has(i) ? 'bp' : '') + (this.cur === i ? ' cur' : ''); h += (c ? `<span class="${c.trim()}">${i}</span>` : i) + '\n'; } this.g.innerHTML = h; }
+  /* al añadir o quitar líneas, los puntos de ruptura siguen a su línea */
+  shiftBp() { const v = this.ta.value, n = v.split('\n').length, d = n - (this.nl || n); if (!d || !this.bp.size) return; const L = v.slice(0, this.ta.selectionStart).split('\n').length, nb = new Set();
+    this.bp.forEach(b => { if (d > 0) nb.add(b > L - d ? b + d : b); else if (b <= L) nb.add(b); else if (b > L - d) nb.add(b + d); }); this.bp.clear(); nb.forEach(b => this.bp.add(b)); this.o.onBp && this.o.onBp(); }
+  /* línea en la que está parado el depurador (0 = ninguna) */
+  setLine(n, scroll) { this.cur = n || 0; this.gutter(); this.hl.hidden = !this.cur; this.sync();
+    if (this.cur && scroll) { const t = this.ta, y = 6 + (this.cur - 1) * 18; if (y < t.scrollTop + 18 || y > t.scrollTop + t.clientHeight - 36) t.scrollTop = Math.max(0, y - t.clientHeight / 3); this.sync(); } }
+  sync() { const t = this.ta; this.p.style.transform = `translate(${-t.scrollLeft}px,${-t.scrollTop}px)`; this.g.style.transform = `translateY(${-t.scrollTop}px)`; if (this.cur) this.hl.style.top = (6 + (this.cur - 1) * 18 - t.scrollTop) + 'px'; }
   /* ---- teclado ---- */
   edit(start, end, text, caret) { const ta = this.ta; ta.focus(); ta.setSelectionRange(start, end); if (!document.execCommand || !document.execCommand('insertText', false, text)) { ta.setRangeText(text, start, end, 'end'); ta.dispatchEvent(new Event('input')); } if (caret !== undefined) ta.setSelectionRange(caret, caret); }
   key(e) {
