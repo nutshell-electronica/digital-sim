@@ -183,7 +183,7 @@ S.Editor = class {
   constructor(root, o = {}) {
     this.root = root; this.doc = new Doc(); this.sel = null; this.tool = null; this.pend = null; this.view = { x: -20, y: -20, k: 1 };
     this.running = false; this.speed = 1; this.dt = 5e-5; this.autoPower = true; this.rt = {}; this.onChange = o.onChange; this.dirty = true; this.fpga = !!o.fpga; this.onFrame = o.onFrame;
-    this.build(); this.recompile(); this.loop = this.loop.bind(this); requestAnimationFrame(this.loop);
+    this.build(); this.initHist(); this.recompile(); this.loop = this.loop.bind(this); requestAnimationFrame(this.loop);
   }
   build() {
     const r = this.root; r.innerHTML = `
@@ -194,6 +194,7 @@ S.Editor = class {
       <label class="inl two">Paso<select data-a="dt"><option value="1e-5">10 µs</option><option value="5e-5" selected>50 µs</option><option value="1e-4">100 µs</option><option value="1e-3">1 ms</option></select></label>
       <button class="b" data-a="auto" title="Ajusta velocidad, paso y ventana del analizador al reloj del circuito, para que la señal cruce la pantalla en unos 6 s">Autoajuste</button>
       <span class="sp"></span><span class="tstat" id="tstat">t = 0</span>
+      <button class="b ud" data-a="undo" title="Deshacer (Ctrl+Z)" disabled>↶</button><button class="b ud" data-a="redo" title="Rehacer (Ctrl+Y o Ctrl+Mayús+Z)" disabled>↷</button>
       <button class="b l2" data-a="tt">Tabla de<br>verdad</button><button class="b l2" data-a="fit">Ajustar<br>vista</button><button class="b" data-a="clear">Vaciar</button><button class="b" data-a="png">Captura</button>
     </div>
     <div class="cv"><svg id="sv" xmlns="${NS}"></svg><div class="hint" id="hint">Arrastra componentes del catálogo al lienzo. Arrastra de una patilla a otra para cablear. Doble clic en un componente para editar sus valores. Rueda: zoom.</div></div>
@@ -219,7 +220,7 @@ S.Editor = class {
     sv.addEventListener('mousedown', e => this.md(e)); window.addEventListener('mousemove', e => this.mm(e)); window.addEventListener('mouseup', e => this.mu(e));
     sv.addEventListener('wheel', e => { e.preventDefault(); const p = this.toDoc(e), f = e.deltaY > 0 ? 1.1 : 0.9; this.view.x = p.x - (p.x - this.view.x) * f; this.view.y = p.y - (p.y - this.view.y) * f; this.view.k *= f; this.dirty = true; }, { passive: false });
     sv.addEventListener('dblclick', e => { const hit = document.elementsFromPoint(e.clientX, e.clientY).find(x => sv.contains(x) && x.closest('.part')) || e.target; const pg = hit.closest && hit.closest('.part'); if (!pg) return; const part = this.doc.part(pg.dataset.id); if (part) { this.sel = part.id; this.openPop(part, e); } });
-    window.addEventListener('keydown', e => { if (!this.root.offsetParent) return; if (e.target.matches('input,select,textarea')) return;
+    window.addEventListener('keydown', e => { if (!this.root.offsetParent) return; if (e.target.matches('input,select,textarea')) return; const ud = UI.undoKey(e); if (ud) { e.preventDefault(); if (!this.drag && !this.segDrag && !this.pinDown) this.undo(ud); return; }
       if ((e.ctrlKey || e.metaKey) && (e.key === 'c' || e.key === 'C')) { if (this.copySel()) e.preventDefault(); }
       if ((e.ctrlKey || e.metaKey) && (e.key === 'v' || e.key === 'V')) { if (this.pasteClip()) e.preventDefault(); }
       if ((e.ctrlKey || e.metaKey) && (e.key === 'x' || e.key === 'X')) { if (this.copySel()) { this.deleteSel(); e.preventDefault(); } }
@@ -248,7 +249,8 @@ S.Editor = class {
     if (a === 'run') { this.running = !this.running; el.textContent = this.running ? '❚❚ Pausar' : '▶ Simular'; }
     else if (a === 'step') { this.sim.run(this.dt * 20); this.dirty = true; }
     else if (a === 'reset') this.recompile();
-    else if (a === 'clear') { if (confirm('¿Vaciar el esquema?')) { this.doc = new Doc(); this.sel = null; this.recompile(); } }
+    else if (a === 'undo' || a === 'redo') this.undo(a === 'undo' ? -1 : 1);
+    else if (a === 'clear') { if (confirm('¿Vaciar el esquema? (Se puede deshacer con Ctrl+Z.)')) { this.doc = new Doc(); this.sel = null; this.setMsel(null); this.changed(); } }
     else if (a === 'tfollow') { this.timing.follow = true; }
     else if (a === 'tcur') this.timing.toggleCursor(+el.dataset.cur);
     else if (a === 'tanalog') { this.timing.analog = !this.timing.analog; el.classList.toggle('on', this.timing.analog); }
@@ -339,6 +341,7 @@ S.Editor = class {
       else if (part.kind === 'PSH') { this.rt[part.id].pressed = false; this.setSw(part, part.props.nc ? 1 : 0); }
       else if (part.kind === 'SWM' && !this.drag.moved) { part.props.on = part.props.on ? 0 : 1; this.setSw(part, part.props.on); this.showProps(); }
       else if (part.kind === 'SW' && !this.drag.moved) { part.props.on = part.props.on ? 0 : 1; this.setSrc(part, part.props.on); this.showProps(); }
+      if (this.drag.moved && this.hist && this.hist.rec()) this.onChange && this.onChange('doc');
       this.drag = null; this.dirty = true;
     }
     this.pan = null;
@@ -363,7 +366,17 @@ S.Editor = class {
   setSrc(part, lv) { const ix = this.refs[part.id]; if (ix !== undefined && this.sim.parts[ix]) this.sim.parts[ix].level = lv; }
   deleteSel() { if (this.msel && this.msel.size) { const ids = this.msel; this.doc.parts = this.doc.parts.filter(p => !ids.has(p.id)); this.doc.wires = this.doc.wires.filter(w => !ids.has(w.a.p) && !ids.has(w.b.p)); this.setMsel(null); this.sel = null; this.changed(); return; }
     if (!this.sel) return; if (this.sel.startsWith('W:')) this.doc.wires = this.doc.wires.filter(w => w.id !== this.sel.slice(2)); else this.doc.remove(this.sel); this.sel = null; this.changed(); }
-  changed() { this.recompile(); this.showProps(); this.onChange && this.onChange('doc'); }
+  changed() { this.recompile(); this.showProps(); if (this.hist) this.hist.rec(); this.onChange && this.onChange('doc'); }
+  initHist() {
+    this.hist = new UI.Hist({ get: () => this.doc.toJSON(), skip: ['on'],
+      set: (j) => { const cur = new Map(this.doc.parts.map(p => [p.id, p]));
+        j.parts.forEach(p => { const c = cur.get(p.id); if (c && c.kind === p.kind && ['SW', 'SWM'].includes(p.kind)) p.props.on = c.props.on; });
+        this.doc = Doc.from(j); this.sel = null; this.setMsel(null); this.pend = null; this.changed(); },
+      upd: () => { const u = this.root.querySelector('[data-a=undo]'), r = this.root.querySelector('[data-a=redo]'); if (u) u.disabled = !this.hist.can(-1); if (r) r.disabled = !this.hist.can(1); } });
+    this.hist.reset();
+  }
+  undo(d) { UI.closePop(); if (!this.hist.go(d)) { this.hint(d < 0 ? 'No hay nada que deshacer.' : 'No hay nada que rehacer.'); return false; }
+    const n = this.hist.left(d); this.hint((d < 0 ? 'Deshecho' : 'Rehecho') + (n ? ` · quedan ${n} paso${n > 1 ? 's' : ''} (${d < 0 ? 'Ctrl+Z' : 'Ctrl+Y'})` : ' · no quedan más pasos') + '.'); return true; }
   showProps() {
     const pe = this.propsEl, p = this.sel && !this.sel.startsWith('W:') ? this.doc.part(this.sel) : null;
     if (this.msel && this.msel.size > 1) { pe.innerHTML = `<div class="ph">${this.msel.size} componentes seleccionados</div><p class="mut">Arrastra cualquiera de ellos para moverlos en bloque. Mayús + clic añade o quita componentes. Esc deselecciona.</p><button class="b sm" data-del>Eliminar selección</button>`; pe.querySelector('[data-del]').onclick = () => this.deleteSel(); return; }
@@ -481,7 +494,7 @@ S.Editor = class {
     clone.setAttribute('font-family', 'Arial'); clone.setAttribute('xmlns', NS);
     return { svg: new XMLSerializer().serializeToString(clone), w: x1 - x0, h: y1 - y0 };
   }
-  load(docJson) { this.doc = Doc.from(JSON.parse(JSON.stringify(docJson))); this.sel = null; this.view = { x: -20, y: -30, k: 1 }; this.recompile(); this.showProps(); this.fit(); }
+  load(docJson) { this.doc = Doc.from(JSON.parse(JSON.stringify(docJson))); this.sel = null; if (this.hist) this.hist.reset(); this.view = { x: -20, y: -30, k: 1 }; this.recompile(); this.showProps(); this.fit(); }
   fit() { const r = this.svg.getBoundingClientRect(); if (!r.width || !this.doc.parts.length) return; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     this.doc.parts.forEach(p => { const g = geomOf(p); x0 = Math.min(x0, p.x - 20); y0 = Math.min(y0, p.y - 30); x1 = Math.max(x1, p.x + g.w + 20); y1 = Math.max(y1, p.y + g.h + 30); }); (this.doc.zones || []).forEach(z => { x0 = Math.min(x0, z.x); y0 = Math.min(y0, z.y); x1 = Math.max(x1, z.x + z.w); y1 = Math.max(y1, z.y + z.h); });
     const k = Math.max((x1 - x0) / r.width, (y1 - y0) / r.height, 0.6); this.view = { x: x0 - (r.width * k - (x1 - x0)) / 2, y: y0 - (r.height * k - (y1 - y0)) / 2, k }; this.dirty = true; }

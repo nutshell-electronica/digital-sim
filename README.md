@@ -44,7 +44,7 @@ Al seleccionar la placa, el panel derecho muestra el programa con colores de Ard
 
 1. Abre la web (o descarga `index.html` y ábrelo con cualquier navegador moderno).
 2. Elige una práctica en **Prácticas…** o el modo libre.
-3. Atajos: `Alt+1…5` cambian de pestaña, `R` gira, `Supr` borra, `F1` abre la guía.
+3. Atajos: `Alt+1…5` cambian de pestaña, `R` gira, `Supr` borra, `Ctrl+Z` deshace y `Ctrl+Y` rehace (esquema y protoboard, hasta 100 pasos), `F1` abre la guía.
 
 El trabajo se autoguarda en el navegador. Para conservarlo, guárdalo en un archivo desde el menú **Archivo**.
 

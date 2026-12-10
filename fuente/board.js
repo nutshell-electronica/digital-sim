@@ -122,8 +122,21 @@ B.Editor = class {
   constructor(root, o = {}) {
     this.root = root; this.board = B.newBoard(); this.sel = null; this.tool = null; this.pend = null; this.view = { x: 0, y: 0, k: 1 };
     this.running = false; this.speed = 1; this.dt = 5e-5; this.onChange = o.onChange; this.dirty = true; this.log = []; this.mcuCtl = null; this.hover = null; this.alerted = new Set(); this.fire = {};
-    this.build(); this.recompile(); this.loop = this.loop.bind(this); requestAnimationFrame(this.loop);
+    this.build(); this.initHist(); this.recompile(); this.loop = this.loop.bind(this); requestAnimationFrame(this.loop);
   }
+  initHist() {
+    this.hist = new UI.Hist({ get: () => this.board, skip: ['code', 'eeprom', 'nvs', 'stim', 'st'],
+      set: (j) => { const cur = this.board;
+        const src = cur.mcu || this._mcuMem; if (j.mcu && src) ['code', 'eeprom', 'nvs'].forEach(k => { if (src[k] !== undefined) j.mcu[k] = src[k]; });
+        const cm = new Map(cur.items.map(i => [i.id, i]));
+        j.items.forEach(it => { const c = cm.get(it.id); if (!c || c.type !== it.type) return; if (c.stim && it.stim) it.stim = c.stim; if (c.st && it.st && c.st.length === it.st.length) it.st = c.st; });
+        const mch = !!cur.mcu !== !!j.mcu || (cur.mcu && j.mcu && cur.mcu.board !== j.mcu.board);
+        this.board = j; this.sel = null; this.setMsel(null); this.wf = null; this.pend = null; this.changed(); if (mch) this.onChange && this.onChange('mcu'); },
+      upd: () => { const u = this.root.querySelector('[data-a=undo]'), r = this.root.querySelector('[data-a=redo]'); if (u) u.disabled = !this.hist.can(-1); if (r) r.disabled = !this.hist.can(1); } });
+    this.hist.reset();
+  }
+  undo(d) { UI.closePop(); if (!this.hist.go(d)) { this.hint(d < 0 ? 'No hay nada que deshacer.' : 'No hay nada que rehacer.'); return false; }
+    const n = this.hist.left(d); this.hint((d < 0 ? 'Deshecho' : 'Rehecho') + (n ? ` · quedan ${n} paso${n > 1 ? 's' : ''} (${d < 0 ? 'Ctrl+Z' : 'Ctrl+Y'})` : ' · no quedan más pasos') + '.'); return true; }
   build() {
     const r = this.root;
     r.innerHTML = `<div class="ed-left"><div class="pal-h">Material del taller</div><div class="pal" id="bpal"></div></div>
@@ -132,7 +145,7 @@ B.Editor = class {
       <label class="inl">Velocidad <select data-a="speed"><option value="0.01">0,01×</option><option value="0.1">0,1×</option><option value="1" selected>1×</option><option value="10">10×</option><option value="100">100×</option></select></label>
       <label class="inl">Paso <select data-a="dt"><option value="1e-5">10 µs</option><option value="5e-5" selected>50 µs</option><option value="1e-4">100 µs</option><option value="1e-3">1 ms</option></select></label>
       <button class="b" data-a="auto" title="Ajusta velocidad, paso y ventana del analizador al reloj del circuito, para que la señal cruce la pantalla en unos 6 s">Autoajuste</button>
-      <span class="sp"></span><span class="tstat" id="btstat">t = 0</span><button class="b" data-a="fit">Ajustar vista</button><button class="b" data-a="png">Captura</button><button class="b" data-a="clear">Vaciar</button></div>
+      <span class="sp"></span><span class="tstat" id="btstat">t = 0</span><button class="b ud" data-a="undo" title="Deshacer (Ctrl+Z)" disabled>↶</button><button class="b ud" data-a="redo" title="Rehacer (Ctrl+Y o Ctrl+Mayús+Z)" disabled>↷</button><button class="b l2" data-a="fit">Ajustar<br>vista</button><button class="b" data-a="png">Captura</button><button class="b" data-a="clear">Vaciar</button></div>
     <div class="cv"><svg id="bsv" xmlns="${NS}"></svg><div class="hint" id="bhint">Arrastra piezas del catálogo a la placa. Arrastra de un agujero a otro para tender un cable. Doble clic en una pieza para editar su valor. Rueda: zoom.</div><div class="tip" id="btip"></div></div>
     <div class="tpanel"><canvas id="btc"></canvas><div class="tp-b"><button class="b sm" data-a="tfollow">Seguir</button><button class="b sm" data-a="tcur" data-cur="0">Cursor A</button><button class="b sm" data-a="tcur" data-cur="1">Cursor B</button><button class="b sm" data-a="tanalog">Analógico</button><span id="laMeas" class="mut">Analizador lógico: pon pinzas en los agujeros (8 canales). Rueda: zoom.</span></div></div></div>
     <div class="ed-right"><div class="pal-h" id="bph">Banco</div><div id="bmcu" hidden></div><div id="bprops" class="props"></div><div id="bwarns" class="warns"></div></div>`;
@@ -152,7 +165,7 @@ B.Editor = class {
     const sv = this.svg;
     sv.addEventListener('mousedown', e => this.md(e)); window.addEventListener('mousemove', e => this.mm(e)); window.addEventListener('mouseup', e => this.mu(e));
     sv.addEventListener('wheel', e => { e.preventDefault(); const p = this.toDoc(e), f = e.deltaY > 0 ? 1.1 : 0.9; this.view.x = p.x - (p.x - this.view.x) * f; this.view.y = p.y - (p.y - this.view.y) * f; this.view.k *= f; this.dirty = true; }, { passive: false });
-    window.addEventListener('keydown', e => { if (!this.root.offsetParent || e.target.matches('input,select,textarea')) return; if (e.key === 'Escape') { this.setMsel(null); this.mq = null; this.cancelTool(); this.wf = null; this.dirty = true; UI.closePop(); } if ((e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.metaKey && !e.altKey && this.sel) { this.rotateSel(); e.preventDefault(); } if ((e.ctrlKey || e.metaKey) && (e.key === 'c' || e.key === 'C')) { if (this.copySel()) e.preventDefault(); } if ((e.ctrlKey || e.metaKey) && (e.key === 'v' || e.key === 'V')) { if (this.pasteClip()) e.preventDefault(); } if ((e.ctrlKey || e.metaKey) && (e.key === 'x' || e.key === 'X')) { if (this.copySel()) { this.removeSel(); e.preventDefault(); } } if ((e.key === 'Delete' || e.key === 'Backspace') && (this.sel || this.msel)) { this.removeSel(); e.preventDefault(); } });
+    window.addEventListener('keydown', e => { if (!this.root.offsetParent || e.target.matches('input,select,textarea')) return; const ud = UI.undoKey(e); if (ud) { e.preventDefault(); if (!this.dr && !this.wc) this.undo(ud); return; } if (e.key === 'Escape') { this.setMsel(null); this.mq = null; this.cancelTool(); this.wf = null; this.dirty = true; UI.closePop(); } if ((e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.metaKey && !e.altKey && this.sel) { this.rotateSel(); e.preventDefault(); } if ((e.ctrlKey || e.metaKey) && (e.key === 'c' || e.key === 'C')) { if (this.copySel()) e.preventDefault(); } if ((e.ctrlKey || e.metaKey) && (e.key === 'v' || e.key === 'V')) { if (this.pasteClip()) e.preventDefault(); } if ((e.ctrlKey || e.metaKey) && (e.key === 'x' || e.key === 'X')) { if (this.copySel()) { this.removeSel(); e.preventDefault(); } } if ((e.key === 'Delete' || e.key === 'Backspace') && (this.sel || this.msel)) { this.removeSel(); e.preventDefault(); } });
   }
   buildPalette() {
     const el = this.root.querySelector('#bpal'), ics = Object.values(DSim.IC).filter(d => d.fam !== 'ID' || d.analog === '555');
@@ -192,7 +205,8 @@ B.Editor = class {
     if (a === 'auto') { Timing.autoset(this); return; }
     if (a === 'run') { this.running = !this.running; el.textContent = this.running ? '❚❚ Pausar' : '▶ Simular'; }
     else if (a === 'reset') this.recompile();
-    else if (a === 'clear') { if (confirm('¿Vaciar la protoboard?')) { const m = this.board.mcu, mb = this.board.mb; this.board = B.newBoard(); this.board.mcu = m; this.board.mb = mb; this.sel = null; this.changed(); } }
+    else if (a === 'undo' || a === 'redo') this.undo(a === 'undo' ? -1 : 1);
+    else if (a === 'clear') { if (confirm('¿Vaciar la protoboard? (Se puede deshacer con Ctrl+Z.)')) { const m = this.board.mcu, mb = this.board.mb; this.board = B.newBoard(); this.board.mcu = m; this.board.mb = mb; this.sel = null; this.changed(); } }
     else if (a === 'tfollow') this.timing.follow = true; else if (a === 'tcur') this.timing.toggleCursor(+el.dataset.cur);
     else if (a === 'tanalog') { this.timing.analog = !this.timing.analog; el.classList.toggle('on', this.timing.analog); }
     else if (a === 'png') this.onChange && this.onChange('capture', this.svgToImg());
@@ -431,7 +445,7 @@ B.Editor = class {
   finish() { this.laItem = null; const keep = this.tool; this.pend = { pts: [] }; if (!['IC', 'PUSH', 'CLK', 'DIPSW', 'D7', 'SENS', 'LP', 'LA', 'DMM', 'DMMA'].includes(keep.split(':')[0])) { /* seguir colocando el mismo tipo */ } else if (!this.multi) { this.cancelTool(); } this.changed(); }
   removeSel() { if (this.msel && this.msel.size) { const ids = this.msel; this.board.items = this.board.items.filter(i => !ids.has(i.id)); this.setMsel(null); this.sel = null; this.changed(); return; }
     if (this.sel === 'mcu') { this.board.mcu = null; this.sel = null; this.changed(); this.onChange && this.onChange('mcu'); return; } this.board.items = this.board.items.filter(i => i.id !== this.sel); this.sel = null; this.changed(); }
-  changed() { this.recompile(); this.showProps(); this.onChange && this.onChange('board'); }
+  changed() { this.recompile(); this.showProps(); if (this.board.mcu) this._mcuMem = this.board.mcu; if (this.hist) this.hist.rec(); this.onChange && this.onChange('board'); }
   itemsOf(type) { return this.board.items.filter(i => i.type === type); }
   /* ---- simulación ---- */
   recompile(resetPending = true) {
@@ -758,7 +772,7 @@ B.Editor = class {
     const clone = this.svg.cloneNode(true); clone.setAttribute('viewBox', `${x0} ${y0} ${w} ${h}`); clone.setAttribute('width', w); clone.setAttribute('height', h); clone.setAttribute('xmlns', NS); clone.setAttribute('font-family', 'Arial');
     return { svg: new XMLSerializer().serializeToString(clone), w, h };
   }
-  load(j) { this.board = JSON.parse(JSON.stringify(j)); this.sel = null; this.recompile(); this.showProps(); this.onChange && this.onChange('board'); }
+  load(j) { this.board = JSON.parse(JSON.stringify(j)); this.sel = null; if (this.hist) this.hist.reset(); this.recompile(); this.showProps(); this.onChange && this.onChange('board'); }
 };
 
 root.Board = B;

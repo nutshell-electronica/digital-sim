@@ -37,5 +37,20 @@ UI.pop = function (host, clientX, clientY, title, fields, onSet, o = {}) {
   return el;
 };
 UI.closePop = function () { const p = document.getElementById('popw'); if (p) p.remove(); if (UI._outside) { document.removeEventListener('mousedown', UI._outside, true); UI._outside = null; } };
+/* Historial de deshacer / rehacer: instantánea completa del documento por acción.
+   o.get() devuelve el estado, o.set(j) lo repone, o.skip son claves que no cuentan como cambio
+   (código del programa, EEPROM, estado de interruptores y sensores) y o.upd() refresca los botones. */
+UI.Hist = class {
+  constructor(o) { this.o = o; this.st = []; this.i = -1; this.lim = 100; }
+  key(s) { const sk = this.o.skip || []; return JSON.stringify(s, (k, v) => sk.includes(k) ? undefined : v); }
+  reset() { const s = this.o.get(); this.st = [{ s: JSON.stringify(s), k: this.key(s) }]; this.i = 0; this.o.upd && this.o.upd(); }
+  rec() { const s = this.o.get(), k = this.key(s); if (this.i >= 0 && this.st[this.i].k === k) return false;
+    this.st.length = this.i + 1; this.st.push({ s: JSON.stringify(s), k }); if (this.st.length > this.lim) this.st.shift(); this.i = this.st.length - 1; this.o.upd && this.o.upd(); return true; }
+  can(d) { return d < 0 ? this.i > 0 : this.i >= 0 && this.i < this.st.length - 1; }
+  go(d) { if (!this.can(d)) return false; this.i += d; this.o.set(JSON.parse(this.st[this.i].s)); this.o.upd && this.o.upd(); return true; }
+  left(d) { return d < 0 ? this.i : this.st.length - 1 - this.i; }
+};
+/* Ctrl+Z deshace; Ctrl+Y o Ctrl+Mayús+Z rehacen. Devuelve -1, 1 o 0. */
+UI.undoKey = (e) => { if (!(e.ctrlKey || e.metaKey) || e.altKey) return 0; const k = (e.key || '').toLowerCase(); if (k === 'z') return e.shiftKey ? 1 : -1; if (k === 'y') return 1; return 0; };
 root.UI = UI;
 })(window);
