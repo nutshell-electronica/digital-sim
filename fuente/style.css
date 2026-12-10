@@ -209,3 +209,5 @@ input.num{width:76px;font:12px Arial;border:1px solid var(--bd);border-radius:4p
 #vtp #vtr.off{color:var(--t2)}#vtp #vtr:not(.off){color:var(--ac)}
 #vtp .vk{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}#vtp .kt{border:1px solid var(--bd);border-radius:6px;padding:2px 8px;background:#fff;display:flex;flex-direction:column;min-width:64px}#vtp .kt span{font-size:10px;color:var(--t2);text-transform:uppercase;letter-spacing:.06em}#vtp .kt b{font-size:17px;line-height:1.1;font-variant-numeric:tabular-nums}#vtp .kt i{font-size:10px;color:var(--t2);font-style:normal;min-height:12px}
 #vtp .vg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#vtp .vg canvas{width:100%;height:124px;border:1px solid var(--bd);border-radius:6px;display:block}#vtp.mini .vg{display:none}
+
+.mcp .mcin{display:flex;gap:6px;align-items:center;margin-top:6px}.mcp .mcin input{flex:1;min-width:0;font:13px 'Courier New',monospace;padding:5px 8px;border:1px solid var(--bd,#E2DFD8);border-radius:6px;background:#fff}.mcp .mcin select{max-width:150px;font-size:12px;padding:4px}

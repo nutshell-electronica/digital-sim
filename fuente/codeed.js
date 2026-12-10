@@ -8,8 +8,8 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, 
 /* ---- vocabulario ---- */
 const CONTROL = 'if else for while do switch case default break continue return goto'.split(' ');
 const TYPES = 'void int long short char byte float double bool boolean unsigned signed const static volatile String uint8_t uint16_t uint32_t uint64_t int8_t int16_t int32_t size_t word LiquidCrystal LiquidCrystal_I2C'.split(' ');
-const CONSTS = 'HIGH LOW INPUT OUTPUT INPUT_PULLUP LED_BUILTIN true false PI DEC HEX BIN OCT A0 A1 A2 A3 A4 A5 NULL'.split(' ');
-const OBJECTS = ['Serial'];
+const CONSTS = 'HIGH LOW INPUT OUTPUT INPUT_PULLUP LED_BUILTIN true false PI DEC HEX BIN OCT A0 A1 A2 A3 A4 A5 NULL RISING FALLING CHANGE ONLOW ONHIGH'.split(' ');
+const OBJECTS = ['Serial', 'EEPROM'];
 /* [nombre, firma, descripción] */
 const FUNCS = [
   ['pinMode', '(pin, modo)', 'Configura un pin como INPUT, OUTPUT o INPUT_PULLUP'],
@@ -32,10 +32,12 @@ const FUNCS = [
   ['lowByte', '(x)', 'Byte bajo'], ['highByte', '(x)', 'Byte alto'],
   ['sprintf', '(buf, formato, ...)', 'Formatea texto: %d %02d %s %c %x %f'],
   ['strlen', '(texto)', 'Longitud de una cadena'],
-  ['tone', '(pin, frecuencia)', 'Genera un tono (no simulado)'], ['noTone', '(pin)', 'Detiene el tono (no simulado)'],
+  ['tone', '(pin, frecuencia)', 'Genera un tono en un pin'], ['noTone', '(pin)', 'Detiene el tono'],
+  ['attachInterrupt', '(digitalPinToInterrupt(pin), rutina, modo)', 'Ejecuta la rutina cuando cambia el pin: RISING, FALLING, CHANGE, LOW'], ['detachInterrupt', '(digitalPinToInterrupt(pin))', 'Quita la interrupción de ese pin'], ['noInterrupts', '()', 'Desactiva las interrupciones'], ['interrupts', '()', 'Vuelve a activarlas'], ['digitalPinToInterrupt', '(pin)', 'Número de interrupción de un pin'],
   ['setup', '()', 'Se ejecuta una vez al arrancar'], ['loop', '()', 'Se repite indefinidamente']
 ];
-const SERIAL = [['begin', '(baudios)', 'Abre el puerto serie'], ['print', '(valor)', 'Escribe sin salto de línea'], ['println', '(valor)', 'Escribe con salto de línea'], ['write', '(byte)', 'Escribe un byte/carácter'], ['available', '()', 'Bytes disponibles (no simulado)'], ['read', '()', 'Lee un byte (no simulado)']];
+const SERIAL = [['begin', '(baudios)', 'Abre el puerto serie'], ['print', '(valor)', 'Escribe sin salto de línea'], ['println', '(valor)', 'Escribe con salto de línea'], ['write', '(byte)', 'Escribe un byte/carácter'], ['available', '()', 'Caracteres recibidos que aún no has leído'], ['read', '()', 'Lee un carácter recibido (-1 si no hay)'], ['peek', '()', 'Mira el siguiente carácter sin sacarlo'], ['parseInt', '()', 'Lee un número entero (espera hasta 1 s)'], ['parseFloat', '()', 'Lee un número decimal (espera hasta 1 s)'], ['readString', '()', 'Lee todo lo recibido hasta agotar el tiempo'], ['readStringUntil', "(carácter)", 'Lee hasta el carácter indicado'], ['setTimeout', '(ms)', 'Tiempo máximo de espera de las lecturas']];
+const EEPR = [['read', '(dirección)', 'Lee un byte (255 si nunca se escribió)'], ['write', '(dirección, byte)', 'Escribe un byte'], ['update', '(dirección, byte)', 'Escribe solo si el valor cambia'], ['get', '(dirección, variable)', 'Lee una variable completa'], ['put', '(dirección, valor)', 'Guarda una variable completa'], ['length', '()', 'Tamaño de la EEPROM en bytes'], ['begin', '(tamaño)', 'Reserva memoria (solo ESP32)'], ['commit', '()', 'Graba los cambios (solo ESP32)']];
 const LCD = [['begin', '(columnas, filas)', 'Inicializa la pantalla'], ['setCursor', '(columna, fila)', 'Coloca el cursor'], ['print', '(valor)', 'Escribe en la pantalla'], ['write', '(carácter)', 'Escribe un carácter'], ['clear', '()', 'Borra la pantalla'], ['home', '()', 'Cursor a (0,0)'], ['backlight', '()', 'Enciende la retroiluminación'], ['noBacklight', '()', 'Apaga la retroiluminación'], ['display', '()', 'Muestra el contenido'], ['noDisplay', '()', 'Oculta el contenido'], ['cursor', '()', 'Muestra el cursor'], ['noCursor', '()', 'Oculta el cursor'], ['blink', '()', 'Cursor parpadeante'], ['noBlink', '()', 'Sin parpadeo']];
 /* plantillas: «|» marca dónde queda el cursor */
 const SNIPS = [
@@ -48,13 +50,15 @@ const SNIPS = [
   ['setup', 'void setup()', 'void setup() {\n  |\n}'],
   ['loop', 'void loop()', 'void loop() {\n  |\n}'],
   ['serial', 'abrir el serie', 'Serial.begin(9600);'],
+  ['leerserie', 'leer un carácter del serie', 'if (Serial.available() > 0) {\n  char c = Serial.read();\n  |\n}'],
+  ['isr', 'interrupción externa', 'volatile int cuenta = 0;\n\nvoid rutina() {\n  cuenta++;\n}\n\n// en setup(): attachInterrupt(digitalPinToInterrupt(|), rutina, FALLING);'],
   ['lcd', 'declarar una LCD', 'LiquidCrystal lcd(12, 11, 5, 4, A0, A1);']
 ];
-CE.WORDS = { CONTROL, TYPES, CONSTS, FUNCS, SERIAL, LCD };
+CE.WORDS = { CONTROL, TYPES, CONSTS, FUNCS, SERIAL, EEPR, LCD };
 
 const isW = (c) => /[A-Za-z0-9_]/.test(c);
 const fnSet = new Set(FUNCS.map(f => f[0])), ctl = new Set(CONTROL), typ = new Set(TYPES), cns = new Set(CONSTS), obj = new Set(OBJECTS);
-const methSet = new Set(SERIAL.concat(LCD).map(f => f[0]));
+const methSet = new Set(SERIAL.concat(EEPR, LCD).map(f => f[0]));
 const RX = /(\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|("(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?)|(^[ \t]*#[ \t]*\w+)|(\b0[xXbB][0-9A-Fa-f]+\b|\b\d+\.?\d*(?:[eE][-+]?\d+)?[uUlLfF]*\b)|([A-Za-z_]\w*)/gm;
 /* colores de Arduino IDE: control verde, tipos y constantes azul-verdoso, funciones naranja, comentarios gris */
 CE.highlight = function (src) {
@@ -151,7 +155,7 @@ class Editor {
     const add = (n, sig, desc, t, ins) => { if (!pre || n.toLowerCase().startsWith(pre)) res.push({ n, sig, desc, t, ins: ins || n }); };
     if (c.kind === 'm') {
       const lcds = new Set([...v.matchAll(/\bLiquidCrystal(?:_I2C)?\s+(\w+)/g)].map(x => x[1]));
-      const list = c.obj === 'Serial' ? SERIAL : lcds.has(c.obj) ? LCD : [];
+      const list = c.obj === 'Serial' ? SERIAL : c.obj === 'EEPROM' ? EEPR : lcds.has(c.obj) ? LCD : [];
       list.forEach(f => add(f[0], f[1], f[2], 'f', f[0] + (f[1] === '()' ? '()' : '(|)')));
     } else {
       if (!pre && !force) return [];

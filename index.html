@@ -209,6 +209,8 @@ input.num{width:76px;font:12px Arial;border:1px solid var(--bd);border-radius:4p
 #vtp #vtr.off{color:var(--t2)}#vtp #vtr:not(.off){color:var(--ac)}
 #vtp .vk{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}#vtp .kt{border:1px solid var(--bd);border-radius:6px;padding:2px 8px;background:#fff;display:flex;flex-direction:column;min-width:64px}#vtp .kt span{font-size:10px;color:var(--t2);text-transform:uppercase;letter-spacing:.06em}#vtp .kt b{font-size:17px;line-height:1.1;font-variant-numeric:tabular-nums}#vtp .kt i{font-size:10px;color:var(--t2);font-style:normal;min-height:12px}
 #vtp .vg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#vtp .vg canvas{width:100%;height:124px;border:1px solid var(--bd);border-radius:6px;display:block}#vtp.mini .vg{display:none}
+
+.mcp .mcin{display:flex;gap:6px;align-items:center;margin-top:6px}.mcp .mcin input{flex:1;min-width:0;font:13px 'Courier New',monospace;padding:5px 8px;border:1px solid var(--bd,#E2DFD8);border-radius:6px;background:#fff}.mcp .mcin select{max-width:150px;font-size:12px;padding:4px}
 </style></head><body><div id="app"></div><script>window.__AVATAR__="data:image/webp;base64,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";
 /* DIGITAL-SIM · motor mixto analógico-digital de paso fijo
    Nodal (conductancias) + modelos digitales por familia (LS, HC, ideal, MCU) */
@@ -3173,18 +3175,21 @@ M.transpile = function (src) {
   code = code.replace(new RegExp(`${QUAL}(${TYPES})\\s+(\\w+)\\s*\\[\\s*(\\w*)\\s*\\]\\s*=\\s*\\{([^}]*)\\}\\s*;`, 'g'), (m, t, n, sz, init) => `let ${n} = [${init}];`);
   code = code.replace(new RegExp(`${QUAL}(${TYPES})\\s+(\\w+)\\s*\\[\\s*(\\w+)\\s*\\]\\s*;`, 'g'), (m, t, n, sz) => t === 'char' ? `let ${n} = "";` : `let ${n} = new Array(${sz}).fill(0);`);
   // declaraciones con valor
-  const intVars = new Set();
+  const intVars = new Set(), charVars = new Set();
   const declRe = new RegExp(`(?<=^|[;{}(\\n])()\\s*(${QUAL})(${TYPES})\\s+\\*?(\\w+)\\s*(=(?!=)|;|,)`, 'g');
   let out = '', last = 0, mm;
   while ((mm = declRe.exec(code))) {
     const [full, pre, qual, type, name, op] = mm; const isInt = INTT.test((qual + type).replace(/\b(const|static|volatile)\s+/g, '').trim());
     out += code.slice(last, mm.index) + pre + ' let ' + name; last = mm.index + full.length;
     if (isInt) intVars.add(name);
-    if (op === '=') { const e = exprEnd(code, last); out += ' = ' + (isInt ? '__i(' + code.slice(last, e) + ')' : code.slice(last, e)); last = e; declRe.lastIndex = e; }
+    const isCh = type === 'char' && !/\*/.test(full); if (isCh) charVars.add(name);
+    if (op === '=') { const e = exprEnd(code, last); out += ' = ' + (isInt ? '__i(' + code.slice(last, e) + ')' : isCh ? '__chr(' + code.slice(last, e) + ')' : code.slice(last, e)); last = e; declRe.lastIndex = e; }
     else if (op === ';') { out += ` = ${type === 'String' ? '""' : type === 'bool' || type === 'boolean' ? 'false' : '0'};`; declRe.lastIndex = last; }
     else { out += ' = 0,'; declRe.lastIndex = last; }
   }
   code = out + code.slice(last);
+  // asignaciones a char: un número se convierte en el carácter
+  if (charVars.size) { const ac = new RegExp(`(^|[;{}\\n]\\s*|\\(\\s*)(${[...charVars].join('|')})\\s*=(?!=)`, 'g'); let o4 = '', l4 = 0, m4; while ((m4 = ac.exec(code))) { const start = m4.index + m4[0].length, e = exprEnd(code, start); if (/\blet\s*$/.test(code.slice(0, m4.index + m4[1].length))) continue; o4 += code.slice(l4, start) + ' __chr(' + code.slice(start, e) + ')'; l4 = e; ac.lastIndex = e; } code = o4 + code.slice(l4); }
   // asignaciones a enteros: trunca
   if (intVars.size) { const asg = new RegExp(`(^|[;{}\\n]\\s*|\\(\\s*)(${[...intVars].join('|')})\\s*=(?!=)`, 'g'); let o2 = '', l2 = 0, m2; while ((m2 = asg.exec(code))) { const start = m2.index + m2[0].length, e = exprEnd(code, start); if (/\blet\s*$/.test(code.slice(0, m2.index + m2[1].length))) continue; o2 += code.slice(l2, start) + ' __i(' + code.slice(start, e) + ')'; l2 = e; asg.lastIndex = e; } code = o2 + code.slice(l2); }
   code = code.replace(/\b(\d+\.\d*|\.\d+)[fF]\b/g, '$1').replace(/\b(\d+)[uU]?[lL]{1,2}\b/g, '$1').replace(/\b(\d+)[uU]\b/g, '$1');
@@ -3216,17 +3221,17 @@ function sprintf(fmt, ...a) { let i = 0; return String(fmt).replace(/%([-0 +]*)(
 class McuCtl {
   constructor(boardName, part, src, o = {}) {
     this.board = boardName; this.part = part; this.vdd = part.vdd; this.names = part.names; this.src = src; this.serial = ''; this.t0 = 0;
-    this.pm = {}; this.out = {}; this.pwm = {}; this.tn = {}; this.sv = {}; this.gl = {}; this.i2c = boardName === 'UNO' ? { sda: 18, scl: 19 } : { sda: 8, scl: 9 }; this.spi = boardName === 'UNO' ? { sck: 13, miso: 12, mosi: 11, cs: 10 } : { sck: 12, miso: 13, mosi: 11, cs: 10 }; this.wtx = []; this.wrx = []; this.lcd = null; this.err = null; this.ledL = 0; this.wake = 0; this.running = true; this.inl = {}; this.warned = new Set();
+    this.ns = 0; this.pmAt = {}; this.pm = {}; this.out = {}; this.pwm = {}; this.tn = {}; this.sv = {}; this.gl = {}; this.i2c = boardName === 'UNO' ? { sda: 18, scl: 19 } : { sda: 8, scl: 9 }; this.spi = boardName === 'UNO' ? { sck: 13, miso: 12, mosi: 11, cs: 10 } : { sck: 12, miso: 13, mosi: 11, cs: 10 }; this.wtx = []; this.wrx = []; this.lcd = null; this.err = null; this.ledL = 0; this.wake = 0; this.running = true; this.inl = {}; this.warned = new Set();
     this.idxOf = {}; this.names.forEach((n, i) => { const k = Board.pinNumber(boardName, n); if (k !== null) this.idxOf[k] = i; });
-    this.onSerial = o.onSerial;
+    this.onSerial = o.onSerial; this.store = o.store;
     try { this.compile(); } catch (e) { this.err = 'Error al compilar: ' + e.message; this.running = false; }
   }
   compile() {
     const tr = M.transpile(this.src); this.tr = tr; const me = this, UNO = this.board === 'UNO';
     const R = {
       HIGH: 1, LOW: 0, INPUT: 0, OUTPUT: 1, INPUT_PULLUP: 2, LED_BUILTIN: UNO ? 13 : 48, A0: 14, A1: 15, A2: 16, A3: 17, A4: 18, A5: 19, DEC: 'DEC', HEX: 'HEX', BIN: 'BIN', OCT: 'OCT', STATUS_OK: 0, STATUS_ERROR: 1, STATUS_TIMEOUT: 3, PICC_CMD_MF_AUTH_KEY_A: 0x60, PICC_CMD_MF_AUTH_KEY_B: 0x61, PICC_TYPE_UNKNOWN: 0, PICC_TYPE_ISO_14443_4: 1, PICC_TYPE_ISO_18092: 2, PICC_TYPE_MIFARE_MINI: 3, PICC_TYPE_MIFARE_1K: 4, PICC_TYPE_MIFARE_4K: 5, PICC_TYPE_MIFARE_UL: 6, PICC_TYPE_MIFARE_PLUS: 7, PICC_TYPE_MIFARE_DESFIRE: 8, PICC_TYPE_TNP3XXX: 9, PICC_TYPE_NOT_COMPLETE: 255, PI: Math.PI,
-      pinMode: (p, m) => { me.pm[p] = m; delete me.pwm[p]; }, digitalWrite: (p, v) => { me.out[p] = v ? 1 : 0; if (v) me.gl[p] = 1; delete me.pwm[p]; },
-      digitalRead: (p) => me.inl[p] ? 1 : 0, analogRead: (p) => { const k = this.idxOf[p]; if (k === undefined || !me.sim) return 0; const v = me.sim.vp[me.part.pins[k]]; return Math.max(0, Math.min(UNO ? 1023 : 4095, Math.round(v / me.vdd * (UNO ? 1023 : 4095)))); },
+      pinMode: (p, m) => { me.pm[p] = m; me.pmAt[p] = me.ns; delete me.pwm[p]; }, digitalWrite: (p, v) => { me.out[p] = v ? 1 : 0; if (v) me.gl[p] = 1; delete me.pwm[p]; },
+      digitalRead: (p) => (me.pm[p] === 2 && me.ns - (me.pmAt[p] === undefined ? -9 : me.pmAt[p]) < 3) ? 1 : (me.inl[p] ? 1 : 0),   // la resistencia de pull-up actúa en el acto; el solver tarda un par de pasos en reflejarla analogRead: (p) => { const k = this.idxOf[p]; if (k === undefined || !me.sim) return 0; const v = me.sim.vp[me.part.pins[k]]; return Math.max(0, Math.min(UNO ? 1023 : 4095, Math.round(v / me.vdd * (UNO ? 1023 : 4095)))); },
       analogWrite: (p, v) => { me.pwm[p] = Math.max(0, Math.min(255, v)) / 255; me.pm[p] = 1; },
       delay: function* (ms) { yield ms / 1000; }, delayMicroseconds: function* (us) { yield us / 1e6; }, __t: function* () { yield 8e-6; },
       millis: () => Math.floor(me.t * 1000), micros: () => Math.floor(me.t * 1e6),
@@ -3285,6 +3290,7 @@ class McuCtl {
         return { begin: () => { }, setResolution: (r) => { res = Math.max(9, Math.min(12, r)); }, getDeviceCount: () => sens() ? 1 : 0, isConnected: () => !!sens(),
           requestTemperatures: function* () { const p = sens(); yield p ? 0.75 / Math.pow(2, 12 - res) : 0.001; const q = sens(); if (q) { const stp = 0.0625 * Math.pow(2, 12 - res); val = Math.round(Math.max(-55, Math.min(125, q.stim.temp)) / stp) * stp; conv = true; } else { conv = false; } },
           getTempCByIndex: () => sens() ? val : -127, getTempFByIndex: () => sens() ? val * 1.8 + 32 : -196.6, getTempC: () => sens() ? val : -127 }; }, attachInterrupt: () => { }, digitalPinToInterrupt: (x) => x,
+      __chr: (x) => typeof x === 'number' ? String.fromCharCode(x & 255) : x,
       __i: (x) => typeof x === 'number' ? Math.trunc(x) : (typeof x === 'string' && x.length === 1 ? x.charCodeAt(0) : x), __strlen: (s) => String(s).length, __sprintf: sprintf,
       Serial: { begin: () => { }, print: (x, b) => me.sprint(x, b), println: (x, b) => { me.sprint(x === undefined ? '' : x, b); me.sprint('\n'); }, write: (x) => me.sprint(typeof x === 'number' ? String.fromCharCode(x) : x), available: () => 0, read: () => -1, flush: () => { }, printf: (f, ...a) => me.sprint(sprintf(f, ...a)) },
       __lcd: () => me.mkLcd()
@@ -3351,7 +3357,7 @@ class McuCtl {
   sprint(x, b) { const s = this.fmt(x, b); this.serial += s; if (this.serial.length > 20000) this.serial = this.serial.slice(-15000); this.onSerial && this.onSerial(); }
   /* llamado por el motor en cada paso */
   sample(levels, t, sim) {
-    this.t = t - this.t0; this.sim = sim;
+    this.t = t - this.t0; this.sim = sim; this.ns++;
     if (!this.booted) { this.booted = true; if (sim.parts.some(q => q.type === 'SENS')) this.wake = Math.max(this.wake, 0.1); }
     for (const k in this.idxOf) this.inl[k] = (this.dead && this.dead.has(k)) ? 0 : levels[this.idxOf[k]];
     if (this.running && this.gen) {
@@ -3429,6 +3435,10 @@ M.exampleCircuit = function (id, bd) {
     case 'fade': led(5, P.PWM); break;
     case 'voltimetro': pot(5, AN); break;
     case 'lcd': break;
+    case 'serie_led': led(5, P.L); break;
+    case 'serie_num': led(5, P.PWM); break;
+    case 'irq': push(5, P.B); led(14, P.L); break;
+    case 'eeprom': push(5, P.B); led(14, P.L); break;
     case 'antirrebote': push(5, P.B); break;
     case 'tmp36': { const t = sens('TMP36', 5); w(t(0), VA); w(t(1), sk(AN)); w(t(2), G); break; }
     case 'ldr': { const l = sens('LDR', 5); w(l(0), VA); w(l(1), sk(AN)); R(hl(6, 'd'), hl(12, 'd'), '10k'); w(hl(12), G); led(20, P.L); break; }
@@ -4288,6 +4298,293 @@ M.pre.push((code) => {
 });
 })(typeof window !== 'undefined' ? window : globalThis);
 
+/* Entrada serie, interrupciones externas y EEPROM / Preferences para Arduino UNO y ESP32.
+   Se engancha a mcu.js mediante M.pre (texto del programa), M.rhook (funciones disponibles) y envolviendo McuCtl.sample.
+   - Serial.available/read/peek/parseInt/parseFloat/readString/readStringUntil/setTimeout con el retardo real de los baudios.
+   - attachInterrupt/detachInterrupt/noInterrupts/interrupts. En la UNO solo los pines 2 y 3 admiten interrupción.
+   - EEPROM (UNO: 1024 B, sin borrar = 0xFF; ESP32: begin/commit) y Preferences (ESP32). Persisten en el proyecto. */
+(function (root) {
+'use strict';
+const M = root.Mcu; if (!M || !M.pre || !M.rhook || !M.McuCtl) return;
+
+/* ---------- métodos de String de Arduino que JavaScript no tiene ---------- */
+const defS = (n, f) => { if (!String.prototype[n]) Object.defineProperty(String.prototype, n, { value: f, writable: true, configurable: true, enumerable: false }); };
+defS('toInt', function () { const m = /^\s*[-+]?\d+/.exec(this); return m ? parseInt(m[0], 10) : 0; });
+defS('toFloat', function () { const m = /^\s*[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?/.exec(this); return m ? parseFloat(m[0]) : 0; });
+defS('equals', function (o) { return String(this) === String(o); });
+defS('equalsIgnoreCase', function (o) { return String(this).toLowerCase() === String(o).toLowerCase(); });
+defS('c_str', function () { return String(this); });
+
+const matchParen = (s, i) => { let d = 0; for (; i < s.length; i++) { if (s[i] === '(') d++; else if (s[i] === ')') { d--; if (d === 0) return i; } } return -1; };
+const TYS = 'long\\s+long|long|int|short|char|byte|float|double|bool|boolean|uint8_t|uint16_t|uint32_t|uint64_t|int8_t|int16_t|int32_t|size_t|word';
+const typeOf = (code, name) => { const m = new RegExp(`\\b((?:unsigned\\s+)?(?:${TYS}))\\s+\\*?${name}\\b`).exec(code); return m ? m[1].replace(/^unsigned\s+/, '').trim() : null; };
+
+M.pre.push((code) => {
+  code = code.replace(/\b(?:IRAM_ATTR|ICACHE_RAM_ATTR)\b/g, '');
+  const re = /(?<!yield\*\s)\bSerial\d?\.(parseInt|parseFloat|readString|readStringUntil)\s*\(/g;
+  let out = '', last = 0, m;
+  while ((m = re.exec(code))) {
+    const p0 = m.index + m[0].length - 1, p1 = matchParen(code, p0); if (p1 < 0) break;
+    out += code.slice(last, m.index) + '(yield* ' + code.slice(m.index, p1 + 1) + ')'; last = p1 + 1; re.lastIndex = p1 + 1;
+  }
+  code = out + code.slice(last);
+  /* Serial.print(Serial.read()) imprime el número, no la letra */
+  code = code.replace(/\b(Serial\d?\.print(?:ln)?\s*\(\s*)(Serial\d?\.(?:read|peek)\s*\(\s*\))(\s*[,)])/g, '$1__ord($2)$3');
+  /* EEPROM.get(dir, var) / EEPROM.put(dir, valor): hace falta el tipo para saber cuántos bytes son */
+  code = code.replace(/\bEEPROM\.get\s*\(\s*([^,()]+(?:\([^()]*\))?[^,()]*)\s*,\s*(\w+)\s*\)/g, (mm, a, v) => `${v} = EEPROM.__get(${a}, "${typeOf(code, v) || 'int'}")`);
+  code = code.replace(/\bEEPROM\.put\s*\(\s*([^,()]+(?:\([^()]*\))?[^,()]*)\s*,\s*([^;]+?)\s*\)\s*;/g, (mm, a, v) => `EEPROM.__put(${a}, ${v}, "${/^\w+$/.test(v) && typeOf(code, v) || (/\d\.\d|\d[eE]-?\d/.test(v) ? 'float' : 'int')}");`);
+  /* Preferences prefs;  ->  const prefs = __prefs(); */
+  code = code.replace(/\bPreferences\s+(\w+)\s*;/g, (mm, n) => `const ${n} = __prefs();`);
+  return code;
+});
+
+/* ---------- tipos para EEPROM.get/put ---------- */
+const SZ = (ty, uno) => ({ char: 1, byte: 1, bool: 1, boolean: 1, int8_t: 1, uint8_t: 1, short: 2, int16_t: 2, uint16_t: 2, word: 2, int: uno ? 2 : 4, long: 4, 'long long': 8, int32_t: 4, uint32_t: 4, uint64_t: 8, size_t: uno ? 2 : 4, float: 4, double: uno ? 4 : 8 }[ty] || 4);
+const enc = (v, ty, uno) => { const n = SZ(ty, uno), b = new DataView(new ArrayBuffer(n)); v = typeof v === 'string' && v.length === 1 ? v.charCodeAt(0) : Number(v);
+  if (ty === 'float') b.setFloat32(0, v, true); else if (ty === 'double' && n === 8) b.setFloat64(0, v, true); else if (ty === 'double') b.setFloat32(0, v, true);
+  else { v = Math.trunc(v) || 0; if (n === 1) b.setUint8(0, v & 255); else if (n === 2) b.setUint16(0, v & 65535, true); else if (n === 4) b.setUint32(0, v >>> 0, true); else b.setBigUint64(0, BigInt.asUintN(64, BigInt(v)), true); }
+  return [...new Uint8Array(b.buffer)]; };
+const dec = (bytes, ty, uno) => { const n = SZ(ty, uno), b = new DataView(new ArrayBuffer(n)); bytes.forEach((x, i) => b.setUint8(i, x));
+  if (ty === 'float' || (ty === 'double' && n === 4)) return b.getFloat32(0, true); if (ty === 'double') return b.getFloat64(0, true);
+  const sg = !/^(u|byte|word|size_t)/.test(ty) && ty !== 'char' ? 1 : 0;
+  if (n === 1) return sg ? b.getInt8(0) : b.getUint8(0); if (n === 2) return sg ? b.getInt16(0, true) : b.getUint16(0, true); if (n === 4) return sg ? b.getInt32(0, true) : b.getUint32(0, true); return Number(sg ? b.getBigInt64(0, true) : b.getBigUint64(0, true)); };
+
+/* ---------- funciones que ve el programa ---------- */
+M.rhook.push((R, me) => {
+  const UNO = me.board === 'UNO';
+  /* --- Serial de entrada --- */
+  me.rx = []; me.rxLast = 0; me.baud = 9600; me.rxTimeout = 1.0; me.rxCap = UNO ? 64 : 256;
+  const S = R.Serial, ready = () => me.rx.length && me.rx[0].at <= me.t;
+  S.begin = (b) => { me.baud = +b > 0 ? +b : 9600; };
+  S.end = () => { };
+  S.available = () => { let n = 0; for (const x of me.rx) { if (x.at <= me.t) n++; else break; } return n; };
+  S.read = () => { if (!ready()) return -1; return me.rx.shift().c; };
+  S.peek = () => ready() ? me.rx[0].c : -1;
+  S.setTimeout = (ms) => { me.rxTimeout = Math.max(0, ms) / 1000; };
+  S.flush = () => { };
+  /* espera a que haya un carácter hasta agotar el tiempo; devuelve el carácter o null */
+  const wait = function* () { const t0 = me.t; while (!ready()) { if (me.t - t0 >= me.rxTimeout) return null; yield 2e-4; } return me.rx[0].c; };
+  const isD = (c) => c >= '0' && c <= '9';
+  /* como en Arduino: descarta lo que no sea cifra y deja sin consumir el primer carácter que no lo es */
+  S.parseInt = function* () { let c;
+    for (;;) { c = yield* wait(); if (c === null) return 0; if (c === '-' || isD(c)) break; me.rx.shift(); }
+    let s = ''; for (;;) { c = yield* wait(); if (c === null || !(isD(c) || (c === '-' && s === ''))) break; s += c; me.rx.shift(); }
+    return s === '-' || s === '' ? 0 : parseInt(s, 10); };
+  S.parseFloat = function* () { let c;
+    for (;;) { c = yield* wait(); if (c === null) return 0; if (c === '-' || c === '.' || isD(c)) break; me.rx.shift(); }
+    let s = '', dot = false; for (;;) { c = yield* wait(); if (c === null) break; if (isD(c) || (c === '-' && s === '') || (c === '.' && !dot)) { if (c === '.') dot = true; s += c; me.rx.shift(); } else break; }
+    const v = parseFloat(s); return isNaN(v) ? 0 : v; };
+  S.readString = function* () { let s = ''; for (;;) { const c = yield* wait(); if (c === null) return s; s += c; me.rx.shift(); } };
+  S.readStringUntil = function* (t) { let s = ''; t = typeof t === 'number' ? String.fromCharCode(t) : t; for (;;) { const c = yield* wait(); if (c === null) return s; me.rx.shift(); if (c === t) return s; s += c; } };
+  R.__ord = (x) => typeof x === 'string' ? x.charCodeAt(0) : x;
+  /* texto que llega desde el monitor: cada carácter tarda 10 bits / baudios en llegar */
+  me.rxSend = (txt) => { let at = Math.max(me.rxLast, me.t); let drop = 0;
+    for (const ch of String(txt)) { if (me.rx.length >= me.rxCap) { drop++; continue; } at += 10 / me.baud; me.rx.push({ c: ch, at }); }
+    me.rxLast = at; return drop; };
+
+  /* --- interrupciones --- */
+  me.isr = {}; me.noint = false; me.pend = {};
+  const MODE = UNO ? { LOW: 0, CHANGE: 1, FALLING: 2, RISING: 3 } : { RISING: 1, FALLING: 2, CHANGE: 3, ONLOW: 4, ONHIGH: 5 };
+  Object.assign(R, UNO ? { CHANGE: 1, FALLING: 2, RISING: 3 } : { RISING: 1, FALLING: 2, CHANGE: 3, ONLOW: 4, ONHIGH: 5 });
+  const pinOf = (x) => UNO && (x === 0 || x === 1) ? x + 2 : x;      // estilo antiguo: interrupción 0 = pin 2, 1 = pin 3
+  R.digitalPinToInterrupt = (p) => p;
+  R.attachInterrupt = (p, fn, mode) => { p = pinOf(p);
+    if (typeof fn !== 'function') return;
+    if (UNO && p !== 2 && p !== 3) { me.note('attachInterrupt: en la UNO solo los pines 2 y 3 admiten interrupción (el pin ' + p + ' no).'); return; }
+    if (me.idxOf[p] === undefined) { me.note('attachInterrupt: el pin ' + p + ' no existe en esta placa.'); return; }
+    me.isr[p] = { fn, mode, last: (me.pm[p] === 2 || me.inl[p]) ? 1 : 0, since: me.ns }; };
+  R.detachInterrupt = (p) => { delete me.isr[pinOf(p)]; };
+  R.noInterrupts = () => { me.noint = true; }; R.interrupts = () => { me.noint = false; };
+  R.cli = R.noInterrupts; R.sei = R.interrupts;
+  void MODE;
+
+  /* --- EEPROM --- */
+  const st = () => { const b = me.store; if (!b) return null; return b.eeprom || (b.eeprom = {}); };
+  const N = UNO ? 1024 : 4096;
+  me.eepBegun = UNO; me.eepSize = UNO ? 1024 : 0; me.eepRam = null;
+  const eRd = (a) => { a = Math.trunc(a); if (a < 0 || a >= (UNO ? 1024 : me.eepSize)) return UNO ? 255 : 0; if (UNO) { const s = st(); return s && s[a] !== undefined ? s[a] : 255; } return me.eepRam[a]; };
+  const eWr = (a, v) => { a = Math.trunc(a); v = (typeof v === 'string' ? v.charCodeAt(0) : Math.trunc(v)) & 255; if (a < 0 || a >= (UNO ? 1024 : me.eepSize)) return;
+    if (UNO) { const s = st(); if (!s) return; if (v === 255) delete s[a]; else s[a] = v; } else me.eepRam[a] = v; };
+  const need = () => { if (UNO || me.eepBegun) return true; if (!me.eepWarned) { me.eepWarned = 1; me.note('EEPROM: llama a EEPROM.begin(tamaño) antes de leer o escribir (en el ESP32 es obligatorio).'); } return false; };
+  const E = {
+    begin: (n) => { if (UNO) return true; me.eepSize = Math.max(1, Math.min(N, Math.trunc(n) || 0)); me.eepBegun = true; const s = st() || {}; me.eepRam = new Array(me.eepSize).fill(0).map((_, i) => s[i] !== undefined ? s[i] : 255); return true; },
+    read: (a) => need() ? eRd(a) : 0, write: (a, v) => { if (need()) eWr(a, v); }, update: (a, v) => { if (need() && eRd(a) !== ((typeof v === 'string' ? v.charCodeAt(0) : Math.trunc(v)) & 255)) eWr(a, v); },
+    length: () => UNO ? 1024 : me.eepSize, commit: () => { if (UNO || !need()) return true; const s = st(); if (!s) return false; for (let i = 0; i < me.eepSize; i++) { if (me.eepRam[i] === 255) delete s[i]; else s[i] = me.eepRam[i]; } return true; },
+    end: () => { E.commit(); }, isValid: () => true,
+    readByte: (a) => E.read(a), writeByte: (a, v) => E.write(a, v),
+    __get: (a, ty) => { if (!need()) return 0; const n = SZ(ty, UNO), b = []; for (let i = 0; i < n; i++) b.push(eRd(a + i)); return dec(b, ty, UNO); },
+    __put: (a, v, ty) => { if (!need()) return; enc(v, ty, UNO).forEach((x, i) => { const p = Math.trunc(a) + i; if (!UNO || eRd(p) !== x) eWr(p, x); }); }
+  };
+  Object.defineProperty(E, 'length', { get: () => UNO ? 1024 : me.eepSize, configurable: true });
+  /* EEPROM[i] como lectura y escritura */
+  R.EEPROM = new Proxy(E, { get: (t, k) => (typeof k === 'string' && /^\d+$/.test(k)) ? E.read(+k) : t[k], set: (t, k, v) => { if (typeof k === 'string' && /^\d+$/.test(k)) { E.write(+k, v); return true; } t[k] = v; return true; } });
+
+  /* --- Preferences (ESP32) --- */
+  R.__prefs = () => { let ns = null, ro = false; const s = () => { const b = me.store; if (!b) return null; const n = b.nvs || (b.nvs = {}); return ns === null ? null : (n[ns] || (n[ns] = {})); };
+    const ok = () => { if (ns === null) { if (!me.prefWarned) { me.prefWarned = 1; me.note('Preferences: llama a prefs.begin("espacio", false) antes de usarlas.'); } return false; } return true; };
+    const put = (k, v) => { if (!ok() || ro) return 0; const o = s(); if (!o) return 0; o[k] = v; return typeof v === 'string' ? v.length : 4; };
+    const get = (k, d) => { if (!ok()) return d; const o = s(); return o && o[k] !== undefined ? o[k] : d; };
+    const P = { begin: (n, r) => { ns = String(n).slice(0, 15); ro = !!r; return true; }, end: () => { ns = null; },
+      clear: () => { if (ok() && !ro) { const o = s(); if (o) for (const k in o) delete o[k]; } return true; }, remove: (k) => { if (ok() && !ro) { const o = s(); if (o) delete o[k]; } return true; },
+      isKey: (k) => { if (!ok()) return false; const o = s(); return !!o && o[k] !== undefined; },
+      getString: (k, d) => get(k, d === undefined ? '' : d), putString: put };
+    ['Int', 'UInt', 'Long', 'ULong', 'Short', 'UShort', 'Char', 'UChar', 'Bool', 'Float', 'Double', 'Bytes'].forEach(t => { P['put' + t] = put; P['get' + t] = (k, d) => get(k, d === undefined ? 0 : d); });
+    return P; };
+});
+
+/* ---------- ejemplos ---------- */
+const plat = (p) => p.AN === 'A0';
+M.EXAMPLE_LIST.push(
+  { id: 'serie_led', title: '29 · Serie: encender el LED desde el monitor (Serial.read)', code: (p) => `// Escribe 1 (encender) o 0 (apagar) en el cuadro de debajo del monitor serie y pulsa Enviar.
+// Circuito: pin ${p.L} → resistencia 330 Ω → LED → GND
+const int LED = ${p.L};
+
+void setup() {
+  pinMode(LED, OUTPUT);
+  Serial.begin(9600);
+  Serial.println("Escribe 1 (encender) o 0 (apagar)");
+}
+
+void loop() {
+  if (Serial.available() > 0) {        // ¿ha llegado algún carácter?
+    char c = Serial.read();            // lo lee (y lo saca del búfer)
+    if (c == '1') {
+      digitalWrite(LED, HIGH);
+      Serial.println("LED encendido");
+    } else if (c == '0') {
+      digitalWrite(LED, LOW);
+      Serial.println("LED apagado");
+    }
+  }
+}` },
+  { id: 'serie_num', title: '30 · Serie: brillo del LED con un número (parseInt)', code: (p) => `// Escribe un número de 0 a 255 en el monitor serie y el LED tomará ese brillo (PWM).
+// Circuito: pin ${p.PWM} → resistencia 330 Ω → LED → GND
+// Ojo: parseInt() espera hasta 1 s a que termine el número. Si envías con «Nueva línea»,
+// el salto de línea queda en el búfer y hay que vaciarlo, o la vuelta siguiente leerá un 0.
+const int LED = ${p.PWM};
+
+void setup() {
+  pinMode(LED, OUTPUT);
+  Serial.begin(9600);
+  Serial.println("Brillo (0-255):");
+}
+
+void loop() {
+  if (Serial.available() > 0) {
+    int valor = Serial.parseInt();
+    while (Serial.available() > 0) Serial.read();   // vacía lo que sobre (el salto de línea)
+    valor = constrain(valor, 0, 255);
+    analogWrite(LED, valor);
+    Serial.print("Brillo = ");
+    Serial.println(valor);
+  }
+}` },
+  { id: 'irq', title: '31 · Interrupción: contador con pulsador (attachInterrupt)', code: (p) => `// Cuenta pulsaciones con una interrupción externa: el programa principal no pregunta por el botón.
+// Circuito: pin ${p.B} → pulsador → GND${plat(p) ? ' (en la UNO solo valen los pines 2 y 3)' : ''}
+//           pin ${p.L} → resistencia 330 Ω → LED → GND
+const int BOTON = ${p.B};
+const int LED = ${p.L};
+volatile int cuenta = 0;                 // volatile: la modifica la interrupción
+volatile unsigned long ultima = 0;
+
+${plat(p) ? '' : 'IRAM_ATTR '}void contar() {                    // rutina de servicio: corta y sin delay()
+  if (millis() - ultima > 50) {          // antirrebote
+    ultima = millis();
+    cuenta++;
+    digitalWrite(LED, !digitalRead(LED));
+  }
+}
+
+void setup() {
+  pinMode(BOTON, INPUT_PULLUP);
+  pinMode(LED, OUTPUT);
+  Serial.begin(9600);
+  attachInterrupt(digitalPinToInterrupt(BOTON), contar, FALLING);
+}
+
+void loop() {
+  Serial.print("Pulsaciones: ");
+  Serial.println(cuenta);
+  delay(1000);                           // aunque el programa esté dormido, el botón se atiende
+}` },
+  { id: 'eeprom', title: '32 · EEPROM: el LED recuerda su estado', code: (p) => `// Cada pulsación cambia el LED y guarda su estado en la EEPROM. Al volver a compilar
+// (como si se reiniciara la placa) el LED recupera el estado que tenía.
+// Circuito: pin ${p.B} → pulsador → GND;  pin ${p.L} → resistencia 330 Ω → LED → GND
+#include <EEPROM.h>
+const int BOTON = ${p.B};
+const int LED = ${p.L};
+const int DIR = 0;                       // dirección de la EEPROM donde se guarda el estado
+int estado = 0;
+int anterior = HIGH;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(BOTON, INPUT_PULLUP);
+  pinMode(LED, OUTPUT);
+${plat(p) ? '' : '  EEPROM.begin(16);                      // en el ESP32 hay que reservar la memoria\n'}  estado = EEPROM.read(DIR);             // una posición sin escribir devuelve 255
+  if (estado > 1) estado = 0;
+  digitalWrite(LED, estado);
+  Serial.print("Estado recuperado: ");
+  Serial.println(estado);
+}
+
+void loop() {
+  int lectura = digitalRead(BOTON);
+  if (lectura == LOW && anterior == HIGH) {
+    estado = 1 - estado;
+    digitalWrite(LED, estado);
+    EEPROM.update(DIR, estado);          // update() solo escribe si el valor cambia
+${plat(p) ? '' : '    EEPROM.commit();                     // en el ESP32 no se guarda hasta hacer commit()\n'}    Serial.print("Estado guardado: ");
+    Serial.println(estado);
+  }
+  anterior = lectura;
+  delay(30);
+}` },
+  { id: 'prefs', title: '33 · Preferences: contador de arranques (ESP32)', esp: true, code: () => `// Preferences guarda pares clave-valor en la memoria no volátil del ESP32.
+// Cada vez que pulsas «Compilar y simular» el programa arranca de nuevo y el contador sube.
+#include <Preferences.h>
+Preferences prefs;
+
+void setup() {
+  Serial.begin(115200);
+  prefs.begin("emi", false);             // espacio de nombres «emi», lectura y escritura
+  int arranques = prefs.getInt("arranques", 0);
+  arranques++;
+  prefs.putInt("arranques", arranques);
+  Serial.print("Arranques: ");
+  Serial.println(arranques);
+  prefs.end();
+}
+
+void loop() {
+}` }
+);
+
+/* ---------- McuCtl: avisos del simulador, almacén persistente e interrupciones ---------- */
+const P = M.McuCtl.prototype;
+P.note = function (msg) { this.notes = this.notes || []; if (!this.notes.includes(msg)) { this.notes.push(msg); this.sprint('\n⚠ ' + msg + '\n'); } };
+const sample0 = P.sample;
+P.sample = function (levels, t, sim) {
+  if (this.running && this.isr && Object.keys(this.isr).length) {
+    this.t = t - this.t0; this.sim = sim;
+    for (const k in this.idxOf) this.inl[k] = (this.dead && this.dead.has(k)) ? 0 : levels[this.idxOf[k]];
+    for (const k in this.isr) {
+      const q = this.isr[k], L = this.inl[k] ? 1 : 0, md = q.mode, up = this.board === 'UNO';
+      if (this.ns - q.since < 4) { q.last = L; continue; }          // el solver tarda unos pasos en reflejar las resistencias de pull-up
+      const rise = L === 1 && q.last === 0, fall = L === 0 && q.last === 1; q.last = L;
+      const edge = up ? (md === 3 ? rise : md === 2 ? fall : md === 1 ? (rise || fall) : false) : (md === 1 ? rise : md === 2 ? fall : md === 3 ? (rise || fall) : false);
+      const lvl = up ? (md === 0 && L === 0) : (md === 4 ? L === 0 : md === 5 ? L === 1 : false);
+      if (edge || lvl) this.pend[k] = true;
+    }
+    if (!this.noint) for (const k in this.pend) { delete this.pend[k]; const q = this.isr[k]; if (q) this.runIsr(q.fn); if (!this.running) break; }
+  }
+  return sample0.call(this, levels, t, sim);
+};
+/* una rutina de interrupción se ejecuta de principio a fin, sin ceder el control (como en el micro real) */
+P.runIsr = function (fn) { try { const g = fn(); if (g && typeof g.next === 'function') { let n = 0; for (;;) { const r = g.next(); if (r.done) break; if (++n > 200000) throw new Error('la rutina de interrupción no termina'); } } }
+  catch (e) { this.err = 'Error en la interrupción: ' + e.message; this.running = false; } };
+})(typeof window !== 'undefined' ? window : globalThis);
+
 /* Ejemplos del proyecto eXploraVTOL (solo ESP32-S3): un programa y un montaje por sensor, y el pod completo. */
 (function (root) {
 'use strict';
@@ -4862,8 +5159,8 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, 
 /* ---- vocabulario ---- */
 const CONTROL = 'if else for while do switch case default break continue return goto'.split(' ');
 const TYPES = 'void int long short char byte float double bool boolean unsigned signed const static volatile String uint8_t uint16_t uint32_t uint64_t int8_t int16_t int32_t size_t word LiquidCrystal LiquidCrystal_I2C'.split(' ');
-const CONSTS = 'HIGH LOW INPUT OUTPUT INPUT_PULLUP LED_BUILTIN true false PI DEC HEX BIN OCT A0 A1 A2 A3 A4 A5 NULL'.split(' ');
-const OBJECTS = ['Serial'];
+const CONSTS = 'HIGH LOW INPUT OUTPUT INPUT_PULLUP LED_BUILTIN true false PI DEC HEX BIN OCT A0 A1 A2 A3 A4 A5 NULL RISING FALLING CHANGE ONLOW ONHIGH'.split(' ');
+const OBJECTS = ['Serial', 'EEPROM'];
 /* [nombre, firma, descripción] */
 const FUNCS = [
   ['pinMode', '(pin, modo)', 'Configura un pin como INPUT, OUTPUT o INPUT_PULLUP'],
@@ -4886,10 +5183,12 @@ const FUNCS = [
   ['lowByte', '(x)', 'Byte bajo'], ['highByte', '(x)', 'Byte alto'],
   ['sprintf', '(buf, formato, ...)', 'Formatea texto: %d %02d %s %c %x %f'],
   ['strlen', '(texto)', 'Longitud de una cadena'],
-  ['tone', '(pin, frecuencia)', 'Genera un tono (no simulado)'], ['noTone', '(pin)', 'Detiene el tono (no simulado)'],
+  ['tone', '(pin, frecuencia)', 'Genera un tono en un pin'], ['noTone', '(pin)', 'Detiene el tono'],
+  ['attachInterrupt', '(digitalPinToInterrupt(pin), rutina, modo)', 'Ejecuta la rutina cuando cambia el pin: RISING, FALLING, CHANGE, LOW'], ['detachInterrupt', '(digitalPinToInterrupt(pin))', 'Quita la interrupción de ese pin'], ['noInterrupts', '()', 'Desactiva las interrupciones'], ['interrupts', '()', 'Vuelve a activarlas'], ['digitalPinToInterrupt', '(pin)', 'Número de interrupción de un pin'],
   ['setup', '()', 'Se ejecuta una vez al arrancar'], ['loop', '()', 'Se repite indefinidamente']
 ];
-const SERIAL = [['begin', '(baudios)', 'Abre el puerto serie'], ['print', '(valor)', 'Escribe sin salto de línea'], ['println', '(valor)', 'Escribe con salto de línea'], ['write', '(byte)', 'Escribe un byte/carácter'], ['available', '()', 'Bytes disponibles (no simulado)'], ['read', '()', 'Lee un byte (no simulado)']];
+const SERIAL = [['begin', '(baudios)', 'Abre el puerto serie'], ['print', '(valor)', 'Escribe sin salto de línea'], ['println', '(valor)', 'Escribe con salto de línea'], ['write', '(byte)', 'Escribe un byte/carácter'], ['available', '()', 'Caracteres recibidos que aún no has leído'], ['read', '()', 'Lee un carácter recibido (-1 si no hay)'], ['peek', '()', 'Mira el siguiente carácter sin sacarlo'], ['parseInt', '()', 'Lee un número entero (espera hasta 1 s)'], ['parseFloat', '()', 'Lee un número decimal (espera hasta 1 s)'], ['readString', '()', 'Lee todo lo recibido hasta agotar el tiempo'], ['readStringUntil', "(carácter)", 'Lee hasta el carácter indicado'], ['setTimeout', '(ms)', 'Tiempo máximo de espera de las lecturas']];
+const EEPR = [['read', '(dirección)', 'Lee un byte (255 si nunca se escribió)'], ['write', '(dirección, byte)', 'Escribe un byte'], ['update', '(dirección, byte)', 'Escribe solo si el valor cambia'], ['get', '(dirección, variable)', 'Lee una variable completa'], ['put', '(dirección, valor)', 'Guarda una variable completa'], ['length', '()', 'Tamaño de la EEPROM en bytes'], ['begin', '(tamaño)', 'Reserva memoria (solo ESP32)'], ['commit', '()', 'Graba los cambios (solo ESP32)']];
 const LCD = [['begin', '(columnas, filas)', 'Inicializa la pantalla'], ['setCursor', '(columna, fila)', 'Coloca el cursor'], ['print', '(valor)', 'Escribe en la pantalla'], ['write', '(carácter)', 'Escribe un carácter'], ['clear', '()', 'Borra la pantalla'], ['home', '()', 'Cursor a (0,0)'], ['backlight', '()', 'Enciende la retroiluminación'], ['noBacklight', '()', 'Apaga la retroiluminación'], ['display', '()', 'Muestra el contenido'], ['noDisplay', '()', 'Oculta el contenido'], ['cursor', '()', 'Muestra el cursor'], ['noCursor', '()', 'Oculta el cursor'], ['blink', '()', 'Cursor parpadeante'], ['noBlink', '()', 'Sin parpadeo']];
 /* plantillas: «|» marca dónde queda el cursor */
 const SNIPS = [
@@ -4902,13 +5201,15 @@ const SNIPS = [
   ['setup', 'void setup()', 'void setup() {\n  |\n}'],
   ['loop', 'void loop()', 'void loop() {\n  |\n}'],
   ['serial', 'abrir el serie', 'Serial.begin(9600);'],
+  ['leerserie', 'leer un carácter del serie', 'if (Serial.available() > 0) {\n  char c = Serial.read();\n  |\n}'],
+  ['isr', 'interrupción externa', 'volatile int cuenta = 0;\n\nvoid rutina() {\n  cuenta++;\n}\n\n// en setup(): attachInterrupt(digitalPinToInterrupt(|), rutina, FALLING);'],
   ['lcd', 'declarar una LCD', 'LiquidCrystal lcd(12, 11, 5, 4, A0, A1);']
 ];
-CE.WORDS = { CONTROL, TYPES, CONSTS, FUNCS, SERIAL, LCD };
+CE.WORDS = { CONTROL, TYPES, CONSTS, FUNCS, SERIAL, EEPR, LCD };
 
 const isW = (c) => /[A-Za-z0-9_]/.test(c);
 const fnSet = new Set(FUNCS.map(f => f[0])), ctl = new Set(CONTROL), typ = new Set(TYPES), cns = new Set(CONSTS), obj = new Set(OBJECTS);
-const methSet = new Set(SERIAL.concat(LCD).map(f => f[0]));
+const methSet = new Set(SERIAL.concat(EEPR, LCD).map(f => f[0]));
 const RX = /(\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|("(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?)|(^[ \t]*#[ \t]*\w+)|(\b0[xXbB][0-9A-Fa-f]+\b|\b\d+\.?\d*(?:[eE][-+]?\d+)?[uUlLfF]*\b)|([A-Za-z_]\w*)/gm;
 /* colores de Arduino IDE: control verde, tipos y constantes azul-verdoso, funciones naranja, comentarios gris */
 CE.highlight = function (src) {
@@ -5005,7 +5306,7 @@ class Editor {
     const add = (n, sig, desc, t, ins) => { if (!pre || n.toLowerCase().startsWith(pre)) res.push({ n, sig, desc, t, ins: ins || n }); };
     if (c.kind === 'm') {
       const lcds = new Set([...v.matchAll(/\bLiquidCrystal(?:_I2C)?\s+(\w+)/g)].map(x => x[1]));
-      const list = c.obj === 'Serial' ? SERIAL : lcds.has(c.obj) ? LCD : [];
+      const list = c.obj === 'Serial' ? SERIAL : c.obj === 'EEPROM' ? EEPR : lcds.has(c.obj) ? LCD : [];
       list.forEach(f => add(f[0], f[1], f[2], 'f', f[0] + (f[1] === '()' ? '()' : '(|)')));
     } else {
       if (!pre && !force) return [];
@@ -6227,6 +6528,9 @@ function buildGuide() {
   <li><b>Sensores</b>: potenciómetro, joystick KY-023, LDR, NTC 10 kΩ, TMP36, LM35, DHT11, DHT22, DS18B20, HC-SR04, PIR HC-SR501, humedad de suelo FC-28, gas MQ-2 y llama IR. <b>Actuadores</b>: servo SG90, zumbador activo y pasivo (suenan de verdad), módulo relé, motor DC y LED RGB.</li>
   <li><b>Programación</b>: en el editor de la placa funcionan <code>pulseIn</code>, <code>tone/noTone</code>, <code>analogWrite</code>, <code>Servo.h</code>, <code>DHT.h</code>, <code>OneWire.h</code> y <code>DallasTemperature.h</code>. Hay un ejemplo de cada sensor en la lista de ejemplos del editor.</li>
   <li><b>Buses I²C y SPI</b>: BMP280, MPU6050 y OLED SSD1306 (I²C: SDA/SCL del UNO = A4/A5, del ESP32-S3 = GPIO8/9) ADC MCP3008 y lector RFID RC522 (SPI; alimentado a 3,3 V, con la tarjeta elegida en un desplegable de la barra superior y botón «Acercar tarjeta» y librería MFRC522: UID, lectura/escritura de bloques y volcado). Cablea como en la realidad: el dispositivo solo responde si está alimentado y sus patillas van a los pines del bus. Se emulan a nivel de librería (Wire, SPI, Adafruit_BMP280, Adafruit_MPU6050, Adafruit_SSD1306, MCP3008), sin temporización de bits.</li>
+  <li><b>Entrada por el monitor serie</b>: escribe bajo el monitor y pulsa Enter (↑ repite lo anterior). Funcionan <code>Serial.available/read/peek</code>, <code>parseInt</code>, <code>parseFloat</code>, <code>readString</code>, <code>readStringUntil</code> y <code>setTimeout</code>. Los caracteres llegan con el retardo real de los baudios y el búfer es de 64 bytes (UNO) o 256 (ESP32). El selector de fin de línea hace lo mismo que el del IDE de Arduino: con «Nueva línea» el salto queda en el búfer tras un <code>parseInt</code> y la vuelta siguiente espera 1 s y lee 0, como en la placa real.</li>
+  <li><b>Interrupciones</b>: <code>attachInterrupt(digitalPinToInterrupt(pin), rutina, FALLING | RISING | CHANGE | LOW)</code>, <code>detachInterrupt</code>, <code>noInterrupts()</code> e <code>interrupts()</code>. En la UNO solo los pines 2 y 3 admiten interrupción (el monitor avisa si usas otro). La rutina se ejecuta de principio a fin: no uses <code>delay()</code> en ella y declara <code>volatile</code> lo que comparta con el programa. En el ESP32 puedes escribir <code>IRAM_ATTR</code>.</li>
+  <li><b>EEPROM y Preferences</b>: <code>EEPROM.read/write/update/get/put</code> y <code>EEPROM[i]</code>. La UNO tiene 1024 bytes y una posición sin escribir vale 255. En el ESP32 hay que llamar a <code>EEPROM.begin(n)</code> y los cambios no se guardan hasta <code>EEPROM.commit()</code>; también hay <code>Preferences</code> (<code>putInt/getInt</code>, <code>putString/getString</code>…). Los datos se guardan en el proyecto: sobreviven a «Compilar y simular», a guardar y abrir el archivo y al autoguardado. «Borrar EEPROM» los deja a 255.</li>
   <li><b>Editor de código</b>: «⤢ Ampliar» lo abre a casi toda la pantalla (con el monitor serie y la LCD al lado; Esc o «⤡ Reducir» vuelve); también puedes arrastrar la barra gris bajo el editor o usar ▲ ▼ para cambiar su alto.</li>
   <li><b>Arrastrar piezas</b>: se mueven con libertad; solo se «imantan» a un agujero cuando quedan a menos de unos 6 px. Una pieza que queda entre agujeros no conecta con nada.</li>
   <li><b>Protección</b>: los sensores y actuadores se queman si se alimentan por encima de su máximo absoluto (p. ej. DHT 6 V, TMP36 7 V) o con la polaridad invertida. En la placa, un pin con más de 5,5 V (UNO) o 3,6 V (ESP32-S3), o que maneje más de 40 mA durante un rato, queda dañado y deja de leer y escribir. Un LED sin resistencia se funde antes que el pin. Pulsa «Reiniciar» (barra de la protoboard) y todo vuelve a estar sano.</li>
@@ -6320,9 +6624,9 @@ function buildMcuPage() {
   m.innerHTML = `<div class="row"><label>Placa<select id="mcb"><option value="UNO">Arduino UNO</option><option value="ESP32">ESP32-S3 DevKitC-1</option></select></label><label>Ejemplos<select id="mcx"><option value="">— cargar ejemplo —</option>${Mcu.EXAMPLE_LIST.filter(e => !e.esp).map(e => `<option value="${e.id}">${esc(e.title)}</option>`).join('')}<optgroup label="Proyecto dron eXploraVTOL (ESP32-S3)">${Mcu.EXAMPLE_LIST.filter(e => e.esp).map(e => `<option value="${e.id}">${esc(e.title.replace(/^Dron · /, ''))}</option>`).join('')}</optgroup></select></label><span class="mcsz"><button class="b sm" id="mchide" title="Ocultar el panel de código (se vuelve a mostrar con «⌨ Código» o al pulsar la placa)">✕ Ocultar</button><button class="b sm" id="mcmax" title="Ampliar el editor a casi toda la pantalla (Esc para volver)">⤢ Ampliar</button><button class="b sm" id="mcdn" title="Editor más bajo">▲</button><button class="b sm" id="mcup" title="Editor más alto">▼</button></span></div>
     <div id="mced"></div><div class="ce-rz" id="mcrz" title="Arrastra para cambiar el alto del editor">⋯</div>
     <div class="row mcbtn"><button class="b prim" id="mcr" title="Compila el programa y lo ejecuta en la placa de la protoboard">▶ Compilar y simular</button><button class="b" id="mcs">❚❚ Detener</button><span id="mcst" class="mut"></span></div>
-    <div id="mcside"><div class="ch">Monitor serie</div><pre id="mcsr" class="serial"></pre><div class="row"><button class="b sm" id="mcsc">Borrar</button></div>
+    <div id="mcside"><div class="ch">Monitor serie</div><pre id="mcsr" class="serial"></pre><div class="row mcin"><input id="mcsi" type="text" placeholder="Escribe y pulsa Enter" autocomplete="off" spellcheck="false" title="Texto que recibe Serial.read(), Serial.parseInt()…"><select id="mcsl" title="Carácter que se añade al final de lo que envías (como en el monitor serie del IDE de Arduino)"><option value="">Sin ajuste de línea</option><option value="\n">Nueva línea</option><option value="\r">Retorno de carro</option><option value="\r\n">Ambos NL y CR</option></select><button class="b sm" id="mcss">Enviar</button></div><div class="row"><button class="b sm" id="mcsc">Borrar</button><button class="b sm" id="mcse" title="Deja la EEPROM (y las Preferences del ESP32) como recién fabricada: todo a 255">Borrar EEPROM</button></div>
     <div class="ch">Pantalla LCD 16×2 <span class="mut">(virtual, no usa pines)</span></div><div id="mclcd" class="lcd"></div><div class="mut" id="mcpins"></div></div>
-    <p class="mut sm">C++ de Arduino (subconjunto): variables, funciones, if/for/while, millis, delay, pinMode/digitalWrite/digitalRead, analogRead/Write, Serial, sprintf, LiquidCrystal. La división de enteros trunca como en C.</p>`;
+    <p class="mut sm">C++ de Arduino (subconjunto): variables, funciones, if/for/while, millis, delay, pinMode/digitalWrite/digitalRead, analogRead/Write, Serial (con entrada), attachInterrupt, EEPROM, sprintf, LiquidCrystal. La división de enteros trunca como en C.</p>`;
   App.mced = new CodeEd.Editor($('#mced'), { onInput: () => { const b = App.board.board.mcu; if (b) { b.code = $('#mcc').value; App.touch(); } } }); App.mced.ta.id = 'mcc';
   { const ed = $('#mced'), rz = $('#mcrz'), setH = (h) => { ed.style.height = Math.round(Math.max(120, Math.min(window.innerHeight * 0.9, h))) + 'px'; };
     rz.onpointerdown = (e) => { const y0 = e.clientY, h0 = ed.offsetHeight; rz.setPointerCapture(e.pointerId); rz.onpointermove = (ev) => setH(h0 + ev.clientY - y0); rz.onpointerup = () => { rz.onpointermove = null; rz.onpointerup = null; }; e.preventDefault(); };
@@ -6342,11 +6646,19 @@ function buildMcuPage() {
   $('#mcr').onclick = () => { const b = App.board.board.mcu; if (!b) return; save(); App.boardEd.changed(); if (!App.boardEd.running) { App.boardEd.running = true; const t = $('#pg-board [data-a=run]'); t.textContent = '❚❚ Pausar'; } App.touch(); };
   $('#mcs').onclick = () => { App.boardEd.running = false; const b = $('#pg-board [data-a=run]'); b.textContent = '▶ Simular'; };
   $('#mcsc').onclick = () => { if (App.mcuCtl) App.mcuCtl.serial = ''; };
+  { const inp = $('#mcsi'), hist = []; let hi = 0;
+    const send = () => { const c = App.mcuCtl, t = inp.value; if (!c || c.err || !c.rxSend) { App.toast('Primero pulsa «Compilar y simular».'); return; }
+      if (!App.boardEd.running) { App.toast('La simulación está detenida: pulsa «Compilar y simular».'); return; }
+      const d = c.rxSend(t + $('#mcsl').value); if (t) { hist.push(t); hi = hist.length; } inp.value = '';
+      if (d) App.toast('El búfer de entrada se llenó (' + c.rxCap + ' bytes): se perdieron ' + d + ' caracteres. Lee con Serial.read() más a menudo.'); };
+    $('#mcss').onclick = send;
+    inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); send(); } else if (e.key === 'ArrowUp' && hist.length) { hi = Math.max(0, hi - 1); inp.value = hist[hi]; e.preventDefault(); } else if (e.key === 'ArrowDown' && hist.length) { hi = Math.min(hist.length, hi + 1); inp.value = hist[hi] || ''; e.preventDefault(); } };
+    $('#mcse').onclick = () => { const b = App.board.board.mcu; if (!b) return; delete b.eeprom; delete b.nvs; App.touch(); App.toast('EEPROM borrada. Pulsa «Compilar y simular» para reiniciar el programa.'); }; }
 }
 const EXP_BOTH = { UNO: 1, ESP32: 1 };
 function attachMcu(part) {
   const b = App.board.board.mcu; if (!b) return;
-  const ctl = new Mcu.McuCtl(b.board, part, b.code || MCU_TEMPLATE, { onSerial: () => { } }); part.ctl = ctl; App.mcuCtl = ctl;
+  const ctl = new Mcu.McuCtl(b.board, part, b.code || MCU_TEMPLATE, { onSerial: () => { }, store: b }); part.ctl = ctl; App.mcuCtl = ctl;
   if (ctl.err) App.toast(ctl.err);
 }
 function refreshMcu(full) {
