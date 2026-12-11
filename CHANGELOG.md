@@ -5,6 +5,7 @@ El mismo historial está dentro del simulador, en **Ayuda → Novedades**.
 ## Versión 1.3 · Historial de versiones y nuevas placas (11 de diciembre de 2026)
 
 - Historial de versiones dentro de la ayuda (esta sección) y número de versión en la pantalla de inicio.
+- Nueva placa: Arduino Nano V3 (mismo micro que el UNO, con A6 y A7 solo analógicas); los ejemplos del UNO funcionan en ella.
 
 ## Versión 1.2 · Displays, IoT y herramientas de taller (10 y 11 de diciembre de 2026 (noche))
 

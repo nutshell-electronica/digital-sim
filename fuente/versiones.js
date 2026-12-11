@@ -5,7 +5,8 @@
 'use strict';
 const LISTA = [
   { v: '1.3', fecha: '11 de diciembre de 2026', titulo: 'Historial de versiones y nuevas placas', items: [
-    'Historial de versiones dentro de la ayuda (esta sección) y número de versión en la pantalla de inicio.'
+    'Historial de versiones dentro de la ayuda (esta sección) y número de versión en la pantalla de inicio.',
+    'Nueva placa: Arduino Nano V3 (mismo micro que el UNO, con A6 y A7 solo analógicas); los ejemplos del UNO funcionan en ella.'
   ] },
   { v: '1.2', fecha: '10 y 11 de diciembre de 2026 (noche)', titulo: 'Displays, IoT y herramientas de taller', items: [
     'Tira y anillos NeoPixel (WS2812) con la librería Adafruit_NeoPixel; avisa si mandas datos de 3,3 V a una tira de 5 V.',

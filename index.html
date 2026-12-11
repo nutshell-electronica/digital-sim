@@ -1139,7 +1139,7 @@ UI.HELP = {
   D7_b: 'Display de 7 segmentos 5161 (ánodo común) o 5163 (cátodo común). Cada segmento necesita su resistencia.', WIRE: 'Cable: arrastra de un agujero a otro. Pulsa en un punto del cable para crear un codo y arrástralo. Doble clic para cambiar el color.',
   IC: 'Circuito integrado DIP. Se monta a caballo del canal central, con la muesca a la izquierda (pata 1 abajo a la izquierda).', DMM: 'Multímetro: tensión (V), corriente (A, en serie) o resistencia (Ω, sin tensión en el circuito). Se cambia con doble clic.',
   LP: 'Sonda lógica en forma de lápiz: la punta se pincha en cualquier agujero. Las pinzas van a alimentación.', LA: 'Analizador lógico de 8 canales: solo se conectan los canales que vayas a usar, más masa.', MB102: 'Fuente MB102 para protoboard: jumpers de 3,3 V/5 V por cada carril y interruptor. Entrada por jack o USB.',
-  UNO: 'Arduino UNO (ATmega328P, 5 V). Sus pines se conectan a la placa con cables.', ESP32: 'ESP32-S3 DevKitC-1 (3,3 V). No tolera 5 V en sus pines.'
+  UNO: 'Arduino UNO (ATmega328P, 5 V). Sus pines se conectan a la placa con cables.', NANO: 'Arduino Nano (ATmega328P, 5 V): el mismo micro que el UNO en pequeño, con A6 y A7 (solo analógicas).', ESP32: 'ESP32-S3 DevKitC-1 (3,3 V). No tolera 5 V en sus pines.'
 };
 const svgw = (inner) => `<svg class="th" viewBox="0 0 60 36" aria-hidden="true">${inner}</svg>`;
 const bandsFor = ['#8a5a2b', '#1F2421', '#B8432F'];
@@ -1160,7 +1160,7 @@ UI.boardThumb = function (t) {
     case 'LP': return svgw(`<path d="M6,31 L16,26 L16,20 L52,10 L52,18 L16,28" fill="none"/><polygon points="4,32 14,22 18,26" fill="#aaa" stroke="#222"/><rect x="12" y="14" width="42" height="9" rx="4" transform="rotate(-25 33 18)" fill="#E0B02A" stroke="#222"/><circle cx="45" cy="14" r="2" fill="#B8432F"/>`);
     case 'LA': return svgw(`<rect x="8" y="4" width="30" height="20" rx="3" fill="#3b4a5a" stroke="#222"/>` + Array.from({ length: 8 }, (_, i) => `<path d="M${38} ${7 + i * 2} q10,${(i - 4) * 2} 18,${i * 1.2 + 4}" fill="none" stroke="${i % 2 ? '#B85D34' : '#555'}" stroke-width="1.2"/>`).join('') + `<text x="23" y="17" text-anchor="middle" font-size="7" fill="#eee">LA8</text>`);
     case 'MB102': return svgw(`<rect x="6" y="6" width="48" height="24" rx="2" fill="#2d6a4f" stroke="#111"/><rect x="2" y="10" width="10" height="12" fill="#222"/><rect x="38" y="10" width="12" height="7" fill="#999"/><rect x="38" y="20" width="12" height="7" fill="#999"/><text x="25" y="22" font-size="6" fill="#fff" text-anchor="middle">MB102</text>`);
-    case 'MCU': return arg === 'UNO' ? svgw(`<rect x="4" y="6" width="52" height="24" rx="3" fill="#00878F" stroke="#111"/><rect x="2" y="9" width="10" height="9" fill="#999"/><rect x="2" y="22" width="9" height="7" fill="#222"/><rect x="26" y="15" width="16" height="6" fill="#222"/><text x="40" y="12" font-size="5" fill="#fff" text-anchor="middle">UNO</text>`) : arg === 'ESP32' ? svgw(`<rect x="12" y="2" width="36" height="32" rx="3" fill="#222" stroke="#000"/><rect x="18" y="4" width="24" height="12" fill="#bbb"/><text x="30" y="28" font-size="6" fill="#ddd" text-anchor="middle">ESP32</text>`) : svgw(`<line x1="14" y1="8" x2="46" y2="28" stroke="#B8432F" stroke-width="3"/><line x1="46" y1="8" x2="14" y2="28" stroke="#B8432F" stroke-width="3"/>`);
+    case 'MCU': return arg === 'NANO' ? svgw(`<rect x="8" y="10" width="44" height="16" rx="2" fill="#1b4f9c" stroke="#111"/><rect x="5" y="14" width="7" height="8" fill="#bbb"/><rect x="24" y="13" width="9" height="9" fill="#222" transform="rotate(45 28.5 17.5)"/><rect x="12" y="10" width="38" height="2" fill="#111"/><rect x="12" y="24" width="38" height="2" fill="#111"/>`) : arg === 'UNO' ? svgw(`<rect x="4" y="6" width="52" height="24" rx="3" fill="#00878F" stroke="#111"/><rect x="2" y="9" width="10" height="9" fill="#999"/><rect x="2" y="22" width="9" height="7" fill="#222"/><rect x="26" y="15" width="16" height="6" fill="#222"/><text x="40" y="12" font-size="5" fill="#fff" text-anchor="middle">UNO</text>`) : arg === 'ESP32' ? svgw(`<rect x="12" y="2" width="36" height="32" rx="3" fill="#222" stroke="#000"/><rect x="18" y="4" width="24" height="12" fill="#bbb"/><text x="30" y="28" font-size="6" fill="#ddd" text-anchor="middle">ESP32</text>`) : svgw(`<line x1="14" y1="8" x2="46" y2="28" stroke="#B8432F" stroke-width="3"/><line x1="46" y1="8" x2="14" y2="28" stroke="#B8432F" stroke-width="3"/>`);
   }
   return svgw('');
 };
@@ -2502,7 +2502,7 @@ S.fromKarnaugh = function (funcs, names, n, o = {}) {
 root.Schem = S;
 })(window);
 
-/* Dibujo realista de las placas (vista superior, a escala 26 px = 2,54 mm). Arduino UNO R3 (A000066) y ESP32-S3-DevKitC-1. */
+/* Dibujo realista de las placas (vista superior, a escala 26 px = 2,54 mm). Arduino UNO R3 (A000066), Arduino Nano V3 y ESP32-S3-DevKitC-1. */
 (function (root) {
 'use strict';
 const S = 26 / 2.54, T = '#0a8791', TD = '#06646c', TL = '#1aa3ad', WH = '#f4f6f4', MET = '#c9ccd0', MD = '#8c9196';
@@ -2592,7 +2592,28 @@ function esp(X, Y, L, rgbOn) {
   s += txt(23, 17.4, 'ESP32-S3-DevKitC-1', 10, WH, 'font-weight="700" opacity=".92"') + txt(23, 19.7, 'v1.0', 6.5, WH, 'opacity=".7"');
   return s;
 }
-root.MCUArt = { uno, esp, S };
+/* ------------------------------------------------ Arduino Nano V3: 43,2 × 18 mm, mini-USB a la izquierda, 2 × 15 pines ---- */
+function nano(X, Y, L) {
+  const { P, rect, circ, txt, line } = ctxOf(X, Y), W = 43.2, H = 19.5; let s = '';
+  const B = '#1b4f9c', BD = '#0f3570';
+  s += `<rect x="${X}" y="${Y}" width="${f(W * S)}" height="${f(H * S)}" rx="${f(0.8 * S)}" fill="${B}" stroke="${BD}" stroke-width="2.4"/>`;
+  [[1.3, 1.3], [W - 1.3, 1.3], [1.3, H - 1.3], [W - 1.3, H - 1.3]].forEach(q => s += circ(q[0], q[1], .75, '#0b2a55', `stroke="#d7b04a" stroke-width="1.4"`));
+  // mini-USB
+  s += rect(-1.6, H / 2 - 3.9, 9.2, 7.8, MET, `stroke="${MD}" stroke-width="1.2"`, .5) + rect(-1.6, H / 2 - 2.2, 2.2, 4.4, '#55595e', '', .3);
+  // ATmega328P TQFP-32 girado 45°
+  { const [cx, cy] = P(24, H / 2), d = 7 * S / 2; s += `<g transform="rotate(45 ${cx} ${cy})">` + Array.from({ length: 8 }, (_, i) => { const o = -d + (i + .5) * (2 * d / 8); return `<rect x="${f(cx + o - 1.5)}" y="${f(cy - d - 6)}" width="3" height="6" fill="${MET}"/><rect x="${f(cx + o - 1.5)}" y="${f(cy + d)}" width="3" height="6" fill="${MET}"/><rect x="${f(cx - d - 6)}" y="${f(cy + o - 1.5)}" width="6" height="3" fill="${MET}"/><rect x="${f(cx + d)}" y="${f(cy + o - 1.5)}" width="6" height="3" fill="${MET}"/>`; }).join('') + `<rect x="${f(cx - d)}" y="${f(cy - d)}" width="${f(2 * d)}" height="${f(2 * d)}" fill="#1c1d1f" rx="2"/><circle cx="${f(cx - d + 7)}" cy="${f(cy - d + 7)}" r="2.4" fill="#3a3c3f"/></g>`;
+    s += txt(24, H / 2 + .6, 'ATMEGA328P', 6.5, '#8d9196', 'text-anchor="middle"'); }
+  // botón de reset, cristal y LED
+  s += rect(32.5, H / 2 - 2.2, 4.4, 4.4, '#d9d6cf', `stroke="#777" stroke-width="1"`, .4) + circ(34.7, H / 2, 1.3, '#b8b4ab');
+  s += rect(13.6, 4.2, 4.2, 2, MET, `stroke="${MD}" stroke-width=".8"`, .6);
+  const led = (x, y, c, on, t) => circ(x, y, .6, on ? c : '#5d5a52', on ? `stroke="${c}" stroke-width="5" stroke-opacity=".35"` : '') + txt(x + 1.1, y + .5, t, 6, WH, 'opacity=".8"');
+  s += led(11, H - 5.2, '#ffd23f', !!L, 'L') + led(11, H - 3.6, '#4fd06a', true, 'PWR') + led(15, H - 5.2, '#ffd23f', false, 'TX') + led(15, H - 3.6, '#ffd23f', false, 'RX');
+  s += txt(40.2, H / 2 - 1.2, 'NANO', 10, WH, 'text-anchor="middle" font-weight="700" transform="rotate(-90 ' + P(40.2, H / 2)[0] + ' ' + P(40.2, H / 2)[1] + ')"');
+  // tiras de pines
+  s += rect(3.2, 0, 38.1, 2.54, '#0a0b0c', `stroke="#000" stroke-width=".6"`) + rect(3.2, H - 2.54, 38.1, 2.54, '#0a0b0c', `stroke="#000" stroke-width=".6"`);
+  return s;
+}
+root.MCUArt = { uno, esp, nano, S };
 })(window);
 
 /* Protoboard 830 puntos + instrumentos (equivale al entorno físico / Tinkercad) */
@@ -2622,12 +2643,16 @@ const keyXY = (k, ctx) => { const p = B.parseKey(k); if (p.t === 'f') return { x
 B.BOARDS = {
   UNO: { name: 'Arduino UNO', vdd: 5, w: 702, h: 546, xt: 192, xb: 286, gt: 16, gb: 26, pitch: 26, ry: 24,
     pins: [['SCL', 'n'], ['SDA', 'n'], ['AREF', 'n'], ['GND', 'n'], ['D13', 'd'], ['D12', 'd'], ['D11', 'd'], ['D10', 'd'], ['D9', 'd'], ['D8', 'd'], null, ['D7', 'd'], ['D6', 'd'], ['D5', 'd'], ['D4', 'd'], ['D3', 'd'], ['D2', 'd'], ['D1', 'd'], ['D0', 'd'], 'row', ['NC', 'n'], ['IOREF', 'n'], ['RESET', 'n'], ['3V3', 'p3'], ['5V', 'p5'], ['GND', 'g'], ['GND2', 'g'], ['VIN', 'x'], null, ['A0', 'a'], ['A1', 'a'], ['A2', 'a'], ['A3', 'a'], ['A4', 'a'], ['A5', 'a']] },
+  NANO: { name: 'Arduino Nano', vdd: 5, w: 442, h: 200, xt: 45, xb: 45, gt: 0, gb: 0, pitch: 26, ry: 13,
+    pins: [['D13', 'd'], ['3V3', 'p3'], ['AREF', 'n'], ['A0', 'a'], ['A1', 'a'], ['A2', 'a'], ['A3', 'a'], ['A4', 'a'], ['A5', 'a'], ['A6', 'a'], ['A7', 'a'], ['5V', 'p5'], ['RST', 'n'], ['GND', 'g'], ['VIN', 'x'], 'row',
+      ['D12', 'd'], ['D11', 'd'], ['D10', 'd'], ['D9', 'd'], ['D8', 'd'], ['D7', 'd'], ['D6', 'd'], ['D5', 'd'], ['D4', 'd'], ['D3', 'd'], ['D2', 'd'], ['GND2', 'g'], ['RST2', 'n'], ['D0', 'd'], ['D1', 'd']] },
   ESP32: { name: 'ESP32-S3 DevKitC-1', vdd: 3.3, w: 717, h: 260, xt: 48, xb: 48, gt: 0, gb: 0, pitch: 26, ry: 13,
     pins: [['GND', 'g'], ['5V', 'p5'], ['GPIO14', 'd'], ['GPIO13', 'd'], ['GPIO12', 'd'], ['GPIO11', 'd'], ['GPIO10', 'd'], ['GPIO9', 'd'], ['GPIO46', 'd'], ['GPIO3', 'd'], ['GPIO8', 'd'], ['GPIO18', 'd'], ['GPIO17', 'd'], ['GPIO16', 'd'], ['GPIO15', 'd'], ['GPIO7', 'd'], ['GPIO6', 'd'], ['GPIO5', 'd'], ['GPIO4', 'd'], ['RST', 'n'], ['3V3', 'p3'], ['3V3b', 'p3'], 'row',
       ['GND2', 'g'], ['GND3', 'g'], ['GPIO19', 'd'], ['GPIO20', 'd'], ['GPIO21', 'd'], ['GPIO47', 'd'], ['GPIO48', 'd'], ['GPIO45', 'd'], ['GPIO0', 'd'], ['GPIO35', 'd'], ['GPIO36', 'd'], ['GPIO37', 'd'], ['GPIO38', 'd'], ['GPIO39', 'd'], ['GPIO40', 'd'], ['GPIO41', 'd'], ['GPIO42', 'd'], ['GPIO2', 'd'], ['GPIO1', 'd'], ['GPIO44', 'd'], ['GPIO43', 'd'], ['GND4', 'g']] }
 };
 /* mapa pin-nombre -> número de pin Arduino / GPIO */
-B.pinNumber = (board, name) => { if (board === 'UNO') { if (/^D\d+$/.test(name)) return +name.slice(1); if (/^A\d$/.test(name)) return 14 + +name.slice(1); return null; } const m = name.match(/^GPIO(\d+)$/); return m ? +m[1] : null; };
+B.isAVR = (board) => board === 'UNO' || board === 'NANO';
+B.pinNumber = (board, name) => { if (B.isAVR(board)) { if (/^D\d+$/.test(name)) return +name.slice(1); if (/^A\d$/.test(name)) return 14 + +name.slice(1); return null; } const m = name.match(/^GPIO(\d+)$/); return m ? +m[1] : null; };
 
 /* ---------- código de colores de resistencias ---------- */
 const CC = ['#222', '#7a4a2a', '#b8432f', '#d98a2b', '#d9c13a', '#4f8a57', '#4c6a8c', '#7a5c8c', '#888', '#eee'];
@@ -2771,7 +2796,7 @@ B.Editor = class {
     <details><summary>Cables</summary>${UI.WIRECOLORS.map(c => btn('WIRE:' + c[0], 'Cable ' + c[1])).join('')}</details>
     <details><summary>Integrados</summary>${ics.map(d => btn('IC:' + d.id, d.name, d.desc)).join('')}</details>
     <details><summary>Instrumentos</summary>${btn('DMM', 'Multímetro')}${btn('LP', 'Sonda lógica')}${btn('LA', 'Analizador lógico')}</details>
-    <details><summary>Alimentación y placas</summary>${btn('MB102', 'Fuente MB102 (3,3/5 V)')}${btn('MCU:UNO', 'Arduino UNO')}${btn('MCU:ESP32', 'ESP32-S3 DevKitC-1')}${btn('MCU:none', 'Quitar placa MCU')}<button class="pi" data-t="BB2" title="Añade (o quita) una segunda protoboard debajo, en paralelo. Sus carriles no tienen alimentación: llévala tú con cables."><svg class="th" viewBox="0 0 44 36" width="44" height="36"><rect x="3" y="3" width="38" height="13" rx="2" fill="#EFEDE6" stroke="#8a877f"/><rect x="3" y="20" width="38" height="13" rx="2" fill="#EFEDE6" stroke="#B85D34" stroke-width="1.6"/><path d="M8 7h28M8 11h28M8 24h28M8 28h28" stroke="#8a877f" stroke-dasharray="1.5 2.5"/></svg><span>Protoboard 2 (debajo)</span></button></details>
+    <details><summary>Alimentación y placas</summary>${btn('MB102', 'Fuente MB102 (3,3/5 V)')}${btn('MCU:UNO', 'Arduino UNO')}${btn('MCU:NANO', 'Arduino Nano')}${btn('MCU:ESP32', 'ESP32-S3 DevKitC-1')}${btn('MCU:none', 'Quitar placa MCU')}<button class="pi" data-t="BB2" title="Añade (o quita) una segunda protoboard debajo, en paralelo. Sus carriles no tienen alimentación: llévala tú con cables."><svg class="th" viewBox="0 0 44 36" width="44" height="36"><rect x="3" y="3" width="38" height="13" rx="2" fill="#EFEDE6" stroke="#8a877f"/><rect x="3" y="20" width="38" height="13" rx="2" fill="#EFEDE6" stroke="#B85D34" stroke-width="1.6"/><path d="M8 7h28M8 11h28M8 24h28M8 28h28" stroke="#8a877f" stroke-dasharray="1.5 2.5"/></svg><span>Protoboard 2 (debajo)</span></button></details>
     <details><summary>Sensores y actuadores</summary>${['Sensores', 'Actuadores'].map(g => `<div class="pgrp">${g}</div>` + SC().KINDS.filter(k => SC().CAT[k].group === g).map(k => `<button class="pi" draggable="true" data-t="SENS:${k}" title="${esc(SC().CAT[k].desc)}">${SC().thumb(k)}<span>${esc(SC().CAT[k].name)}</span></button>`).join('')).join('')}</details>
     <details><summary>Pod dron eXploraVTOL</summary>${SC().KINDS.filter(k => SC().CAT[k].group === 'Pod dron eXploraVTOL').map(k => `<button class="pi" draggable="true" data-t="SENS:${k}" title="${esc(SC().CAT[k].desc)}">${SC().thumb(k)}<span>${esc(SC().CAT[k].name)}</span></button>`).join('')}</details>`;
     el.addEventListener('click', e => { const b = e.target.closest('.pi'); if (!b) return; const t = b.dataset.t;
@@ -3101,7 +3126,7 @@ B.Editor = class {
   renderProps() {
     const pe = this.root.querySelector('#bprops'), b = this.board, it = b.items.find(i => i.id === this.sel);
     const mon = !!b.mcu && !this.mcuHide, pm = this.root.querySelector('#bmcu');
-    this.root.classList.toggle('mcusel', mon); if (pm) pm.hidden = !mon; pe.hidden = false; this.root.querySelector('#bph').textContent = mon ? 'Programa de la placa · ' + (b.mcu.board === 'UNO' ? 'Arduino UNO' : 'ESP32-S3 DevKitC-1') + ' · y banco' : 'Banco';
+    this.root.classList.toggle('mcusel', mon); if (pm) pm.hidden = !mon; pe.hidden = false; this.root.querySelector('#bph').textContent = mon ? 'Programa de la placa · ' + (B.BOARDS[b.mcu.board] || B.BOARDS.UNO).name + ' · y banco' : 'Banco';
     if (this._mon !== mon) { this._mon = mon; this.onChange && this.onChange('mcusel', mon); }
     if (this.msel && this.msel.size > 1) { pe.innerHTML = `<h4>${this.msel.size} elementos seleccionados</h4><p class="mut">Arrastra cualquiera de ellos para moverlos en bloque. Mayús + clic añade o quita elementos. Esc deselecciona.</p><button class="b sm" data-del>Eliminar selección</button>`; const d0 = pe.querySelector('[data-del]'); d0.onclick = () => this.removeSel(); return; }
     let h = '';
@@ -3365,7 +3390,7 @@ B.Editor = class {
   drawMcu(ctx) {
     const b = this.board.mcu, bd = B.BOARDS[b.board], bx = ctx.mcuBox, X = bx.x, Y = bx.y, W = bx.w, H = bx.h, uno = b.board === 'UNO'; let s = '';
     const L = this.mcuPart && this.mcuPart.ctl ? this.mcuPart.ctl.ledL : 0;
-    s += uno ? MCUArt.uno(X, Y, L) : MCUArt.esp(X, Y, L, L);
+    s += uno ? MCUArt.uno(X, Y, L) : b.board === 'NANO' ? MCUArt.nano(X, Y, L) : MCUArt.esp(X, Y, L, L);
     (ctx.dummies || []).forEach(p => { s += `<rect x="${p.x - 7}" y="${p.y - 7}" width="14" height="14" rx="2" fill="#3a3d3b" stroke="#111"/><text x="${p.x}" y="${p.y + (p.y < bx.y + bx.h / 2 ? 22 : -12)}" font-size="9" text-anchor="middle" fill="#cfe7e9" opacity=".7">${p.name}</text>`; });
     Object.entries(ctx.sockets).forEach(([k, p]) => { const hl = this.hover === k || (this._hn != null && this.nl && this.nl.index(B.netOf(k)) === this._hn); s += `<rect data-k="${k}" x="${p.x - 7}" y="${p.y - 7}" width="14" height="14" rx="2" fill="${hl ? SAGE : '#d7d2c5'}" stroke="#111" style="cursor:crosshair"/><circle cx="${p.x}" cy="${p.y}" r="2.6" fill="#111" pointer-events="none"/><text x="${p.x}" y="${p.y + (p.y < bx.y + bx.h / 2 ? 22 : -12)}" font-size="9" text-anchor="middle" fill="#fff">${String(p.name).replace("GPIO", "IO").replace(/^GND\d$/, "GND").replace("3V3b", "3V3")}</text>`; });
     return s;
@@ -3395,7 +3420,7 @@ Board.bom = function (b) {
   add('bb', 0, 'Protoboard de 830 puntos', '', '');
   if (b.bb2) add('bb', 0, 'Protoboard de 830 puntos', '', '');
   add('mb', 1, 'Módulo de alimentación MB102 para protoboard', '5 V / 3,3 V', 'con su alimentador de 6,5–12 V o cable USB');
-  if (b.mcu) add('mcu', 2, b.mcu.board === 'UNO' ? 'Placa Arduino UNO R3' : 'Placa ESP32-S3 DevKitC-1', '', 'con su cable USB');
+  if (b.mcu) add('mcu', 2, b.mcu.board === 'UNO' ? 'Placa Arduino UNO R3' : b.mcu.board === 'NANO' ? 'Placa Arduino Nano V3' : 'Placa ESP32-S3 DevKitC-1', '', b.mcu.board === 'NANO' ? 'con su cable mini-USB' : 'con su cable USB');
   const wires = {};
   (b.items || []).forEach(it => {
     switch (it.type) {
@@ -6802,6 +6827,27 @@ VT.bootDron = function (App) {
   } catch (err) { console.error(err); } };
 })(typeof window !== 'undefined' ? window : globalThis);
 
+/* Arduino Nano V3: el mismo ATmega328P que el UNO (mismo C++, mismos tiempos, ADC de 10 bits y 5 V), con dos entradas más, A6 y A7,
+   que son solo analógicas. Por dentro la placa se simula como un UNO; cambian el dibujo, los pines y los avisos.
+   Los ejemplos del UNO sirven tal cual en el Nano (mismos números de pin). Va después de todos los módulos que tocan McuCtl y los ejemplos. */
+(function (root) {
+'use strict';
+const M = root.Mcu; if (!M || !M.McuCtl || !M.rhook) return;
+const Base = M.McuCtl;
+M.McuCtl = class extends Base {
+  constructor(boardName, part, src, o) { M._model = boardName; super(boardName === 'NANO' ? 'UNO' : boardName, part, src, o); this.model = boardName; M._model = null; }
+};
+M.rhook.push((R, me) => {
+  if (M._model !== 'NANO') return;
+  me.model = 'NANO'; R.A6 = 20; R.A7 = 21;
+  const only = (fn, what) => (p, ...a) => { if (p === 20 || p === 21) { me.note(`${what}(A${p - 14}, …): en el Nano, A6 y A7 solo son entradas analógicas (usa analogRead).`); return what === 'digitalRead' ? 0 : undefined; } return fn(p, ...a); };
+  ['pinMode', 'digitalWrite', 'digitalRead'].forEach(k => { if (R[k]) R[k] = only(R[k], k); });
+});
+const ec = M.exampleCircuit, ecode = M.exampleCode;
+M.exampleCircuit = (id, bd) => ec(id, bd === 'NANO' ? 'UNO' : bd);
+M.exampleCode = (id, bd) => ecode(id, bd === 'NANO' ? 'UNO' : bd);
+})(typeof window !== 'undefined' ? window : globalThis);
+
 /* Editor de código estilo Arduino IDE: colores, números de línea, sangría automática y autocompletado.
    Técnica: <textarea> transparente sobre un <pre> coloreado con el scroll sincronizado. */
 (function (root) {
@@ -7818,7 +7864,8 @@ root.FpgaUI = FpgaUI;
 'use strict';
 const LISTA = [
   { v: '1.3', fecha: '11 de diciembre de 2026', titulo: 'Historial de versiones y nuevas placas', items: [
-    'Historial de versiones dentro de la ayuda (esta sección) y número de versión en la pantalla de inicio.'
+    'Historial de versiones dentro de la ayuda (esta sección) y número de versión en la pantalla de inicio.',
+    'Nueva placa: Arduino Nano V3 (mismo micro que el UNO, con A6 y A7 solo analógicas); los ejemplos del UNO funcionan en ella.'
   ] },
   { v: '1.2', fecha: '10 y 11 de diciembre de 2026 (noche)', titulo: 'Displays, IoT y herramientas de taller', items: [
     'Tira y anillos NeoPixel (WS2812) con la librería Adafruit_NeoPixel; avisa si mandas datos de 3,3 V a una tira de 5 V.',
@@ -8276,6 +8323,7 @@ function buildGuide() {
   <li><b>Display de 4 dígitos</b> (en «Actuadores», 5641AS de cátodo común o 5641BS de ánodo común): los cuatro dígitos comparten los segmentos, así que hay que multiplexar, encendiendo un dígito cada vez durante unos milisegundos. El dibujo muestra el brillo medio de los últimos 40 ms, como lo ve el ojo. Si el barrido es lento, los dígitos parpadean; si no apagas los dígitos antes de cambiar los segmentos, aparecen «fantasmas». La pata de un dígito lleva la corriente de hasta 8 segmentos: con 330 Ω pasaría de los 40 mA del pin, así que en el ejemplo 38 se usan resistencias de 1 kΩ.</li>
   <li><b>WiFi y MQTT (ESP32)</b>: con <code>#include &lt;WiFi.h&gt;</code> y <code>PubSubClient</code> la placa se conecta al router virtual del aula y a su bróker MQTT (<code>broker.emi.local</code>, puerto 1883). En el panel «WiFi y MQTT», bajo el monitor serie, cambias el nombre y la contraseña del router y la cobertura (o lo apagas), ves lo que publica la placa y publicas mensajes hacia ella como si fueras el móvil. Si no llamas a <code>client.loop()</code> en 15 s el bróker te desconecta, como el de verdad. El Arduino UNO no tiene WiFi. Mira el ejemplo 45. No hay Bluetooth.</li>
   <li><b>Servidor web (ESP32)</b>: con <code>WebServer server(80)</code>, <code>server.on("/", rutina)</code>, <code>server.send(200, "text/html", pagina)</code> y <code>server.handleClient()</code> en <code>loop()</code>, el navegador del panel «WiFi y MQTT» abre la página de la placa en <code>http://192.168.1.37/</code> (o <code>http://nombre.local/</code> con <code>MDNS.begin("nombre")</code>). Funcionan los enlaces, los formularios (<code>server.arg("campo")</code>), las redirecciones y <code>fetch()</code> desde la página. Las cadenas en bruto <code>R"rawliteral(…)rawliteral"</code> y <code>PROGMEM</code> se aceptan. Mira el ejemplo 46.</li>
+  <li><b>Arduino Nano</b>: en «Alimentación y placas» o en el desplegable «Placa». Lleva el mismo ATmega328P que el UNO, así que el programa, los tiempos, el ADC de 10 bits y los 5 V son iguales, y los ejemplos del UNO funcionan con los mismos números de pin. Tiene dos entradas más, <code>A6</code> y <code>A7</code>, que solo son analógicas: con <code>pinMode</code>, <code>digitalRead</code> o <code>digitalWrite</code> en ellas el simulador avisa (en el Nano real no funcionan). I²C en A4/A5 y SPI en 10–13, como en el UNO.</li>
   <li><b>Pestañas del programa</b> (como en el IDE de Arduino): el botón «＋» encima del código crea una pestaña. Una pestaña <code>.h</code> (por ejemplo <code>motor.h</code>) se copia donde el programa principal pone <code>#include "motor.h"</code>; una <code>.ino</code> o <code>.cpp</code> se añade al final del programa. En la pestaña abierta, ✎ cambia el nombre y ✕ la borra. Los puntos de ruptura del depurador funcionan en todas las pestañas, y si el programa se para en otra pestaña, se abre sola. Los <b>prototipos</b> de funciones (<code>int suma(int a, int b);</code>) se aceptan como en C++.</li>
   <li><b>Depurador (🐞 Depurar)</b>: haz clic en el número de una línea del código para poner un <b>punto de ruptura</b> (se pone en rojo; otro clic lo quita) y pulsa «🐞 Depurar». El programa se para <b>antes de ejecutar</b> esa línea, que se marca en amarillo, y aparece la ventana de variables: las <b>locales</b> de la función en la que está, las <b>globales</b>, la pila de llamadas (<code>loop() › suma()</code>) y <code>millis()</code>. Los char se ven como letra y código (<code>'a' (97)</code>) y los arrays entre llaves. Botones: <b>▶ Continuar</b> (F8) hasta el siguiente punto de ruptura · <b>⤵ Paso a paso</b> (F11) una línea, entrando en tus funciones · <b>↷ Paso por encima</b> (F10) una línea, sin entrar en las funciones a las que llama · <b>⤴ Salir de la función</b> (Mayús+F11) · <b>❚❚ Pausar</b> donde esté · <b>■ Terminar</b>. Sin puntos de ruptura se para en la primera línea de <code>setup()</code>. Mientras está parado, el circuito también se congela, así que <code>millis()</code> no avanza; un <code>delay()</code> sí transcurre al pasar por encima de él. No se para dentro de las rutinas de interrupción ni en los métodos de las clases. «▶ Compilar y simular» vuelve a la ejecución normal.</li>
   <li><b>EEPROM y Preferences</b>: <code>EEPROM.read/write/update/get/put</code> y <code>EEPROM[i]</code>. La UNO tiene 1024 bytes y una posición sin escribir vale 255. En el ESP32 hay que llamar a <code>EEPROM.begin(n)</code> y los cambios no se guardan hasta <code>EEPROM.commit()</code>; también hay <code>Preferences</code> (<code>putInt/getInt</code>, <code>putString/getString</code>…). Los datos se guardan en el proyecto: sobreviven a «Compilar y simular», a guardar y abrir el archivo y al autoguardado. «Borrar EEPROM» los deja a 255.</li>
@@ -8376,7 +8424,7 @@ App.onBoard = function (k, a) {
 /* ---------- Arduino / ESP32: panel de programa en la protoboard ---------- */
 function buildMcuPage() {
   const m = $('#bmcu'); m.className = 'mcp';
-  m.innerHTML = `<div class="row"><label>Placa<select id="mcb"><option value="UNO">Arduino UNO</option><option value="ESP32">ESP32-S3 DevKitC-1</option></select></label><label>Ejemplos<select id="mcx"><option value="">— cargar ejemplo —</option>${Mcu.EXAMPLE_LIST.filter(e => !e.esp).map(e => `<option value="${e.id}">${esc(e.title)}</option>`).join('')}<optgroup label="Proyecto dron eXploraVTOL (ESP32-S3)">${Mcu.EXAMPLE_LIST.filter(e => e.esp).map(e => `<option value="${e.id}">${esc(e.title.replace(/^Dron · /, ''))}</option>`).join('')}</optgroup></select></label><span class="mcsz"><button class="b sm" id="mchide" title="Ocultar el panel de código (se vuelve a mostrar con «⌨ Código» o al pulsar la placa)">✕ Ocultar</button><button class="b sm" id="mcmax" title="Ampliar el editor a casi toda la pantalla (Esc para volver)">⤢ Ampliar</button><button class="b sm" id="mcdn" title="Editor más bajo">▲</button><button class="b sm" id="mcup" title="Editor más alto">▼</button></span></div>
+  m.innerHTML = `<div class="row"><label>Placa<select id="mcb"><option value="UNO">Arduino UNO</option><option value="NANO">Arduino Nano</option><option value="ESP32">ESP32-S3 DevKitC-1</option></select></label><label>Ejemplos<select id="mcx"><option value="">— cargar ejemplo —</option>${Mcu.EXAMPLE_LIST.filter(e => !e.esp).map(e => `<option value="${e.id}">${esc(e.title)}</option>`).join('')}<optgroup label="Proyecto dron eXploraVTOL (ESP32-S3)">${Mcu.EXAMPLE_LIST.filter(e => e.esp).map(e => `<option value="${e.id}">${esc(e.title.replace(/^Dron · /, ''))}</option>`).join('')}</optgroup></select></label><span class="mcsz"><button class="b sm" id="mchide" title="Ocultar el panel de código (se vuelve a mostrar con «⌨ Código» o al pulsar la placa)">✕ Ocultar</button><button class="b sm" id="mcmax" title="Ampliar el editor a casi toda la pantalla (Esc para volver)">⤢ Ampliar</button><button class="b sm" id="mcdn" title="Editor más bajo">▲</button><button class="b sm" id="mcup" title="Editor más alto">▼</button></span></div>
     <div class="mctabs" id="mctabs"></div><div id="mced"></div><div class="ce-rz" id="mcrz" title="Arrastra para cambiar el alto del editor">⋯</div>
     <div class="row mcbtn"><button class="b prim" id="mcr" title="Compila el programa y lo ejecuta en la placa de la protoboard">▶ Compilar y simular</button><button class="b" id="mcs">❚❚ Detener</button><button class="b" id="mcdb" title="Ejecuta el programa con el depurador: se para en los puntos de ruptura (clic en el número de línea) y deja avanzar línea a línea viendo las variables">🐞 Depurar</button><span id="mcst" class="mut"></span></div>
     <div id="mcdbg" class="mcdbg" hidden><div class="row"><button class="b sm prim" data-g="go" title="Sigue hasta el próximo punto de ruptura (F8)">▶ Continuar</button><button class="b sm" data-g="pause" title="Para el programa en la línea que vaya a ejecutar">❚❚ Pausar</button><button class="b sm" data-g="in" title="Ejecuta una línea; si llama a una función tuya, entra en ella (F11)">⤵ Paso a paso</button><button class="b sm" data-g="over" title="Ejecuta la línea entera, también las funciones a las que llama (F10)">↷ Paso por encima</button><button class="b sm" data-g="out" title="Termina la función actual y para al volver (Mayús+F11)">⤴ Salir de la función</button><button class="b sm" data-g="stop" title="Detiene la simulación y sale del depurador">■ Terminar</button></div><div id="mcdv"></div></div>
@@ -8442,7 +8490,7 @@ function buildMcuPage() {
         if (d.dsweb === 'get' && d.q != null) u.search = d.q; webGo(u.href, d.dsweb, d.dsweb === 'post' ? d.q : null); }); App.webF = []; $('#mnms').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); pub(); } }; }
     $('#mcse').onclick = () => { const b = App.board.board.mcu; if (!b) return; delete b.eeprom; delete b.nvs; App.touch(); App.toast('EEPROM borrada. Pulsa «Compilar y simular» para reiniciar el programa.'); }; }
 }
-const EXP_BOTH = { UNO: 1, ESP32: 1 };
+const EXP_BOTH = { UNO: 1, NANO: 1, ESP32: 1 };
 /* ventana de variables del depurador */
 function dbgView() {
   const box = $('#mcdv'), c = App.mcuCtl, d = c && c.dbg; if (!box) return; if (!d) { box.innerHTML = ''; return; }

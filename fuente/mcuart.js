@@ -1,4 +1,4 @@
-/* Dibujo realista de las placas (vista superior, a escala 26 px = 2,54 mm). Arduino UNO R3 (A000066) y ESP32-S3-DevKitC-1. */
+/* Dibujo realista de las placas (vista superior, a escala 26 px = 2,54 mm). Arduino UNO R3 (A000066), Arduino Nano V3 y ESP32-S3-DevKitC-1. */
 (function (root) {
 'use strict';
 const S = 26 / 2.54, T = '#0a8791', TD = '#06646c', TL = '#1aa3ad', WH = '#f4f6f4', MET = '#c9ccd0', MD = '#8c9196';
@@ -88,5 +88,26 @@ function esp(X, Y, L, rgbOn) {
   s += txt(23, 17.4, 'ESP32-S3-DevKitC-1', 10, WH, 'font-weight="700" opacity=".92"') + txt(23, 19.7, 'v1.0', 6.5, WH, 'opacity=".7"');
   return s;
 }
-root.MCUArt = { uno, esp, S };
+/* ------------------------------------------------ Arduino Nano V3: 43,2 × 18 mm, mini-USB a la izquierda, 2 × 15 pines ---- */
+function nano(X, Y, L) {
+  const { P, rect, circ, txt, line } = ctxOf(X, Y), W = 43.2, H = 19.5; let s = '';
+  const B = '#1b4f9c', BD = '#0f3570';
+  s += `<rect x="${X}" y="${Y}" width="${f(W * S)}" height="${f(H * S)}" rx="${f(0.8 * S)}" fill="${B}" stroke="${BD}" stroke-width="2.4"/>`;
+  [[1.3, 1.3], [W - 1.3, 1.3], [1.3, H - 1.3], [W - 1.3, H - 1.3]].forEach(q => s += circ(q[0], q[1], .75, '#0b2a55', `stroke="#d7b04a" stroke-width="1.4"`));
+  // mini-USB
+  s += rect(-1.6, H / 2 - 3.9, 9.2, 7.8, MET, `stroke="${MD}" stroke-width="1.2"`, .5) + rect(-1.6, H / 2 - 2.2, 2.2, 4.4, '#55595e', '', .3);
+  // ATmega328P TQFP-32 girado 45°
+  { const [cx, cy] = P(24, H / 2), d = 7 * S / 2; s += `<g transform="rotate(45 ${cx} ${cy})">` + Array.from({ length: 8 }, (_, i) => { const o = -d + (i + .5) * (2 * d / 8); return `<rect x="${f(cx + o - 1.5)}" y="${f(cy - d - 6)}" width="3" height="6" fill="${MET}"/><rect x="${f(cx + o - 1.5)}" y="${f(cy + d)}" width="3" height="6" fill="${MET}"/><rect x="${f(cx - d - 6)}" y="${f(cy + o - 1.5)}" width="6" height="3" fill="${MET}"/><rect x="${f(cx + d)}" y="${f(cy + o - 1.5)}" width="6" height="3" fill="${MET}"/>`; }).join('') + `<rect x="${f(cx - d)}" y="${f(cy - d)}" width="${f(2 * d)}" height="${f(2 * d)}" fill="#1c1d1f" rx="2"/><circle cx="${f(cx - d + 7)}" cy="${f(cy - d + 7)}" r="2.4" fill="#3a3c3f"/></g>`;
+    s += txt(24, H / 2 + .6, 'ATMEGA328P', 6.5, '#8d9196', 'text-anchor="middle"'); }
+  // botón de reset, cristal y LED
+  s += rect(32.5, H / 2 - 2.2, 4.4, 4.4, '#d9d6cf', `stroke="#777" stroke-width="1"`, .4) + circ(34.7, H / 2, 1.3, '#b8b4ab');
+  s += rect(13.6, 4.2, 4.2, 2, MET, `stroke="${MD}" stroke-width=".8"`, .6);
+  const led = (x, y, c, on, t) => circ(x, y, .6, on ? c : '#5d5a52', on ? `stroke="${c}" stroke-width="5" stroke-opacity=".35"` : '') + txt(x + 1.1, y + .5, t, 6, WH, 'opacity=".8"');
+  s += led(11, H - 5.2, '#ffd23f', !!L, 'L') + led(11, H - 3.6, '#4fd06a', true, 'PWR') + led(15, H - 5.2, '#ffd23f', false, 'TX') + led(15, H - 3.6, '#ffd23f', false, 'RX');
+  s += txt(40.2, H / 2 - 1.2, 'NANO', 10, WH, 'text-anchor="middle" font-weight="700" transform="rotate(-90 ' + P(40.2, H / 2)[0] + ' ' + P(40.2, H / 2)[1] + ')"');
+  // tiras de pines
+  s += rect(3.2, 0, 38.1, 2.54, '#0a0b0c', `stroke="#000" stroke-width=".6"`) + rect(3.2, H - 2.54, 38.1, 2.54, '#0a0b0c', `stroke="#000" stroke-width=".6"`);
+  return s;
+}
+root.MCUArt = { uno, esp, nano, S };
 })(window);

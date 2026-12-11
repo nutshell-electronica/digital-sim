@@ -12,7 +12,7 @@ Board.bom = function (b) {
   add('bb', 0, 'Protoboard de 830 puntos', '', '');
   if (b.bb2) add('bb', 0, 'Protoboard de 830 puntos', '', '');
   add('mb', 1, 'Módulo de alimentación MB102 para protoboard', '5 V / 3,3 V', 'con su alimentador de 6,5–12 V o cable USB');
-  if (b.mcu) add('mcu', 2, b.mcu.board === 'UNO' ? 'Placa Arduino UNO R3' : 'Placa ESP32-S3 DevKitC-1', '', 'con su cable USB');
+  if (b.mcu) add('mcu', 2, b.mcu.board === 'UNO' ? 'Placa Arduino UNO R3' : b.mcu.board === 'NANO' ? 'Placa Arduino Nano V3' : 'Placa ESP32-S3 DevKitC-1', '', b.mcu.board === 'NANO' ? 'con su cable mini-USB' : 'con su cable USB');
   const wires = {};
   (b.items || []).forEach(it => {
     switch (it.type) {

@@ -25,12 +25,16 @@ const keyXY = (k, ctx) => { const p = B.parseKey(k); if (p.t === 'f') return { x
 B.BOARDS = {
   UNO: { name: 'Arduino UNO', vdd: 5, w: 702, h: 546, xt: 192, xb: 286, gt: 16, gb: 26, pitch: 26, ry: 24,
     pins: [['SCL', 'n'], ['SDA', 'n'], ['AREF', 'n'], ['GND', 'n'], ['D13', 'd'], ['D12', 'd'], ['D11', 'd'], ['D10', 'd'], ['D9', 'd'], ['D8', 'd'], null, ['D7', 'd'], ['D6', 'd'], ['D5', 'd'], ['D4', 'd'], ['D3', 'd'], ['D2', 'd'], ['D1', 'd'], ['D0', 'd'], 'row', ['NC', 'n'], ['IOREF', 'n'], ['RESET', 'n'], ['3V3', 'p3'], ['5V', 'p5'], ['GND', 'g'], ['GND2', 'g'], ['VIN', 'x'], null, ['A0', 'a'], ['A1', 'a'], ['A2', 'a'], ['A3', 'a'], ['A4', 'a'], ['A5', 'a']] },
+  NANO: { name: 'Arduino Nano', vdd: 5, w: 442, h: 200, xt: 45, xb: 45, gt: 0, gb: 0, pitch: 26, ry: 13,
+    pins: [['D13', 'd'], ['3V3', 'p3'], ['AREF', 'n'], ['A0', 'a'], ['A1', 'a'], ['A2', 'a'], ['A3', 'a'], ['A4', 'a'], ['A5', 'a'], ['A6', 'a'], ['A7', 'a'], ['5V', 'p5'], ['RST', 'n'], ['GND', 'g'], ['VIN', 'x'], 'row',
+      ['D12', 'd'], ['D11', 'd'], ['D10', 'd'], ['D9', 'd'], ['D8', 'd'], ['D7', 'd'], ['D6', 'd'], ['D5', 'd'], ['D4', 'd'], ['D3', 'd'], ['D2', 'd'], ['GND2', 'g'], ['RST2', 'n'], ['D0', 'd'], ['D1', 'd']] },
   ESP32: { name: 'ESP32-S3 DevKitC-1', vdd: 3.3, w: 717, h: 260, xt: 48, xb: 48, gt: 0, gb: 0, pitch: 26, ry: 13,
     pins: [['GND', 'g'], ['5V', 'p5'], ['GPIO14', 'd'], ['GPIO13', 'd'], ['GPIO12', 'd'], ['GPIO11', 'd'], ['GPIO10', 'd'], ['GPIO9', 'd'], ['GPIO46', 'd'], ['GPIO3', 'd'], ['GPIO8', 'd'], ['GPIO18', 'd'], ['GPIO17', 'd'], ['GPIO16', 'd'], ['GPIO15', 'd'], ['GPIO7', 'd'], ['GPIO6', 'd'], ['GPIO5', 'd'], ['GPIO4', 'd'], ['RST', 'n'], ['3V3', 'p3'], ['3V3b', 'p3'], 'row',
       ['GND2', 'g'], ['GND3', 'g'], ['GPIO19', 'd'], ['GPIO20', 'd'], ['GPIO21', 'd'], ['GPIO47', 'd'], ['GPIO48', 'd'], ['GPIO45', 'd'], ['GPIO0', 'd'], ['GPIO35', 'd'], ['GPIO36', 'd'], ['GPIO37', 'd'], ['GPIO38', 'd'], ['GPIO39', 'd'], ['GPIO40', 'd'], ['GPIO41', 'd'], ['GPIO42', 'd'], ['GPIO2', 'd'], ['GPIO1', 'd'], ['GPIO44', 'd'], ['GPIO43', 'd'], ['GND4', 'g']] }
 };
 /* mapa pin-nombre -> número de pin Arduino / GPIO */
-B.pinNumber = (board, name) => { if (board === 'UNO') { if (/^D\d+$/.test(name)) return +name.slice(1); if (/^A\d$/.test(name)) return 14 + +name.slice(1); return null; } const m = name.match(/^GPIO(\d+)$/); return m ? +m[1] : null; };
+B.isAVR = (board) => board === 'UNO' || board === 'NANO';
+B.pinNumber = (board, name) => { if (B.isAVR(board)) { if (/^D\d+$/.test(name)) return +name.slice(1); if (/^A\d$/.test(name)) return 14 + +name.slice(1); return null; } const m = name.match(/^GPIO(\d+)$/); return m ? +m[1] : null; };
 
 /* ---------- código de colores de resistencias ---------- */
 const CC = ['#222', '#7a4a2a', '#b8432f', '#d98a2b', '#d9c13a', '#4f8a57', '#4c6a8c', '#7a5c8c', '#888', '#eee'];
@@ -174,7 +178,7 @@ B.Editor = class {
     <details><summary>Cables</summary>${UI.WIRECOLORS.map(c => btn('WIRE:' + c[0], 'Cable ' + c[1])).join('')}</details>
     <details><summary>Integrados</summary>${ics.map(d => btn('IC:' + d.id, d.name, d.desc)).join('')}</details>
     <details><summary>Instrumentos</summary>${btn('DMM', 'Multímetro')}${btn('LP', 'Sonda lógica')}${btn('LA', 'Analizador lógico')}</details>
-    <details><summary>Alimentación y placas</summary>${btn('MB102', 'Fuente MB102 (3,3/5 V)')}${btn('MCU:UNO', 'Arduino UNO')}${btn('MCU:ESP32', 'ESP32-S3 DevKitC-1')}${btn('MCU:none', 'Quitar placa MCU')}<button class="pi" data-t="BB2" title="Añade (o quita) una segunda protoboard debajo, en paralelo. Sus carriles no tienen alimentación: llévala tú con cables."><svg class="th" viewBox="0 0 44 36" width="44" height="36"><rect x="3" y="3" width="38" height="13" rx="2" fill="#EFEDE6" stroke="#8a877f"/><rect x="3" y="20" width="38" height="13" rx="2" fill="#EFEDE6" stroke="#B85D34" stroke-width="1.6"/><path d="M8 7h28M8 11h28M8 24h28M8 28h28" stroke="#8a877f" stroke-dasharray="1.5 2.5"/></svg><span>Protoboard 2 (debajo)</span></button></details>
+    <details><summary>Alimentación y placas</summary>${btn('MB102', 'Fuente MB102 (3,3/5 V)')}${btn('MCU:UNO', 'Arduino UNO')}${btn('MCU:NANO', 'Arduino Nano')}${btn('MCU:ESP32', 'ESP32-S3 DevKitC-1')}${btn('MCU:none', 'Quitar placa MCU')}<button class="pi" data-t="BB2" title="Añade (o quita) una segunda protoboard debajo, en paralelo. Sus carriles no tienen alimentación: llévala tú con cables."><svg class="th" viewBox="0 0 44 36" width="44" height="36"><rect x="3" y="3" width="38" height="13" rx="2" fill="#EFEDE6" stroke="#8a877f"/><rect x="3" y="20" width="38" height="13" rx="2" fill="#EFEDE6" stroke="#B85D34" stroke-width="1.6"/><path d="M8 7h28M8 11h28M8 24h28M8 28h28" stroke="#8a877f" stroke-dasharray="1.5 2.5"/></svg><span>Protoboard 2 (debajo)</span></button></details>
     <details><summary>Sensores y actuadores</summary>${['Sensores', 'Actuadores'].map(g => `<div class="pgrp">${g}</div>` + SC().KINDS.filter(k => SC().CAT[k].group === g).map(k => `<button class="pi" draggable="true" data-t="SENS:${k}" title="${esc(SC().CAT[k].desc)}">${SC().thumb(k)}<span>${esc(SC().CAT[k].name)}</span></button>`).join('')).join('')}</details>
     <details><summary>Pod dron eXploraVTOL</summary>${SC().KINDS.filter(k => SC().CAT[k].group === 'Pod dron eXploraVTOL').map(k => `<button class="pi" draggable="true" data-t="SENS:${k}" title="${esc(SC().CAT[k].desc)}">${SC().thumb(k)}<span>${esc(SC().CAT[k].name)}</span></button>`).join('')}</details>`;
     el.addEventListener('click', e => { const b = e.target.closest('.pi'); if (!b) return; const t = b.dataset.t;
@@ -504,7 +508,7 @@ B.Editor = class {
   renderProps() {
     const pe = this.root.querySelector('#bprops'), b = this.board, it = b.items.find(i => i.id === this.sel);
     const mon = !!b.mcu && !this.mcuHide, pm = this.root.querySelector('#bmcu');
-    this.root.classList.toggle('mcusel', mon); if (pm) pm.hidden = !mon; pe.hidden = false; this.root.querySelector('#bph').textContent = mon ? 'Programa de la placa · ' + (b.mcu.board === 'UNO' ? 'Arduino UNO' : 'ESP32-S3 DevKitC-1') + ' · y banco' : 'Banco';
+    this.root.classList.toggle('mcusel', mon); if (pm) pm.hidden = !mon; pe.hidden = false; this.root.querySelector('#bph').textContent = mon ? 'Programa de la placa · ' + (B.BOARDS[b.mcu.board] || B.BOARDS.UNO).name + ' · y banco' : 'Banco';
     if (this._mon !== mon) { this._mon = mon; this.onChange && this.onChange('mcusel', mon); }
     if (this.msel && this.msel.size > 1) { pe.innerHTML = `<h4>${this.msel.size} elementos seleccionados</h4><p class="mut">Arrastra cualquiera de ellos para moverlos en bloque. Mayús + clic añade o quita elementos. Esc deselecciona.</p><button class="b sm" data-del>Eliminar selección</button>`; const d0 = pe.querySelector('[data-del]'); d0.onclick = () => this.removeSel(); return; }
     let h = '';
@@ -768,7 +772,7 @@ B.Editor = class {
   drawMcu(ctx) {
     const b = this.board.mcu, bd = B.BOARDS[b.board], bx = ctx.mcuBox, X = bx.x, Y = bx.y, W = bx.w, H = bx.h, uno = b.board === 'UNO'; let s = '';
     const L = this.mcuPart && this.mcuPart.ctl ? this.mcuPart.ctl.ledL : 0;
-    s += uno ? MCUArt.uno(X, Y, L) : MCUArt.esp(X, Y, L, L);
+    s += uno ? MCUArt.uno(X, Y, L) : b.board === 'NANO' ? MCUArt.nano(X, Y, L) : MCUArt.esp(X, Y, L, L);
     (ctx.dummies || []).forEach(p => { s += `<rect x="${p.x - 7}" y="${p.y - 7}" width="14" height="14" rx="2" fill="#3a3d3b" stroke="#111"/><text x="${p.x}" y="${p.y + (p.y < bx.y + bx.h / 2 ? 22 : -12)}" font-size="9" text-anchor="middle" fill="#cfe7e9" opacity=".7">${p.name}</text>`; });
     Object.entries(ctx.sockets).forEach(([k, p]) => { const hl = this.hover === k || (this._hn != null && this.nl && this.nl.index(B.netOf(k)) === this._hn); s += `<rect data-k="${k}" x="${p.x - 7}" y="${p.y - 7}" width="14" height="14" rx="2" fill="${hl ? SAGE : '#d7d2c5'}" stroke="#111" style="cursor:crosshair"/><circle cx="${p.x}" cy="${p.y}" r="2.6" fill="#111" pointer-events="none"/><text x="${p.x}" y="${p.y + (p.y < bx.y + bx.h / 2 ? 22 : -12)}" font-size="9" text-anchor="middle" fill="#fff">${String(p.name).replace("GPIO", "IO").replace(/^GND\d$/, "GND").replace("3V3b", "3V3")}</text>`; });
     return s;
