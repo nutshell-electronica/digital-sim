@@ -12,7 +12,7 @@ function matchParen(s, i) { let d = 0; for (; i < s.length; i++) { if (s[i] === 
 
 M.transpile = function (src, opt) {
   const dbg = !!(opt && opt.dbg && M.dbgMark);
-  const lits = []; let code = src.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, dbg ? (m => m.replace(/[^\n]/g, ' ')) : ' ').replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, m => { const q = m[0] === "'" ? M.charCode(m) : null; if (q !== null) return `__Q${q}__`; lits.push(m); return `__S${lits.length - 1}__`; });
+  const lits = []; let code = src.replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, m => m[0] === '"' || m[0] === "'" ? m : dbg ? m.replace(/[^\n]/g, ' ') : ' ').replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, m => { const q = m[0] === "'" ? M.charCode(m) : null; if (q !== null) return `__Q${q}__`; lits.push(m); return `__S${lits.length - 1}__`; });
   const warn = [];
   if (dbg) code = M.dbgMark(code);
   code = code.replace(/^\s*#include[^\n]*/gm, '').replace(/^\s*#define\s+(\w+)\s+([^\n]+)/gm, 'const $1 = $2;');
