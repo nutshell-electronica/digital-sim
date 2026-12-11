@@ -3675,7 +3675,7 @@ class McuCtl {
     }
     const dr = new Array(this.names.length);
     for (const k in this.idxOf) { const i = this.idxOf[k], m = this.pm[k];
-      if (m === 1) { let v = this.outV(k); if (this.pwm[k] !== undefined) v = ((this.t * 490) % 1) < this.pwm[k] ? 1 : 0;
+      if (m === 1) { let v = this.outV(k); if (this.pwm[k] !== undefined) v = ((this.t * ((this.pwmf && this.pwmf[k]) || 490)) % 1) < this.pwm[k] ? 1 : 0;
         const tn = this.tn[k]; if (tn) { if (this.t >= tn.until) delete this.tn[k]; else v = ((this.t * tn.f) % 1) < 0.5 ? 1 : 0; }
         const sv = this.sv[k]; if (sv) { const dt = sim.dt, per = Math.max(2, Math.round(0.02 / dt)); if (sv.k === 0) { sv.acc += sv.us * 1e-6 / dt; sv.n = Math.floor(sv.acc); sv.acc -= sv.n; } v = sv.k < sv.n ? 1 : 0; sv.k = (sv.k + 1) % per; }
         else if (!v && this.gl[k]) { const f = this.findSens(k); if (f && f.p.kind === 'HCSR04' && f.i === 1) v = 1; }
@@ -5724,6 +5724,199 @@ M.exampleCircuit = function (id, board) {
 };
 })(typeof window !== 'undefined' ? window : globalThis);
 
+/* PWM con frecuencia y resolución (ledc del ESP32, núcleo 2.x y 3.x), temporizadores por interrupción (timerBegin del ESP32,
+   TimerOne del UNO y Ticker) y fundido con ledcFade. La rutina del temporizador se ejecuta entera, como las de attachInterrupt.
+   Limitación: el paso de simulación (50 µs por defecto) es el grano más fino: un PWM de 5 kHz solo tiene 4 pasos por periodo.
+   Se engancha a mcu.js con M.pre y M.rhook. */
+(function (root) {
+'use strict';
+const M = root.Mcu; if (!M || !M.pre || !M.rhook || !M.McuCtl) return;
+
+M.pre.push((code) => code
+  .replace(/\bhw_timer_t\s*\*\s*(\w+)\s*=\s*([^;]+);/g, 'let $1 = $2;').replace(/\bhw_timer_t\s*\*\s*(\w+)\s*;/g, 'let $1 = null;')
+  .replace(/\bportMUX_TYPE\s+\w+\s*=\s*[^;]+;/g, '').replace(/\bport(?:ENTER|EXIT)_CRITICAL(?:_ISR)?\s*\([^)]*\)\s*;/g, '')
+  .replace(/\bTicker\s+(\w+)\s*;/g, 'const $1 = __ticker();')
+  .replace(/\bARDUINO_ISR_ATTR\b/g, ''));
+
+M.rhook.push((R, me) => {
+  me.pwmf = {}; me.tmr = []; me.fade = {}; me.lch = {};
+  const lc = {};                                  // pin → { f, res }
+  const setDuty = (p, duty, f, res) => { const top = Math.pow(2, res); me.pwm[p] = Math.max(0, Math.min(1, duty / top)); me.pwmf[p] = f; me.pm[p] = 1; delete me.tn[p]; };
+  const pinsOf = (x) => me.lch[x] ? me.lch[x].pins : [x];
+  const cfg = (x) => me.lch[x] || lc[x];
+  Object.assign(R, {
+    /* núcleo 3.x: por pin */
+    ledcAttach: (p, f, res) => { lc[p] = { f: +f || 5000, res: +res || 8, duty: 0 }; me.pm[p] = 1; me.pwm[p] = 0; me.pwmf[p] = lc[p].f; return true; },
+    ledcAttachChannel: (p, f, res) => R.ledcAttach(p, f, res),
+    ledcDetach: (p) => { delete lc[p]; delete me.pwm[p]; delete me.pwmf[p]; delete me.fade[p]; return true; },
+    ledcChangeFrequency: (p, f, res) => { const c = cfg(p); if (!c) return 0; c.f = +f; if (res) c.res = +res; pinsOf(p).forEach(q => setDuty(q, c.duty, c.f, c.res)); return c.f; },
+    /* núcleo 2.x: por canal */
+    ledcSetup: (ch, f, res) => { me.lch[ch] = { f: +f || 5000, res: +res || 8, duty: 0, pins: (me.lch[ch] && me.lch[ch].pins) || [] }; return me.lch[ch].f; },
+    ledcAttachPin: (p, ch) => { const c = me.lch[ch] || R.ledcSetup(ch, 5000, 8) && me.lch[ch]; if (c.pins.indexOf(p) < 0) c.pins.push(p); setDuty(p, c.duty, c.f, c.res); },
+    ledcDetachPin: (p) => { Object.values(me.lch).forEach(c => { const i = c.pins.indexOf(p); if (i >= 0) c.pins.splice(i, 1); }); delete me.pwm[p]; },
+    /* los dos */
+    ledcWrite: (x, duty) => { const c = cfg(x); if (!c) { me.note('ledcWrite(' + x + ', …) sin ledcAttach (o ledcSetup + ledcAttachPin) antes: el pin no da PWM.'); return false; } c.duty = duty; pinsOf(x).forEach(p => { delete me.fade[p]; setDuty(p, duty, c.f, c.res); }); return true; },
+    ledcRead: (x) => { const c = cfg(x); return c ? c.duty : 0; }, ledcReadFreq: (x) => { const c = cfg(x); return c ? c.f : 0; },
+    ledcWriteTone: (x, f) => { const c = cfg(x); if (!c) return 0; if (!f) { c.duty = 0; pinsOf(x).forEach(p => setDuty(p, 0, c.f, c.res)); return 0; } c.f = +f; c.duty = Math.pow(2, c.res) / 2; pinsOf(x).forEach(p => setDuty(p, c.duty, c.f, c.res)); return c.f; },
+    ledcWriteNote: (x, note, oct) => { const N = { NOTE_C: 0, NOTE_Cs: 1, NOTE_D: 2, NOTE_Eb: 3, NOTE_E: 4, NOTE_F: 5, NOTE_Fs: 6, NOTE_G: 7, NOTE_Gs: 8, NOTE_A: 9, NOTE_Bb: 10, NOTE_B: 11 }; const n = typeof note === 'number' ? note : N[note] || 0; return R.ledcWriteTone(x, 440 * Math.pow(2, (n - 9) / 12 + (oct - 4))); },
+    NOTE_C: 0, NOTE_Cs: 1, NOTE_D: 2, NOTE_Eb: 3, NOTE_E: 4, NOTE_F: 5, NOTE_Fs: 6, NOTE_G: 7, NOTE_Gs: 8, NOTE_A: 9, NOTE_Bb: 10, NOTE_B: 11,
+    ledcFade: (p, a, b, ms) => { const c = cfg(p); if (!c) return false; me.fade[p] = { t0: me.t, d: Math.max(0.001, ms / 1000), a, b, top: Math.pow(2, c.res) }; c.duty = b; me.pwmf[p] = c.f; me.pm[p] = 1; return true; },
+    analogWriteFrequency: (p, f) => { if (f === undefined) return; me.pwmf[p] = +f; }, analogWriteResolution: (p, r) => { }
+  });
+  /* temporizadores: { per (s), next, auto, fn, on } */
+  const mk = (freq) => { const t = { freq: +freq || 1e6, ticks: 0, auto: true, fn: null, on: false, run: true, t0: me.t, next: Infinity, cnt: 0, max: 0 }; me.tmr.push(t); return t; };
+  const arm = (t) => { t.per = t.ticks / t.freq; t.next = me.t + t.per; t.on = t.per > 0; };
+  Object.assign(R, {
+    timerBegin: (a, div) => div === undefined ? mk(a) : mk(80e6 / (+div || 80)),          // 3.x: timerBegin(frecuencia) · 2.x: timerBegin(nº, divisor, ascendente)
+    timerAttachInterrupt: (t, fn) => { if (t) t.fn = fn; },
+    timerDetachInterrupt: (t) => { if (t) t.fn = null; },
+    timerAlarm: (t, ticks, auto, count) => { if (!t) return; t.ticks = +ticks; t.auto = !!auto; t.max = count || 0; t.cnt = 0; arm(t); },
+    timerAlarmWrite: (t, ticks, auto) => { if (!t) return; t.ticks = +ticks; t.auto = !!auto; if (t.on) arm(t); },
+    timerAlarmEnable: (t) => { if (t) arm(t); }, timerAlarmDisable: (t) => { if (t) t.on = false; },
+    timerStart: (t) => { if (t) { t.run = true; if (t.ticks) arm(t); } }, timerStop: (t) => { if (t) t.run = false; }, timerRestart: (t) => { if (t) { t.t0 = me.t; if (t.ticks) arm(t); } },
+    timerEnd: (t) => { if (t) { t.on = false; t.fn = null; } },
+    timerRead: (t) => t ? Math.floor((me.t - t.t0) * t.freq) : 0, timerReadMicros: (t) => t ? Math.floor((me.t - t.t0) * 1e6) : 0, timerReadMillis: (t) => t ? Math.floor((me.t - t.t0) * 1e3) : 0,
+    timerWrite: (t, v) => { if (t) t.t0 = me.t - v / t.freq; }, timerGetFrequency: (t) => t ? t.freq : 0,
+    /* Ticker (ESP32): attach(segundos, rutina), attach_ms(ms, rutina), once… */
+    __ticker: () => { let t = null; const set = (s, fn, auto) => { if (!t) t = mk(1e6); t.fn = fn; t.ticks = s * 1e6; t.auto = auto; arm(t); };
+      return { attach: (s, fn) => set(s, fn, true), attach_ms: (ms, fn) => set(ms / 1000, fn, true), once: (s, fn) => set(s, fn, false), once_ms: (ms, fn) => set(ms / 1000, fn, false), detach: () => { if (t) t.on = false; }, active: () => !!(t && t.on) }; },
+    /* TimerOne (UNO, Timer1 de 16 bits): periodo en µs; pwm solo en los pines 9 y 10 */
+    Timer1: (() => { let t = null, per = 1e6; const T = () => t || (t = mk(1e6));
+      return { initialize: (us) => { per = us === undefined ? 1e6 : +us; T().ticks = per; }, setPeriod: (us) => { per = +us; T().ticks = per; if (t.on) arm(t); },
+        attachInterrupt: (fn, us) => { if (us !== undefined) per = +us; const x = T(); x.fn = fn; x.ticks = per; x.auto = true; arm(x); }, detachInterrupt: () => { if (t) t.fn = null; },
+        start: () => { if (t) { t.run = true; arm(t); } }, stop: () => { if (t) t.run = false; }, restart: () => { if (t) arm(t); }, resume: () => { if (t) t.run = true; },
+        pwm: (p, duty, us) => { if (us !== undefined) per = +us; if (p !== 9 && p !== 10) me.note('Timer1.pwm solo funciona en los pines 9 y 10 del UNO.'); else setDuty(p, duty, 1e6 / per, 10); },
+        setPwmDuty: (p, duty) => { if (p === 9 || p === 10) setDuty(p, duty, 1e6 / per, 10); }, disablePwm: (p) => { delete me.pwm[p]; } }; })()
+  });
+});
+
+/* ---------- ejemplos ---------- */
+const uno = (p) => p.AN === 'A0';
+M.EXAMPLE_LIST.push(
+  { id: 'temporizador', title: '43 · Temporizador: parpadeo por interrupción', code: (p) => uno(p) ? `// El LED del pin ${p.L} cambia cada 500 ms desde una interrupción del Timer1, sin delay().
+// loop() queda libre: aquí solo informa de cuántas interrupciones lleva.
+#include <TimerOne.h>
+
+const int LED = ${p.L};
+volatile bool estado = false;
+volatile unsigned long ticks = 0;
+
+void parpadeo() {                 // rutina del temporizador: corta y sin delay()
+  estado = !estado;
+  digitalWrite(LED, estado);
+  ticks++;
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(LED, OUTPUT);
+  Timer1.initialize(500000);      // periodo en microsegundos
+  Timer1.attachInterrupt(parpadeo);
+  delay(100);                     // lee la cuenta entre dos interrupciones, no justo a la vez
+}
+
+void loop() {
+  delay(1000);
+  noInterrupts();                 // copia segura de una variable que cambia la interrupción
+  unsigned long n = ticks;
+  interrupts();
+  Serial.print("Interrupciones: ");
+  Serial.println(n);
+}
+` : `// El LED del GPIO${p.L} cambia cada 500 ms desde una interrupción de temporizador, sin delay().
+// API del núcleo 3.x de Arduino-ESP32: timerBegin(frecuencia) y timerAlarm(...).
+const int LED = ${p.L};
+hw_timer_t *temporizador = NULL;
+volatile bool estado = false;
+volatile unsigned long ticks = 0;
+
+void IRAM_ATTR parpadeo() {       // rutina del temporizador: corta y sin delay()
+  estado = !estado;
+  digitalWrite(LED, estado);
+  ticks++;
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(LED, OUTPUT);
+  temporizador = timerBegin(1000000);                  // cuenta a 1 MHz: 1 tic = 1 µs
+  timerAttachInterrupt(temporizador, &parpadeo);
+  timerAlarm(temporizador, 500000, true, 0);           // cada 500000 tics, repetido, sin límite
+  delay(100);                     // lee la cuenta entre dos interrupciones, no justo a la vez
+}
+
+void loop() {
+  delay(1000);
+  noInterrupts();
+  unsigned long n = ticks;
+  interrupts();
+  Serial.print("Interrupciones: ");
+  Serial.println(n);
+}
+` },
+  { id: 'ledc', title: '44 · PWM de 10 bits: respiración del LED (ledc / Timer1)', code: (p) => uno(p) ? `// Respiración del LED del pin 9 con el Timer1: PWM de 10 bits (0–1023) a 1 kHz.
+// analogWrite() solo tiene 8 bits (0–255) y unos 490 Hz.
+#include <TimerOne.h>
+
+const int LED = 9;                // Timer1.pwm solo va en los pines 9 y 10
+
+void setup() {
+  Serial.begin(9600);
+  Timer1.initialize(1000);        // periodo de 1000 µs = 1 kHz
+  Timer1.pwm(LED, 0);
+}
+
+void loop() {
+  for (int d = 0; d <= 1023; d += 16) {
+    Timer1.setPwmDuty(LED, d);
+    delay(10);
+  }
+  Serial.println("maximo");
+  for (int d = 1023; d >= 0; d -= 16) {
+    Timer1.setPwmDuty(LED, d);
+    delay(10);
+  }
+  Serial.println("minimo");
+}
+` : `// Respiración del LED del GPIO${p.PWM} con ledc: PWM de 5 kHz y 10 bits (0–1023), con fundido por hardware.
+// API del núcleo 3.x de Arduino-ESP32: ledcAttach(pin, frecuencia, bits).
+const int LED = ${p.PWM};
+
+void setup() {
+  Serial.begin(115200);
+  ledcAttach(LED, 5000, 10);
+}
+
+void loop() {
+  ledcFade(LED, 0, 1023, 1000);   // de 0 a 1023 en 1000 ms, sin ocupar el programa
+  delay(1100);
+  Serial.print("duty = ");
+  Serial.println(ledcRead(LED));
+  ledcFade(LED, 1023, 0, 1000);
+  delay(1100);
+  Serial.print("duty = ");
+  Serial.println(ledcRead(LED));
+}
+` }
+);
+const ec0 = M.exampleCircuit;
+M.exampleCircuit = (id, bd) => id === 'temporizador' ? ec0('blink', bd) : id === 'ledc' ? ec0('fade', bd) : ec0(id, bd);
+
+/* en cada paso: fundidos y temporizadores vencidos (antes que el programa, como una interrupción) */
+const P = M.McuCtl.prototype, sample0 = P.sample;
+P.sample = function (levels, t, sim) {
+  if (this.running && this.tmr && !(this.dbg && this.dbg.paused)) {
+    const tt = t - this.t0; this.sim = sim;
+    for (const p in this.fade) { const f = this.fade[p], x = Math.min(1, (tt - f.t0) / f.d); this.pwm[p] = Math.max(0, Math.min(1, (f.a + (f.b - f.a) * x) / f.top)); if (x >= 1) delete this.fade[p]; }
+    if (this.tmr.length && !this.noint) { const sv = this.t; this.t = tt;
+      for (const q of this.tmr) { let n = 0; while (q.on && q.run && tt >= q.next && n++ < 200) { if (q.fn) this.runIsr(q.fn); if (!this.running) break; q.cnt++;
+          if (q.auto && (!q.max || q.cnt < q.max)) q.next += q.per; else { q.on = false; } } if (n >= 200) q.next = tt + q.per; }
+      this.t = sv; }
+  }
+  return sample0.call(this, levels, t, sim);
+};
+})(typeof window !== 'undefined' ? window : globalThis);
+
 /* Ejemplos del proyecto eXploraVTOL (solo ESP32-S3): un programa y un montaje por sensor, y el pod completo. */
 (function (root) {
 'use strict';
@@ -6299,7 +6492,7 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, 
 const CONTROL = 'if else for while do switch case default break continue return goto'.split(' ');
 const TYPES = 'void int long short char byte float double bool boolean unsigned signed const static volatile String uint8_t uint16_t uint32_t uint64_t int8_t int16_t int32_t size_t word LiquidCrystal LiquidCrystal_I2C Adafruit_NeoPixel RTC_DS1307 RTC_DS3231 DateTime TimeSpan'.split(' ');
 const CONSTS = 'HIGH LOW INPUT OUTPUT INPUT_PULLUP LED_BUILTIN true false PI DEC HEX BIN OCT A0 A1 A2 A3 A4 A5 NULL RISING FALLING CHANGE ONLOW ONHIGH NEO_GRB NEO_RGB NEO_KHZ800 __DATE__ __TIME__'.split(' ');
-const OBJECTS = ['Serial', 'EEPROM'];
+const OBJECTS = ['Serial', 'EEPROM', 'Timer1'];
 /* [nombre, firma, descripción] */
 const FUNCS = [
   ['pinMode', '(pin, modo)', 'Configura un pin como INPUT, OUTPUT o INPUT_PULLUP'],
@@ -6321,6 +6514,8 @@ const FUNCS = [
   ['shiftOut', '(dataPin, clockPin, MSBFIRST, valor)', 'Saca un byte bit a bit (74HC595)'], ['shiftIn', '(dataPin, clockPin, MSBFIRST)', 'Lee un byte bit a bit (74HC165)'],
   ['toupper', '(c)', 'Mayúscula (devuelve int: usa (char) para imprimir la letra)'], ['tolower', '(c)', 'Minúscula (devuelve int)'], ['isDigit', '(c)', '¿Es una cifra 0-9?'], ['isAlpha', '(c)', '¿Es una letra?'], ['isAlphaNumeric', '(c)', '¿Letra o cifra?'], ['isUpperCase', '(c)', '¿Mayúscula?'], ['isLowerCase', '(c)', '¿Minúscula?'], ['isSpace', '(c)', '¿Espacio, tabulador o salto de línea?'], ['isPunct', '(c)', '¿Signo de puntuación?'], ['isHexadecimalDigit', '(c)', '¿Cifra hexadecimal?'],
   ['makeKeymap', '(teclas)', 'Mapa de teclas para Keypad'],
+  ['ledcAttach', '(pin, frecuencia, bits)', 'ESP32: PWM con frecuencia y resolución propias'], ['ledcWrite', '(pin, duty)', 'ESP32: ciclo de trabajo (0 a 2^bits − 1)'], ['ledcFade', '(pin, desde, hasta, ms)', 'ESP32: fundido de brillo sin ocupar el programa'], ['ledcWriteTone', '(pin, frecuencia)', 'ESP32: onda cuadrada al 50 % (zumbador)'], ['ledcRead', '(pin)', 'ESP32: ciclo de trabajo actual'],
+  ['timerBegin', '(frecuencia)', 'ESP32: crea un temporizador (1000000 = 1 tic por µs)'], ['timerAttachInterrupt', '(temporizador, &rutina)', 'ESP32: rutina que se ejecuta en cada alarma'], ['timerAlarm', '(temporizador, tics, repetir, 0)', 'ESP32: alarma cada N tics'],
   ['bitRead', '(x, n)', 'Lee el bit n'], ['bitWrite', '(x, n, bit)', 'Escribe el bit n'],
   ['lowByte', '(x)', 'Byte bajo'], ['highByte', '(x)', 'Byte alto'],
   ['sprintf', '(buf, formato, ...)', 'Formatea texto: %d %02d %s %c %x %f'],
@@ -7532,7 +7727,7 @@ App.init = function () {
   <div id="pbar" hidden></div><main id="main">${PAGES.map(p => `<section class="pg" id="pg-${p.id}" hidden></section>`).join('')}</main>
   <div id="status"><span id="st1"></span><span id="st2"></span><span id="st4" title="Estado del autoguardado"></span><span class="sp"></span><span id="st3">Arrastra piezas del catálogo al lienzo · doble clic para editar sus valores · Supr borra</span></div>
   <div id="menupop" hidden></div><div id="toast"></div>
-  <div class="ov" id="ov-home" hidden></div><div class="ov" id="ov-prac" hidden></div><div class="ov" id="ov-enun" hidden></div><div class="ov" id="ov-guide" hidden></div><div class="ov" id="ov-gloss" hidden></div><div class="ov" id="ov-bom" hidden></div><div class="ov" id="ov-help" hidden></div>`;
+  <div class="ov" id="ov-home" hidden></div><div class="ov" id="ov-prac" hidden></div><div class="ov" id="ov-enun" hidden></div><div class="ov" id="ov-guide" hidden></div><div class="ov" id="ov-gloss" hidden></div><div class="ov" id="ov-bom" hidden></div><div class="ov" id="ov-share" hidden></div><div class="ov" id="ov-help" hidden></div>`;
   buildPractices(); buildGuide(); buildOverlays();
   App.kmap = new KarnaughUI($('#pg-kmap'), App);
   const sch = $('#pg-schem'); sch.classList.add('ed'); Schem.registerICs();
@@ -7546,7 +7741,7 @@ App.init = function () {
   document.addEventListener('keydown', (e) => { if (e.target.matches('input,textarea,select,[contenteditable]')) return;
     const k = e.key; if (k === 'Escape') { closeOv(); $('#menupop').hidden = true; } else if (k === 'F1' || k === '?') { e.preventDefault(); openOv('ov-guide'); }
     else if (e.altKey && /^Digit[1-5]$/.test(e.code)) { e.preventDefault(); App.go(PAGES[+e.code.slice(5) - 1].id); } });
-  restore();
+  restore(); openShared(); window.addEventListener('hashchange', () => openShared());
   App.go('kmap'); requestAnimationFrame(tick);
   Home.init($('#ov-home'), { avatar: App.avatarHTML(34), onFree: () => App.openPractice('LIBRE'), onPrac: () => openOv('ov-prac'), onBack: () => closeOv() });
   document.querySelector('header .brand').onclick = () => openOv('ov-home'); document.querySelector('header .brand').title = 'Pantalla de inicio';
@@ -7557,11 +7752,11 @@ function closeOv() { document.querySelectorAll('.ov').forEach(o => o.hidden = tr
 function openOv(id) { closeOv(); if (id === 'ov-home') Home.setContinue(App.hasWork()); if (id === 'ov-prac') buildPractices(); if (id === 'ov-enun') buildEnun(App.enunId); $('#' + id).hidden = false; }
 function menu(btn, which) {
   const m = $('#menupop'), r = btn.getBoundingClientRect();
-  const items = which === 'arch' ? [['Nuevo (vacía todo)', 'new'], ['Abrir proyecto…', 'open'], ['Guardar proyecto (.json)', 'save'], ['Autoguardado en un archivo…', 'autofile'], ['Lista de materiales de la protoboard', 'bom']] : [['Guía de uso (F1)', 'guide'], ['Siglas y fórmulas', 'gloss'], ['Atajos y consejos', 'help'], ['Pantalla completa', 'fs']];
+  const items = which === 'arch' ? [['Nuevo (vacía todo)', 'new'], ['Abrir proyecto…', 'open'], ['Guardar proyecto (.json)', 'save'], ['Autoguardado en un archivo…', 'autofile'], ['Compartir por enlace…', 'share'], ['Lista de materiales de la protoboard', 'bom']] : [['Guía de uso (F1)', 'guide'], ['Siglas y fórmulas', 'gloss'], ['Atajos y consejos', 'help'], ['Pantalla completa', 'fs']];
   m.innerHTML = items.map(x => `<button data-x="${x[1]}">${x[0]}</button>`).join(''); m.style.left = r.left + 'px'; m.style.top = r.bottom + 'px'; m.hidden = false;
   m.onclick = (e) => { const b = e.target.closest('[data-x]'); if (!b) return; m.hidden = true; const x = b.dataset.x;
     if (x === 'guide') openOv('ov-guide'); else if (x === 'gloss') openOv('ov-gloss'); else if (x === 'help') openOv('ov-help'); else if (x === 'fs') fs();
-    else if (x === 'save') saveFile(); else if (x === 'autofile') autoFile(); else if (x === 'open') $('#rpo').click(); else if (x === 'new') App.newProject(); else if (x === 'bom') showBom(); };
+    else if (x === 'save') saveFile(); else if (x === 'autofile') autoFile(); else if (x === 'open') $('#rpo').click(); else if (x === 'new') App.newProject(); else if (x === 'bom') showBom(); else if (x === 'share') shareLink(); };
 }
 /* lista de materiales del montaje */
 function showBom() {
@@ -7710,6 +7905,7 @@ function buildGuide() {
   <li><b>LCD 16×2 y 20×4 I²C</b> (en «Actuadores»): pantallas HD44780 con adaptador PCF8574 (0x27 o 0x3F), montadas de verdad en el bus I²C. Librería <code>LiquidCrystal_I2C</code>: <code>init</code>, <code>backlight</code>, <code>setCursor</code>, <code>print</code>, <code>write</code>, <code>clear</code>, <code>createChar</code> (8 caracteres propios; admite <code>B01010</code>), <code>scrollDisplayLeft</code>, <code>cursor</code>, <code>blink</code>. Se comportan como las reales: sin <code>init()</code> salen rectángulos en la primera línea, sin <code>backlight()</code> la luz queda apagada, el contraste se ajusta en la barra de sensores, a 3,3 V apenas se ve, el texto que pasa de la columna 16 se pierde (en la 20×4 salta a la tercera línea) y la «ñ» o el «°» escritos tal cual salen como símbolos raros (el grado es <code>lcd.write(223)</code>). Si en la protoboard no hay ninguna LCD I²C, el texto sale en la LCD virtual del panel con un aviso.</li>
   <li><b>Encoder rotativo KY-040</b> (en «Sensores»): patas CLK, DT, SW, + y GND. Gíralo con los botones ↺ / ↻ de la barra de sensores (cada clic es un paso: CLK y DT bajan desfasados) y pulsa el eje con la casilla. CLK y DT llevan pull-up en el módulo; SW no (usa <code>INPUT_PULLUP</code>).</li>
   <li><b>Relojes RTC DS1307 y DS3231</b> (en «Sensores», I²C 0x68). Librería <code>RTClib</code>: <code>RTC_DS3231 rtc;</code>, <code>begin</code>, <code>now</code>, <code>adjust(DateTime(F(__DATE__), F(__TIME__)))</code>, <code>isrunning</code>, <code>lostPower</code>, <code>getTemperature</code>, y <code>DateTime</code> (<code>year()</code>, <code>hour()</code>, <code>dayOfTheWeek()</code>, <code>timestamp()</code>, <code>toString("DD/MM/YYYY")</code>…) con <code>TimeSpan</code>. «Con pila y en hora» arranca con la hora del ordenador; «Sin pila» arranca el 1/1/2000 y el DS1307 está parado hasta <code>adjust()</code>. El DS1307 necesita 5 V: a 3,3 V no responde y <code>now()</code> devuelve 2165/165/165 165:165:85, como el real. El DS3231 comparte dirección con el MPU6050.</li>
+  <li><b>PWM y temporizadores</b>: en el ESP32, <code>ledcAttach(pin, frecuencia, bits)</code>, <code>ledcWrite</code>, <code>ledcFade</code>, <code>ledcWriteTone</code> y <code>ledcRead</code> (núcleo 3.x; también <code>ledcSetup</code> + <code>ledcAttachPin</code> del 2.x), temporizadores con <code>timerBegin</code>, <code>timerAttachInterrupt</code> y <code>timerAlarm</code> (o <code>timerAlarmWrite</code> + <code>timerAlarmEnable</code> del 2.x) y <code>Ticker</code>. En el UNO, la librería <code>TimerOne</code>: <code>Timer1.initialize(µs)</code>, <code>attachInterrupt</code> y <code>pwm</code> de 10 bits en los pines 9 y 10. La rutina del temporizador se ejecuta entera, como las de <code>attachInterrupt</code>. El paso de simulación (50 µs) es el grano más fino: un PWM de 5 kHz solo tiene 4 escalones por periodo, aunque el brillo medio del LED es el correcto. Ejemplos 43 y 44.</li>
   <li><b>Display de 4 dígitos</b> (en «Actuadores», 5641AS de cátodo común o 5641BS de ánodo común): los cuatro dígitos comparten los segmentos, así que hay que multiplexar, encendiendo un dígito cada vez durante unos milisegundos. El dibujo muestra el brillo medio de los últimos 40 ms, como lo ve el ojo. Si el barrido es lento, los dígitos parpadean; si no apagas los dígitos antes de cambiar los segmentos, aparecen «fantasmas». La pata de un dígito lleva la corriente de hasta 8 segmentos: con 330 Ω pasaría de los 40 mA del pin, así que en el ejemplo 38 se usan resistencias de 1 kΩ.</li>
   <li><b>Depurador (🐞 Depurar)</b>: haz clic en el número de una línea del código para poner un <b>punto de ruptura</b> (se pone en rojo; otro clic lo quita) y pulsa «🐞 Depurar». El programa se para <b>antes de ejecutar</b> esa línea, que se marca en amarillo, y aparece la ventana de variables: las <b>locales</b> de la función en la que está, las <b>globales</b>, la pila de llamadas (<code>loop() › suma()</code>) y <code>millis()</code>. Los char se ven como letra y código (<code>'a' (97)</code>) y los arrays entre llaves. Botones: <b>▶ Continuar</b> (F8) hasta el siguiente punto de ruptura · <b>⤵ Paso a paso</b> (F11) una línea, entrando en tus funciones · <b>↷ Paso por encima</b> (F10) una línea, sin entrar en las funciones a las que llama · <b>⤴ Salir de la función</b> (Mayús+F11) · <b>❚❚ Pausar</b> donde esté · <b>■ Terminar</b>. Sin puntos de ruptura se para en la primera línea de <code>setup()</code>. Mientras está parado, el circuito también se congela, así que <code>millis()</code> no avanza; un <code>delay()</code> sí transcurre al pasar por encima de él. No se para dentro de las rutinas de interrupción ni en los métodos de las clases. «▶ Compilar y simular» vuelve a la ejecución normal.</li>
   <li><b>EEPROM y Preferences</b>: <code>EEPROM.read/write/update/get/put</code> y <code>EEPROM[i]</code>. La UNO tiene 1024 bytes y una posición sin escribir vale 255. En el ESP32 hay que llamar a <code>EEPROM.begin(n)</code> y los cambios no se guardan hasta <code>EEPROM.commit()</code>; también hay <code>Preferences</code> (<code>putInt/getInt</code>, <code>putString/getString</code>…). Los datos se guardan en el proyecto: sobreviven a «Compilar y simular», a guardar y abrir el archivo y al autoguardado. «Borrar EEPROM» los deja a 255.</li>
@@ -7725,6 +7921,7 @@ function buildGuide() {
 
   <h2 id="g5">5 · Instrumentos y fuente</h2>
   <ul><li><b>Fuente MB102</b> (arriba de la placa, siempre visible): interruptor ON/OFF, y un jumper por cada carril. Pulsa el jumper para cambiarlo: 5 V → 3,3 V → sin jumper (0 V). El visor rojo muestra la tensión que llega al carril. Un integrado 74HC alimentado a 3,3 V responde distinto a uno a 5 V: pruébalo.</li><li><b>Multímetro</b>: botones V, A y Ω en la carcasa (o doble clic). En <b>V</b> mide tensión DC; en <b>A</b> se pone <b>en serie</b> (en paralelo es un cortocircuito y el simulador avisa); en <b>Ω</b> mide la resistencia entre las puntas con el circuito <b>sin alimentar</b> (solo cuentan resistencias y cables; «OL» = circuito abierto). «Anotar medida» la guarda para el informe.</li><li><b>Sonda lógica</b> (lápiz): arrastra su punta a cualquier agujero, carril o patilla. Rojo = nivel alto (≥ 3,3 V), verde = nivel bajo (≤ 1,6 V); sin luz = flotante o intermedio.</li><li><b>Analizador lógico</b>: se coloca como una caja con 8 canales y masa. Arrastra desde el zócalo del canal hasta el agujero que quieras medir; solo se dibujan los hilos que conectes. Para soltar un canal, arrastra su pinza lejos de cualquier agujero.</li><li><b>Cables con codos</b>: pica en un agujero, luego pica en zonas libres de la placa para ir marcando los codos (se colocan entre agujeros, nunca encima) y termina picando en el agujero final. Esc cancela. En un cable ya hecho, selecciónalo y arrastra los rombos naranja para añadir o mover codos.</li><li><b>Serigrafía de los integrados</b>: cada chip muestra la numeración de todas sus patas, con VCC en rojo y GND en marrón. Pasa el ratón sobre una pata para ver su nombre y su función (entrada, salida, alimentación) y sobre el chip para ver qué hace.</li><li><b>Sobrecargas (llama)</b>: si un componente supera sus límites aparece una llama sobre él y el aviso explica la causa. Límites: resistencia 1/4 W (250 mW) · LED y segmentos de display 30 mA · salidas de integrados 25 mA · alimentación de integrados fuera de rango · electrolítico con polaridad invertida. Al quemarse, la resistencia queda abierta y el LED o el integrado dejan de funcionar hasta que pulses «Reiniciar».</li><li><b>Mover y borrar placas</b>: arrastra el Arduino o el ESP32 por su cuerpo para colocarlos donde quieras (los cables siguen a sus pines); con la placa seleccionada, Supr la elimina.</li><li><b>Enunciado y modo libre</b>: al abrir una práctica se muestra su enunciado (botón «Enunciado» en la barra de la práctica para volver a verlo). «Modo libre» en el menú Prácticas abre un espacio general, sin enunciado, para montar lo que quieras.</li><li><b>Girar</b>: con una resistencia, LED o condensador seleccionado, pulsa <b>R</b> para girarlo 90° alrededor de su primera patilla.</li><li><b>Multímetro y analizador</b>: arrastra su cuerpo a cualquier sitio de la pantalla; las puntas y pinzas se llevan a los agujeros arrastrando sus extremos.</li><li><b>Piezas apiladas</b>: si varias piezas se solapan, <b>Alt + clic</b> selecciona la siguiente de las que hay bajo el cursor; así puedes elegir y mover cada una.</li><li><b>Guardado</b>: el trabajo se autoguarda en este navegador tras cada cambio y se recupera al abrir. Para no depender del navegador, activa <b>Archivo → Autoguardado en un archivo…</b> (Chrome/Edge): se reescribe el .json tras cada cambio. La barra inferior indica si hay cambios sin guardar en archivo. Doble clic en el cable para elegir color entre 12.</li></ul>
+  <p><b>Compartir por enlace</b>: «Archivo → Compartir por enlace…» crea un enlace que lleva dentro todo el proyecto comprimido (esquema, protoboard, código, tabla y FPGA; no el informe ni las fotos). No se sube a ningún servidor: quien lo abre recibe el montaje tal cual, listo para simular. Útil para mandar un circuito con un fallo al profesor o un ejemplo a la clase. Un montaje con placa y varios módulos ocupa unos 2000 caracteres.</p>
   <p><b>Lista de materiales</b>: en «Archivo → Lista de materiales de la protoboard» sale lo que hay que sacar del almacén para montarlo de verdad (resistencias agrupadas por valor, LED por color, integrados, módulos y cables por color), lista para copiar en Word o descargar en CSV. También aparece en el informe.</p>
   <p><b>Ver qué está unido</b>: pasa el ratón por un agujero, un pin de la placa o un cable y se resaltan todos los agujeros, pines y cables del mismo nodo (los cables, con un halo amarillo), con su tensión. Sirve para encontrar a simple vista un cable que va a la fila equivocada.</p>
   <p>Más detalles de cada pieza: pasa el ratón por encima y aparece su ayuda.</p>
@@ -7931,6 +8128,29 @@ setInterval(() => { if (App.fileDirty && !App.fh && Date.now() - (App.lastFile |
 App.t0 = Date.now();
 function save() { App.lastAuto = Date.now(); autoStatus(); try { localStorage.setItem('digitalsim.v2', JSON.stringify(project())); } catch (e) { try { const j = project(); j.report = Object.assign({}, j.report, { photos: {} }); localStorage.setItem('digitalsim.v2', JSON.stringify(j)); } catch (e2) { } } }
 function restore() { try { const s = localStorage.getItem('digitalsim.v2'); if (s) { const j = JSON.parse(s); loadProject(j); App.lastAuto = Date.now(); setTimeout(() => App.toast && App.toast('Se ha recuperado tu último trabajo guardado automáticamente en este navegador.'), 800); autoStatus(); } } catch (e) { } }
+
+/* ---------- compartir por enlace: el proyecto (sin el informe) va comprimido dentro del propio enlace, tras #p= ----------
+   No se sube a ningún servidor: quien abre el enlace recibe el montaje entero en la dirección. */
+const B64 = { enc: (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); },
+  dec: (t) => { const s = atob(t.replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(s, c => c.charCodeAt(0)); } };
+async function zipStr(data, inv) { const cs = inv ? new DecompressionStream('deflate-raw') : new CompressionStream('deflate-raw'); return new Uint8Array(await new Response(new Blob([inv ? data : new TextEncoder().encode(data)]).stream().pipeThrough(cs)).arrayBuffer()); }
+async function shareLink() {
+  if (!window.CompressionStream) { App.toast('Este navegador no puede crear enlaces: usa «Guardar proyecto».'); return; }
+  const j = project(); delete j.report; j.log = []; const url = location.href.split('#')[0] + '#p=' + B64.enc(await zipStr(JSON.stringify(j))), o = $('#ov-share'), big = url.length > 8000;
+  o.innerHTML = `<div class="ovc"><button class="ovx" data-close title="Cerrar (Esc)">×</button><h3>Compartir por enlace</h3><p>El enlace lleva dentro todo el proyecto (esquema, protoboard, código, tabla y FPGA), comprimido. No se sube a ningún servidor. <b>No incluye el informe ni las fotos.</b></p>
+    <textarea id="shu" readonly rows="4" style="width:100%;font:12px monospace">${esc(url)}</textarea><p class="mut">${url.length.toLocaleString('es-ES')} caracteres.${big ? ' <b>Es largo</b>: algunos programas de mensajería o el correo pueden cortarlo; si al abrirlo dice que está dañado, comparte el archivo de «Guardar proyecto».' : ''}</p>
+    <div class="row"><button class="b prim" id="shc">Copiar el enlace</button></div></div>`;
+  openOv('ov-share'); $('#shu').select();
+  $('#shc').onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => App.toast('Enlace copiado.'), () => { $('#shu').select(); document.execCommand('copy'); App.toast('Enlace copiado.'); }); };
+}
+async function openShared() {
+  const m = /#p=([\w-]+)/.exec(location.hash); if (!m || !window.DecompressionStream) return false;
+  const clear = () => history.replaceState(null, '', location.pathname + location.search);
+  try { const j = JSON.parse(new TextDecoder().decode(await zipStr(B64.dec(m[1]), true)));
+    if (App.hasWork() && !confirm('Este enlace trae un proyecto compartido y sustituirá lo que tienes ahora en el simulador. Si quieres conservarlo, cancela y guárdalo antes con «Archivo → Guardar proyecto». ¿Abrir el proyecto compartido?')) { clear(); return false; }
+    j.report = {}; loadProject(j); clear(); closeOv(); App.go(j.board && j.board.items && j.board.items.length || (j.board && j.board.mcu) ? 'board' : 'schem'); App.touch(); App.toast('Proyecto compartido abierto.'); return true; }
+  catch (e) { clear(); App.toast('El enlace está incompleto o dañado: pide que te lo vuelvan a mandar o que te pasen el archivo del proyecto.'); return false; }
+}
 
 /* ---------- paneles ---------- */
 function buildOverlays() {

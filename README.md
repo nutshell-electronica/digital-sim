@@ -44,13 +44,14 @@ Al seleccionar la placa, el panel derecho muestra el programa con colores de Ard
 
 1. Abre la web (o descarga `index.html` y ábrelo con cualquier navegador moderno).
 2. Elige una práctica en **Prácticas…** o el modo libre.
-3. Atajos: `Alt+1…5` cambian de pestaña, `R` gira, `Supr` borra, `Ctrl+Z` deshace y `Ctrl+Y` rehace (esquema y protoboard, hasta 100 pasos), `F1` abre la guía.
+3. **Compartir por enlace** (Archivo → Compartir por enlace…): el proyecto entero, sin el informe, va comprimido dentro del enlace; no se sube a ningún servidor.
+4. Atajos: `Alt+1…5` cambian de pestaña, `R` gira, `Supr` borra, `Ctrl+Z` deshace y `Ctrl+Y` rehace (esquema y protoboard, hasta 100 pasos), `F1` abre la guía.
 
 El trabajo se autoguarda en el navegador. Para conservarlo, guárdalo en un archivo desde el menú **Archivo**.
 
 ## Limitaciones
 
-- El código de Arduino/ESP32 es un **subconjunto de C++**: variables, funciones, `if/for/while`, `millis`, `delay`, `pinMode`, `digitalRead/Write`, `analogRead/Write`, `Serial` (con entrada desde el monitor: `read`, `parseInt`, `readString`…), `attachInterrupt`, `EEPROM` y `Preferences` (persisten en el proyecto), `char` como número (`c - 'a'`, `toupper`, `isDigit`…), `shiftOut`/`shiftIn` con los registros 74HC595 y 74HC165, arrays de dos dimensiones, teclado 4×4 con la librería `Keypad`, tiras y anillos NeoPixel (`Adafruit_NeoPixel`), LCD 16×2 y 20×4 I²C montadas en el bus (`LiquidCrystal_I2C`), encoder rotativo KY-040, relojes DS1307 y DS3231 (`RTClib`, `DateTime`), displays de 7 segmentos de 1 y 4 dígitos (multiplexado, con persistencia de la visión), `sprintf` y `LiquidCrystal`. Tiene **depurador por líneas** (🐞 Depurar): puntos de ruptura con clic en el número de línea, paso a paso, paso por encima, salir de la función y ventana de variables locales y globales. I²C y SPI se emulan a nivel de librería, sin temporización de bits. Las rutinas de interrupción se ejecutan enteras, sin ceder el control.
+- El código de Arduino/ESP32 es un **subconjunto de C++**: variables, funciones, `if/for/while`, `millis`, `delay`, `pinMode`, `digitalRead/Write`, `analogRead/Write`, `Serial` (con entrada desde el monitor: `read`, `parseInt`, `readString`…), `attachInterrupt`, `EEPROM` y `Preferences` (persisten en el proyecto), `char` como número (`c - 'a'`, `toupper`, `isDigit`…), `shiftOut`/`shiftIn` con los registros 74HC595 y 74HC165, arrays de dos dimensiones, teclado 4×4 con la librería `Keypad`, tiras y anillos NeoPixel (`Adafruit_NeoPixel`), LCD 16×2 y 20×4 I²C montadas en el bus (`LiquidCrystal_I2C`), encoder rotativo KY-040, relojes DS1307 y DS3231 (`RTClib`, `DateTime`), PWM `ledc` y temporizadores del ESP32 (`timerBegin`, `Ticker`) y `TimerOne` en el UNO, displays de 7 segmentos de 1 y 4 dígitos (multiplexado, con persistencia de la visión), `sprintf` y `LiquidCrystal`. Tiene **depurador por líneas** (🐞 Depurar): puntos de ruptura con clic en el número de línea, paso a paso, paso por encima, salir de la función y ventana de variables locales y globales. I²C y SPI se emulan a nivel de librería, sin temporización de bits. Las rutinas de interrupción se ejecutan enteras, sin ceder el control.
 - Es un simulador pedagógico de paso fijo, no SPICE: no sustituye a la medida en el banco.
 - La Alhambra II se dibuja a partir de la serigrafía de la placa, no es una copia exacta.
 

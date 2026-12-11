@@ -261,7 +261,7 @@ class McuCtl {
     }
     const dr = new Array(this.names.length);
     for (const k in this.idxOf) { const i = this.idxOf[k], m = this.pm[k];
-      if (m === 1) { let v = this.outV(k); if (this.pwm[k] !== undefined) v = ((this.t * 490) % 1) < this.pwm[k] ? 1 : 0;
+      if (m === 1) { let v = this.outV(k); if (this.pwm[k] !== undefined) v = ((this.t * ((this.pwmf && this.pwmf[k]) || 490)) % 1) < this.pwm[k] ? 1 : 0;
         const tn = this.tn[k]; if (tn) { if (this.t >= tn.until) delete this.tn[k]; else v = ((this.t * tn.f) % 1) < 0.5 ? 1 : 0; }
         const sv = this.sv[k]; if (sv) { const dt = sim.dt, per = Math.max(2, Math.round(0.02 / dt)); if (sv.k === 0) { sv.acc += sv.us * 1e-6 / dt; sv.n = Math.floor(sv.acc); sv.acc -= sv.n; } v = sv.k < sv.n ? 1 : 0; sv.k = (sv.k + 1) % per; }
         else if (!v && this.gl[k]) { const f = this.findSens(k); if (f && f.p.kind === 'HCSR04' && f.i === 1) v = 1; }

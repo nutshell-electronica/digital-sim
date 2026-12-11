@@ -9,7 +9,7 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, 
 const CONTROL = 'if else for while do switch case default break continue return goto'.split(' ');
 const TYPES = 'void int long short char byte float double bool boolean unsigned signed const static volatile String uint8_t uint16_t uint32_t uint64_t int8_t int16_t int32_t size_t word LiquidCrystal LiquidCrystal_I2C Adafruit_NeoPixel RTC_DS1307 RTC_DS3231 DateTime TimeSpan'.split(' ');
 const CONSTS = 'HIGH LOW INPUT OUTPUT INPUT_PULLUP LED_BUILTIN true false PI DEC HEX BIN OCT A0 A1 A2 A3 A4 A5 NULL RISING FALLING CHANGE ONLOW ONHIGH NEO_GRB NEO_RGB NEO_KHZ800 __DATE__ __TIME__'.split(' ');
-const OBJECTS = ['Serial', 'EEPROM'];
+const OBJECTS = ['Serial', 'EEPROM', 'Timer1'];
 /* [nombre, firma, descripción] */
 const FUNCS = [
   ['pinMode', '(pin, modo)', 'Configura un pin como INPUT, OUTPUT o INPUT_PULLUP'],
@@ -31,6 +31,8 @@ const FUNCS = [
   ['shiftOut', '(dataPin, clockPin, MSBFIRST, valor)', 'Saca un byte bit a bit (74HC595)'], ['shiftIn', '(dataPin, clockPin, MSBFIRST)', 'Lee un byte bit a bit (74HC165)'],
   ['toupper', '(c)', 'Mayúscula (devuelve int: usa (char) para imprimir la letra)'], ['tolower', '(c)', 'Minúscula (devuelve int)'], ['isDigit', '(c)', '¿Es una cifra 0-9?'], ['isAlpha', '(c)', '¿Es una letra?'], ['isAlphaNumeric', '(c)', '¿Letra o cifra?'], ['isUpperCase', '(c)', '¿Mayúscula?'], ['isLowerCase', '(c)', '¿Minúscula?'], ['isSpace', '(c)', '¿Espacio, tabulador o salto de línea?'], ['isPunct', '(c)', '¿Signo de puntuación?'], ['isHexadecimalDigit', '(c)', '¿Cifra hexadecimal?'],
   ['makeKeymap', '(teclas)', 'Mapa de teclas para Keypad'],
+  ['ledcAttach', '(pin, frecuencia, bits)', 'ESP32: PWM con frecuencia y resolución propias'], ['ledcWrite', '(pin, duty)', 'ESP32: ciclo de trabajo (0 a 2^bits − 1)'], ['ledcFade', '(pin, desde, hasta, ms)', 'ESP32: fundido de brillo sin ocupar el programa'], ['ledcWriteTone', '(pin, frecuencia)', 'ESP32: onda cuadrada al 50 % (zumbador)'], ['ledcRead', '(pin)', 'ESP32: ciclo de trabajo actual'],
+  ['timerBegin', '(frecuencia)', 'ESP32: crea un temporizador (1000000 = 1 tic por µs)'], ['timerAttachInterrupt', '(temporizador, &rutina)', 'ESP32: rutina que se ejecuta en cada alarma'], ['timerAlarm', '(temporizador, tics, repetir, 0)', 'ESP32: alarma cada N tics'],
   ['bitRead', '(x, n)', 'Lee el bit n'], ['bitWrite', '(x, n, bit)', 'Escribe el bit n'],
   ['lowByte', '(x)', 'Byte bajo'], ['highByte', '(x)', 'Byte alto'],
   ['sprintf', '(buf, formato, ...)', 'Formatea texto: %d %02d %s %c %x %f'],
