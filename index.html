@@ -229,6 +229,23 @@ input.num{width:76px;font:12px Arial;border:1px solid var(--bd);border-radius:4p
 .mcnet .mcin label,#mcnet .mcin label{display:flex;align-items:center;gap:3px;white-space:nowrap}
 .mnweb{width:100%;height:240px;border:1px solid #D6D2CA;border-radius:6px;background:#fff}
 .hm-v{margin-top:10px;font-size:12px;color:#8A877F;text-align:center}
+
+.mcmd{margin-left:auto;display:inline-flex;gap:2px}.mctabs{align-items:flex-end}
+#mcblk{border:1px solid var(--bd);border-radius:6px;background:#fff}
+.bk{display:grid;grid-template-columns:190px minmax(0,1fr);height:500px}.bk-pal{overflow:auto;border-right:1px solid #E2DFD8;padding:6px;background:#F6F4EF;font-size:12px}
+.bk-pal details{margin-bottom:4px}.bk-pal summary{cursor:pointer;font-weight:700;padding:3px 6px;color:#3d3b36}
+.bk-p{margin:4px 0 4px 6px;padding:5px 8px;border-radius:5px;background:var(--c);color:#fff;cursor:grab;font-size:11.5px;line-height:1.25;user-select:none}.bk-p.val{border-radius:12px;opacity:.95}
+.bk-nv{margin:4px 0 2px 6px}.bk-vn{display:inline-block;background:#D9822B;color:#fff;border-radius:10px;padding:1px 7px;margin:2px}.bk-vn span{cursor:pointer;margin-left:4px;opacity:.8}
+.bk-trash{margin-top:10px;border:2px dashed #c9b9a8;border-radius:6px;padding:8px;text-align:center;color:#8A877F}.bk-trash.on{background:#fbe3dc;border-color:#B8432F;color:#B8432F}
+.bk-ws{overflow:auto;padding:8px 10px;font-size:12.5px}.bk-ev{margin-bottom:12px;border:1px solid #E2DFD8;border-radius:8px;padding:6px 8px 8px;background:#FBFAF7}.bk-evh{font-weight:700;color:#B85D34;margin-bottom:4px}
+.bk-st{min-height:10px}.bk-dz{height:7px;margin:1px 0;border-radius:3px}.bk-dz.end{height:auto;min-height:8px;color:#b5b1a7;font-size:11px;padding:2px 4px}.bk.drags .bk-dz{background:#EDE8DE}.bk-dz.on{background:#FFD23F!important}
+.bk-b{background:var(--c);color:#fff;border-radius:6px;padding:4px 6px;margin:0;cursor:grab;box-shadow:0 1px 0 rgba(0,0,0,.18)}.bk-b.cont{padding-bottom:6px}.bk-b .bk-st{background:#FBFAF7;border-radius:4px;margin:4px 0 2px 12px;padding:2px 4px;color:#1F2421}
+.bk-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px;line-height:1.9}.bk-b select,.bk-b input,.bk-v select,.bk-v input{font:12px/1.2 inherit;border:1px solid rgba(0,0,0,.25);border-radius:4px;padding:1px 3px;background:#fff;color:#1F2421}
+.bk-slot{display:inline-flex;align-items:center;border-radius:12px}.bk.dragv .bk-slot{outline:2px dashed rgba(255,255,255,.85);outline-offset:1px}.bk-slot.on{outline:2px solid #FFD23F!important}
+.bk-v{display:inline-flex;flex-wrap:wrap;align-items:center;gap:3px;background:var(--c);color:#fff;border-radius:12px;padding:1px 7px;border:1px solid rgba(0,0,0,.15);cursor:grab}
+.bk-x{cursor:pointer;opacity:0;margin-left:auto;padding:0 3px;font-size:11px}.bk-b:hover>.bk-row>.bk-x,.bk-v:hover>.bk-x{opacity:.8}
+.bk-code{border-top:1px solid #E2DFD8;padding:4px 8px;font-size:12px}.bk-code pre{max-height:180px;overflow:auto;font-size:11.5px;margin:4px 0}
+.ed-right #bmcu.mcp-max #mcblk{grid-column:1;grid-row:3;min-height:0;overflow:auto}.ed-right #bmcu.mcp-max .bk{height:62vh}
 </style></head><body><div id="app"></div><script>window.__AVATAR__="data:image/webp;base64,UklGRhgiAABXRUJQVlA4WAoAAAAQAAAAjwAAjwAAQUxQSMAGAAAB8EVbu2nbtm19f/5ztzls27ZtT9setm3btm3btm2PUf+c/++h1VZbRcllzMeImAD8tJSgMUbV0FxjjBpEyiQao6DdGjWURTQK+o6abcWfbXfYuZfdc2/fuy85/cB/brDQFOgrUaUQogoAk5b/56kPvJ/Yzq+euXjHNacBAFWpPFEFMGqlPe78jE1zMrPUr5lZYtNv7j9g1TEANFRaiACm2Pzsd0gymyV3ttNzskyS75290VhAVKoqKDB47XM+IZktOTvsyTLJ945fCkCUKtIAzLzH8yRTcnapp0Ty3t8OA1SqRgOw1DnfkDk5u9rNyRe3HQdopQQFVr2RpGX2YE7kW38fihAqQyKw4o2kJ2ePZiOf3gyIUg0KzHcxmRN72RN5/YKAVoAoxh74Az2x13Pij3sNRuw5BTZ8hUyswkQ+siSC9JRETHE2ac5qdKNtDWgPBWDdt5kyqzM5L5mA2DMRgw8jjZXqxpcWQuyRiFnvZc6sWuPXGyD2gkSs+TGNFZzIfyB2nwT8l0ys5Jy5NbTbguBI5syKduP+iNJVAfFCmrOy3bgPYjcFjLyKDVa5G7dG7J6AMfexwWr3xF8jdkvAsPvYYNV74lrQ7pAw6Coaqz/nL+dG6AaJOJ8NljDxxdFBuiDiYDZYRuOViJ2L+DONpTTuitgpxfI5eTHcuCK0M0Emv8vMcmZ/a0wInZCI65lYUuO5iJ2I2JrGsho3hbYvYJ4fkxcm5w8nBGmXqN7PxNImngxtl+J/NJY3+VLQ9gSZ5svsJeKDEqQtirNoLHHibxHboVjMkxcp+xtDg7Qh4BYmljnxv4gDUyzHzEJn/2CsyIACbmEqFY3/QhyIYnlmFjv7q8NEBnQNrVxM/DliawFzNNxL5g8gtBZxMI0lz74ItBXBiHeZi2Y8HrGViI2YWPTMD0dCWlBc6FY2Jm4G7U8w7lN64czPb0WxGRML7/xgFKSfiDPcSsfM1aH9YMjrzMUzPwSxmWJBdxY/8RFIs4h/0Mrn/G4qhCaKs+oAM9eE9hGRp5hrgHF3xCaY9BW9FlwG7aNYks4amPmCQgBE/IxWB5zfTNVkEHapB3QuBQUQcVJNSNwCEYDiKqZaYNyhieA+5ppwTBPEl2tC4uXQPkPerQ13IvSZ+CW9FmQ+Dukz9fe14YXYZKrvasP7IyD14t3h/yeZ+vu6Meoj5prw9rAmg9+sDU+JABB5ojbchwAg4GamWpB4GRRAxBm0WmA8GhHAIOxeG7ZpErFlTUjcqEnAwvRaQJ8XAYBg7Kf0GuD8eDQEAALuY6oBifdC0DfiKFoNMB6N2M+WTDUg8Wf9BMzwA714zsbMCE0geISpeJnPBJFmEfvSimd+DCKaK5ZhLl7mWtB+RAa9zFw450ejIf0g4hBa4czPgaL/gIXphUtctyVIeISpaJlvDhW0GvEPWtGMByG2JJjwuXvJ3OZCaAmKE2gFM78BAa0HzPmjFyxxbcQBQHEZU7GSP6oBA5JFci4XN4QOCIormAqV+FgIGHiQuSx7qdaDtgGKU2lFSrwdAe0MMs1X2QvkKS0MbQsU29IKZDwOivaKDn6WuTg5vzc+hDZBsQJTcYybQdF2xfG0whjPQUT7JYx6nbko2d8ZH0IHoFiFVhTj6lB0NGIfWkGM+yCisxLD3UzFMN6IKB1CwEyfeS5E4hsTJaDjirVpXoScv14Aii6M2I6NEnjiBojoyogzaAVo8B8YhO4UjbfTKq/BfTAI3Rpk/JO0imvwcETpGihmeIOp0ho8GyroYsWsbzBVmPFsUUFXK2Z5k6mq3HgEgqDLFbO+QasmTzwMKuh6xayv0aooO3dAFPSgYupH2KiexPRbREFPKkZeSfOKMX60CiJ6NQCH03OVuPHh2RDRuxLwpx9o1ZHIU4dB0csSseQLTF4Nbvzit0BAj0eMO4O0KkjkbXNCBT2vwM/eY869lhO/2VEQUYWimPoc0ryX3Mhr5oYEVKQC6z1BmveKG/nSz4CI6hTF4P+8TabcC27kR7uMQgioVAUm7v02mZJ3WU7k54dPBSiqVhQYt+0rJC13j5uT7+81LRAFFSwRGP6zm410S94F2TLJR/8+AVBBRYsCmHevp0kyWfYOeDIn+d4pKwGIggoXDUBYco/7vyPJbJaye0vuOZk5Sb55xoZjAURB1YcIADP+4pSnv2NzzymZmaXkbP7+zbsvNwKAKoooGgUApl9j6xNufenTxFb98xeuP/wPi48GAFVBQUOMaBrGz7rkGpts9Z///Oc3m2601JwTA/qGqILiStAYAwYeYlRBwUWCamyuGkTw0xNWUDggMhsAANBbAJ0BKpAAkAA+PRiJQ6IhoRfpnoggA8SxAGaFEGyvQv9D5p9mfzH9s/XHEU2H5Xr5/+99WvmGfrF0wvMp+1P7Ie7v/1PVp/evUV/qf+R60T+8f9z2Dv4t/qvTh/cj4PP6v/yv3T+Ab9cv/J7AH/z9QD0AOxm/u/ny8HPx/4++c/i/9X+5X999vH/G8KfR3/X9EP5P9y/0f9+/v//Z+On8j38/IvUF/Jv5l/o/FX2r9nv956h3tt9b/13+G/H70mv8f0Z+xnsBfzn+k/7v7dvnT/qeGx5j/u/cD/n39i/33+f/Lj6bP67/vf5z8x/a/+gf5T/vf5f4Bf5Z/T/9Z/fP8z/6f8X////f95HsS/df2Pv14c99uD+AhAu7/a7D2aG/8XkIR0oszRlf6n7LiW9GxXPPlYgH5RmUMNt0nPti2ew4hCmUv2M92G7aRsj572lbs89YPRkFn7Fsyp1DktGUN1nkTH8LGyBLQZWasKPqgq52vRdref47MzotM8ljqR1ZrhA+gBlm5X7X9wnNqdPjMbTtarKsy3aUUw5gXuo1qFk74EzGiIvZAPznbz3qDlQmiD3T2j07RwhO9yG/0FqDl1mxlhnLbQKnbX/VYfPGgRrdaRHh80URiUHuRtPR0kdNQbb6bd2vPfsQixiVkm2u6fdGEJrdM+Alv3+mEzruR3aEdh4Zv1d0tQNC1x+2zbd7PGGNf78q6N9DhB4zHh6fsKO/Ciugze/mGhMYo4KKBWJrD5h7Kupu2jWub0wVwG5XrnGQsLapz7Ju7jjV5UjcRgNsFgBt9cSvByfeXgayyb6puIbou1VCqf2CB4B6RzIuHrSkitzNzQwHBYTKMXwssCfU0QSv7QE94IT2M2v9+U7VejAz2r9UaS6RDo5SqKuWaXqJs6dYcoj9iScNmnryGyE+DhHnD8iK7DO57kgf8XR+x2faz8k4dMBzGogKROvL9qCT0R7Mwnup/WaBEcWEAajtwV0AAP7/YBjR+JKLdobmgPnW5W3f+Dby+2fNn7xC78D/xUvQS9h33vLTUs4YavnOacXZ/4h2/sv1gWIxr5Ggo2T02mt5BXdDgI3nI0Uzf1lDboJ3HcCFxrS4Z4Y7r+FeMWn1RkFHR0xt2PsEOEi20VRYaboEq/LkT69GwKs+RH7Z1Z4j7QszDRL1ArXywzsSBYYsHEoDT5tLywzhGRP/3rDrHD0BodVRMHnBAYi0UVcWVK8uKzFZSMLaPNWGNhdCtGoklkiiG2Re0yHUBMCXaeEVfPETG7Q5HlbvccBL+JVAbU7zSbiL2JNJcB9qpRzNi51iOphAdSZMXHqXIemg3dfpHtAwTawI6O2F1XxfMD6vRCd6ihm1EKoSNATjBuiiotKV+8RHnpHU4y269oIZZe1BZBRuZE2Wp/CDMN/4QPLl+lwtQbn3iOdbM5XqQ/bMXjoWDtFuJNoAv7QHZuO0Namw8uwqryrx40AlWAuBx3YgHOPHudq2FG1coR6QX+LhwYXr7+HYPseikZ884xWam91T1t/ghGcwMCAguwVilGi0SgsldJu5SA52BK5s2HKidediTQTvJ5Q51Cxq+3lrXUh9OUC4UJRDKGBm56cr/hQi1Urc7xiZVktr1L/4VVa+vipD3gUnj/PPt/nPkSxpNhGzcPjd2l/rXiLxWBl/HKBzAFh14wBlrLwPndHBa7+MPdiinglqMWJF9s/Zv8s9NCDLpAOfwvVmNvWsM6nmzipvYlnOZa9lH8W1crK/Rjh5FaYj/fzDxr8K5iEM3C8xCBfXb4Ha7+Ykf+ftvXomYBE+VbUUdk8/nteDJHmhn8HwHR+6AVna+FD/HKr3rv7t2wQcpj2Q+heWDqTaxS9nxAX1jbec/wajECpgBUY6wpSVXJ5RBkcsqLHoLHNd12X/E+sOi6D/kTUUjPqxP/sWsBjiBa6BxChEOjGgJJnF3alnrmyPiYsJFACtih3VOWfAz6At0onAwhmV1chHIdtoQHfiaTTnuEYfFzy6Y2ca1XHpuLfmfmakTEbyu7noYvQVt33b3cRIpQmUL0JgEPw/Tu5uH/PuLG/kqRtK8NX8+O2svDrTrC0TzS3oGgdrKsLczI1nIIcjCEoBQk41lRp206YKdeXeLWLYmbDGn8F/TL9AUQ7n24ubUp4YjB3kj0ta5Gu44iqgDaBNs5eIXIjvFZGFmpI9f1MUSLNPVXsGb+d+LOrExPp0Ft9MJ9hMUxpgBkYR89WUCQodmNcW1lCQnUzRZyFO3UbQlUqE6cAyeCO8UGtXS04/o6lqXPuFhaDhwqFkfICi4OT7Aw2keccTw8FAf1232Y7fhoy8frGiEW+EqY8IMlr2gBDVi54oX4nO7MWDTRfpzT1oYw3chknDSIFy1K8UyO/E27q/SZLzHpRVqs9XIP93+vmqPhzbz6R+7VTcLb7vBAj86YAygrSqKNwAhft4XVI78mdWM+ND9vIX0SI9EgkG45cUloyC9OIELsMJDs03usuvFFEoGUTxd8Lmh+zH1141jFJHb7FXgSkZ3J4mIqFQ3Atjnv6NPJOwbNBDu4d/fzS17fcCsa3zuY/QJgqrx/wBV+O0ImFct4Y4uRl3PgQaCIF55AmqdaIrqVkqcaoKUOjKtEvW39NkRkjWI0TQeX3S1YU4r1AesBwTeKMoN9xugeLSjkktB5kirv+ify34z+Q1es/iV5pA2I4YhMhpJlpI8r+94suB6JsPHIUm1P2iny+vlNMWouAEQWYcGWRi2PFgHmasbl3/WcVGDmfaX3qz1pSJyZd6BsCby3EPzuz5W6BAxBXGL7/uCE0xz1IAcB46eirnqbI/CsSlZ2XTrU+cX8lbO3bKkIpXfE9YF0gauqKKW1xCkL53utaXAekPYEP7ZvNPePBKTKIX8tqCed/oaLBH1UI07yU/aQ59ntUlC+9VfO4N7LMzcvqsDOyk8txhly9iyKFuPXZmdrUYLI4TKrboKrjWy9NbZs73MOsyfLPkBaE+qydB+xQi06YDCzSO4TZV26J5/Nq5xEY4Av4ySCPJnyz6LEtSlhEqlU6C5JXk+kEla8UT0MYyNFiGYdFLVam5XddrNXhndDlJul21ZpSAR2Km+6nDi3CfPZKjkWw1AtrrXbzxiGSjA8iI9HE0PGthVCuubdjh/CjKa60psvU1QD/zvcRSmqaJlyyrODbNTzL89QVuQaBBuPczGfVAZzYeAov2rOFHm47wYg3jn+9McR0H7neG4oacNWQqW5z8rNcCdOHMIUmQXKR0eXgJ5n8kcCMH30j2IlOiM8SwbbDn60tdsPoHajla+y8uXwf0z/wPUc5aD0L/w6WMqAZ15OySZT9QIMTBMVT0hEYwZ+Jy+O4SakZKOrSNHelU/sXH3mer0Oc2PPsJKOb90DMjKErT7eFCeCNIYXMujgts4I+gYMrst8BcnbqpCgeF/0niJS88UY1y65ADXypQJ/lMfrXeXODnWt02v1LBVj1ZLUNmf286tBDsSC7r8hIjUub+wMWpzVWq/U0e3BYT2JyNn6q0Uhq+3+f12OJnyT1L33Uu7KmysxgQXR6PcAfJAF9kqcLb6u6tOnpsFgDQWLhZ7YCbWkDWBus6E6+by/fYEEViawdJeXHp0txP8ayhKPg2rpeUCCGXm3ni1IX7BJhYTtdLk91sl5esuMiwF8nKPBhD8nbxd9PGSDomoyhJ1IxccVz+kvGSDeog8pnJGpQQFiT6U3H++pmQVXmI4HDV4/ZulY9P4fUkwgxykNz7m3F++o1j+flwOJasitVgDv0Cy4Zsew/Q4SpBVGkWHKhhLlXseLRei/gNVbkYReDApaglmf0frF+CJtHAaSnN6i1u1+pHrpLVKOMbPcb6Owp35IJumnJgKyKQAMaUDuN38NG5YpDWtvLNSe8kIJGQYi5ybzSbU4L+nLzn7G/HZ/6NS5huqe+AX+e7tXqOPRe0qYV3l5rIhISNnK+JUaFTj6Wdzzf1jeGkb6+w367CRcTXhKisJKPRoAjxUGGxziZ/ms8F17lTB4kWX5NQo8PjTF7ziMHzysN5Vci7p+6dH8/D+WXcsbf9rzXeootx50PqbUvxDv//KQ5ZoVQKR5KHbQrLY5Ri/V8FeXkHs5bLOVCdc+mIEt/QLvDgyI8HZ5B2Y0iwUbxHynm8LsuRxgj01bGcE1DUcXjqgb0qcSCe9sHzraleSoU670mO5t0KDSPsTdsLkTaCoet+QBk8Ym85MfspH8ZMfVZtAgvw9Vmr3nFOJCx3+rLeD6mTkpFTv6vXb6n/0jvHKGntwotTCyAdlRrgoN1tycJsVnQXH9EQB7OSiiYb4fBMKalxk4a4dz2P2SsOooI42UrTphW5MGcLHgjiy09TmeqivPpcUdDFtIleEoVcTnoJhmPv0ROHFiuCvYt0UQwVew+rbq8c3q6YjcYEN4IveNNozmrMOZ15qNNvEX2ajODFia56loZM74DGVoV4AzM98tQNWYPgitbp4Ye5MvdomqlYqk+z+Au6ZLAzAZlMVycRB6d5WcsGANAFFGJRomE749rEAVms/SDOWhbkPVYnrmWsSutRqezKkoqR6v3qqtVXIohSep+Z5RpqF5gkO3IXAMKB9xrfnt9aWTgH1m2QtyLcyYHJIkgt4R03+V3V6pFz0ZgX3CWf61DI3srMkgo0N6oQ6d0uaPLN7n0OCiE7IPYaGvdzhypUZ15bMmUezPOD6QmNPzAx3rym23ihp8KqI602olUdUeC8928XpxJ3yln+Uk+NQBJbLuYV4+I087/6z2JwilVenmZ6nSVbnVsVUZX3eqF1eLgXZO0YeHR70xJFZiyQSaZjKBudFD2/+f/+nGgIJ7z29QbfPyP8PiXZ/NiRP388/kEaavd8Z/eLH8BgLPaaLjQgAuHZXjRvOuQduXpnlZNk8K8nrmNsrnqzhoxltab+T4b999Y4iJfgS1NYXAY2zQOwU9QnxYEdfHiWyBSvFp7q2gCnalYQS2VpNDpKYugpLr/fvy4JsRa8PHY9lY9H5J7h5j+DZg7dkkF1qw/kh84+D4a91503jwKGNOdBLPjHYtUa5qBG6E+v4rxfKAUtnau7K+LV9hr/VBjMiOfZJkNzJRNMEDRskJOwDudVf/pc5k4pqcxuZpcC67CYd/Jpv3SJVCWkOy+mDqJ2DoHoyHJFCNRkNwdU3WctgaUzjZjtmi2cwX/sKUc31yA7GcQwC+98v5gdfq+11p3mFce3EzJkzGSFumD3MUKbQDUEW3KGiM/3+qPHVkB4qevpvKO7RgAc2KIEoWnpLCWx2fzSIYqZL5wC+4f+BX3vTsQSIMUPymOVb4XXp/G4ZYOF9s53Sqxb67JQzaBIRzOVdE3zIugMVOyGD1S2bjkx6U49VcIEa/rRzWLKhNke8nqx/Cz9j1L1EzFf3KkeFLSzoeUQY0P30KHq3LqymLRfv7yAJW5LKKgtdijpV0oJ9c3SLbJWuhJlorLLX2lOxZh0ohQo0URvYp48Cvfc+DRJwx1jnV5gKl4AIqedKz8RC6TATTXTY7Bb/8f+ooAVcC9hC8z91L5TY7kc14PIYvHEQbIFUXsfyy8L5q5nalmKsvux/jrF9FddsKDAzB+EVkBP6oHJWpi0rKEQaYDeqVNXiMsBEwuOiKoQwnTVzs8WJfxx8P0fzmByYDMjDvgY5JqCRKbcDsJX9BBUdy2pXf//QUUWVL6kf1b3QgX36plOoDefsYI8W2tIeceSCGm59XwRFyZ9gb8FEQ8aKr01C3fXY9daeQWy9vxGlT7Sx0O+OT14KbMGZZ8ZSkNU0Geihng1Pnotbe7MNAT3zGY31xGtGpZ9q8C1LWofP8nWDDCDE27KfywgNLDp9KeGYCFimI/SCDUMpS7DbHP9XbubyU2HTCn4DpVFX4+o9UrgPL0VsJgU1d2jKTh7iDWvORSuiSjsfLk90SJMju5fP8OcHIAuo0Lm+ZPwRLA43/UrK4Gl2v5R8tukiOgYQVdD7CRED8/snuD/B7hf85eGT3D63DDHp075xgii90eGQzwv7lTGp5KUAyfG8RChUgl4ZoowlhG2ae/6KlzM5tYtuRLMXbJYi/3fwv67hneUWNsyMn0VYEBCFxzn6AL1ZBPVCGJroa+DlSpJMW7ovMKyii28xQuNnV6mpi5rpOSUBap6mdaC1A5tQsSdjLMgiRBk5zUB1yYpQlPb4e/ll8UblU87Ht6/zBbxkVaPXtb4q0Kwv+FufUpR8PzLerCmzUaNrCzcmB77H+J0PH1uwbU+HnXdOjP0IzXRgj+NOWm4D3Gt+fa4jjXY1hNCvllbfiVeMbMIDkaeYfQ5gNFwZxf5gBuaNWuErYLfV8swF/uK/WBAqVorTmMq9gE/xFZaH4QWErTnuU/mzfqLZqKa568sqM2tRC/4ufhO68/D1W3D3YCv5i36KCfOmOZ/gL7M6HqoF/saHHrBYDnYTTLHr9WlA3mS9CFjowVHPFK4ejcAGMYSAF/l/N6XBLzYGmQpkgIrmtgD1m8PHDNBnuWyWRwca4HMF92f6VVuT9PMkSjpyu3UpGBf8jZx8mROTMdJ5Y7pSzGExkvRwiPvRQRmKwyZHTMxqaJDeTQvBLx3m+UKj0Y/YyDBLWZSNp7/+LG/el7lqT5NCMHBztXL7ixn2Mu5ys1m3HSaS+UHrMsYEGGp5x95j76OeSQP6+KvuT1u53QhRwxQmVHeoDaHda2+MSAeh3gPCJptykM+eKCVI3gHW0sbyv8NCqiCebvwpfuZb6QZn6x+klu6/sxxcZkDxF6/n6jPutrhc0XDBLa39V4+5OtP+xlc9Ykfnfvor88zc0NYAH7+ASaNwIBN0nup/baHE1723SV/EbiLOrk5KGBuYoQVut5whwC+xcWI6Sxrvq+493ilPY9Ys+pj/mo23z1XCncpEdRNEgAeG1dpWuLe3YBGxQBcBAHBAeMP+hWtK3dI16NWXaTcvX+skpx9vuIv5+UcAIeMo+vJ/T9IhaNKgBfLQ5WTkkN8iWCpUG6XI+HQAFnTn6U+6qoyA7Xr41xlpF9XcWSIvW6HOx62RpbwjFSIO9Q/fayMY/yHeot+PBR/0ZSUhtzUI6iMCxGM52y9hJLA2FhVpxEBlcR+TuXPlpy7ey0WrX1YTCP0gOULE3oUIiQpjq6B/Sxlt+UQqKRHzRDS/t95SOkl86nJ2KwG7dsifGOuxa5e5vm4Mgm7XONK3YZw3npFx+sYy5tQGKAj8az6zxOD6MB/cYE6di9PxxUQ8SHNqAc6gsR6DqH46spki0Sm0qDnGKOdIEjTqavQaATWjB9geNJYHKi77pSX8+FM4PbP9JqL5GXZi1DY/He057f2w2pCKKRz8kkP0CP4ZcnmqFjvPgOemuaRr9mWsgY2GF/rAD8+BWb9+zTqJYDnWzZSZj0cNhjodxU8zLS7Ouz1u0ztM42iK9ZlETkttVd0kN1PvzqTOFOH+hB7Wehyq3GPr3P9joiDwGiJNwb61JDFD1rky0mOoLmXKyEBs4DmN8Jz8Je+/vmu6VRvehkeOHsnD09Py75LRcxamwwcRhwtCbo7/14QzL/8nv93zpPZwFQ9j2pb+LPYXDcwqYvUj/HTEpDyBV2LpbL8N3aQFbeMcw1Sd6etom6j3s9C5zcPxGbwjyQrqZdLlk0reOIvd3/J/PgKvwmV8ChqoZjGR+podXFwE2DpDVC9HAjCuOEmqDfeOw2G/5xbXo3u/Fbli9OeAepIc4GBVvP2p576hCpOBd4oCdEc71dVbwCx9fpamwavfT/UkA7i0vvtnhcJqlUPxenTLQku/BpTSi5AXxLwVGXyrUZuIbwqpK0rQmxW3RrMe4WeIpdRndRVcbqq8xmGovEu+MUyMwnqMVuBqry/GI89d9NYggGczstM+8cnMRWRXAaDceT2dBr/SMlFikXTmNAoA8t1ooLaGKZLUMB1ktih76CMnjVr8UUvzDFOE0h382+JTKDqje2n/5UaqCuexD8OhgfIpTTv1IKdZq56MJBdQGRoIPQl2ouRzX6YpKtYbwboAsOI+leclXV6wAzhizfsQ+r+59kSkNhqBEeoRdgUm7rIwhzgRJk7D/BZdqgI6zVw9BCFhsUHQY6pfaJjj1v4THiZJIajStZkq8/xZybH4xoyCvyu+PgC2m+BQIRTwR5jkp81QtqRd551mku/Ep0MbfpVJrrtJ1vBbgomFVrZ/2ouwgYba5ay5EHqH3zzbGkciWgI0u2ewJjn0QxTvRY+akWUr9H4h+ULLCLUe3OshUngKBtbeetQ43Yx/WRd8WQp6ybA2ya3OneV+0erYmLtsW3y31dZ+e7Ccy42dwLNBd2V8T8R3EggJfLPT/a8OhvlKJAFbPAO534bzPd0mv7S0kNavgJLLmd+412+8Zf3Mw2tIFvKcuC2HfTRdzSKCIv0U+zspsj8jl/qIce2fm9in/ACCQfVQW32gZdMFae1Sx9Wy/fCaARfp3YnWcx3rwP9jiCziO28an8zCAAAEri07CZPClk26E4kgEgOOTtmdZ0XA7puBzHlwCehW/Nvt6/uSNCDe78MNpATDpwqm4Gm1cdDB3eISziI8QF1+6hX8t/vuSx8rT+WpeBQlPSJsNLUnA1wuXe+ZBCaK7UCtAfEWLEfzLXU3+kI5ULQQRcCCuIs90M2b9WLgVpVPE5CRtnH5MGhJ1exjnFB762arc5fwW3dc/xEN+IYFLn7eeXZihmMOCfJDz4ry5u8H8/NEr1OLGan+e5VvLT99/yDAOG91Gxs2jR24Pb1kgbiv+CqkbhumRA0eI6sulXrB2wHmzs6C3nw80lKx5JYNAd+AK+RKT8lbY9GGkROtMBW8WI6BavmDDJiCdvQwu95gQE/y3nFE7jQOJZdmsVYjvk3G1c9BpM4KnoQzhccAEZXjPmx1lyOImU0n78QT8r+FjgVqodMBDiUDfZuFZOf9h63zymAiI15Q5iaA3xgUYa/zGfUTP+ngWzfm4/Uom08hrUAoNJiT++n2TX2UPT/CX6PLJW8e2CTzBtO1xWMjN8ydbevbRgJG8wokGAY4EMhzmx4wFz96089V3IJJc2jVr3W9KgFaSAePRl0GD+3YQR2Uh06hK2M1Kw3aDo/2MhaCUu3+pZ0UlGqn4HCftZdhcvmTaOp7UDrU8eJp0RvICcz7zm/wuGuuwXrBiWsURru0JzgkMcsqkqzki/11l8O4WyYtmh/BOyb+YIFUqEgqEWUD6KiQ54/OZi/Yc7zSXqlJnQbby58IUNAPSZEF3l/ZPzpy0mwOAmhtfAEisAAodecp1mG+1vwcQRTZBY18b/zEEAAAAAA";
 /* DIGITAL-SIM · motor mixto analógico-digital de paso fijo
    Nodal (conductancias) + modelos digitales por familia (LS, HC, ideal, MCU) */
@@ -2747,9 +2764,9 @@ B.Editor = class {
     this.build(); this.initHist(); this.recompile(); this.loop = this.loop.bind(this); requestAnimationFrame(this.loop);
   }
   initHist() {
-    this.hist = new UI.Hist({ get: () => this.board, skip: ['code', 'files', 'eeprom', 'nvs', 'stim', 'st'],
+    this.hist = new UI.Hist({ get: () => this.board, skip: ['code', 'files', 'blocks', 'mode', 'eeprom', 'nvs', 'stim', 'st'],
       set: (j) => { const cur = this.board;
-        const src = cur.mcu || this._mcuMem; if (j.mcu && src) ['code', 'files', 'eeprom', 'nvs'].forEach(k => { if (src[k] !== undefined) j.mcu[k] = src[k]; });
+        const src = cur.mcu || this._mcuMem; if (j.mcu && src) ['code', 'files', 'blocks', 'mode', 'eeprom', 'nvs'].forEach(k => { if (src[k] !== undefined) j.mcu[k] = src[k]; });
         const cm = new Map(cur.items.map(i => [i.id, i]));
         j.items.forEach(it => { const c = cm.get(it.id); if (!c || c.type !== it.type) return; if (c.stim && it.stim) it.stim = c.stim; if (c.st && it.st && c.st.length === it.st.length) it.st = c.st; });
         const mch = !!cur.mcu !== !!j.mcu || (cur.mcu && j.mcu && cur.mcu.board !== j.mcu.board);
@@ -2800,7 +2817,7 @@ B.Editor = class {
     <details><summary>Sensores y actuadores</summary>${['Sensores', 'Actuadores'].map(g => `<div class="pgrp">${g}</div>` + SC().KINDS.filter(k => SC().CAT[k].group === g).map(k => `<button class="pi" draggable="true" data-t="SENS:${k}" title="${esc(SC().CAT[k].desc)}">${SC().thumb(k)}<span>${esc(SC().CAT[k].name)}</span></button>`).join('')).join('')}</details>
     <details><summary>Pod dron eXploraVTOL</summary>${SC().KINDS.filter(k => SC().CAT[k].group === 'Pod dron eXploraVTOL').map(k => `<button class="pi" draggable="true" data-t="SENS:${k}" title="${esc(SC().CAT[k].desc)}">${SC().thumb(k)}<span>${esc(SC().CAT[k].name)}</span></button>`).join('')}</details>`;
     el.addEventListener('click', e => { const b = e.target.closest('.pi'); if (!b) return; const t = b.dataset.t;
-      if (t.startsWith('MCU:')) { const n = t.slice(4); this.board.mcu = n === 'none' ? null : { board: n, code: this.board.mcu && this.board.mcu.code, files: this.board.mcu && this.board.mcu.files }; this.sel = this.board.mcu ? 'mcu' : null; this.changed(); this.onChange && this.onChange('mcu'); return; }
+      if (t.startsWith('MCU:')) { const n = t.slice(4); this.board.mcu = n === 'none' ? null : { board: n, code: this.board.mcu && this.board.mcu.code, files: this.board.mcu && this.board.mcu.files, blocks: this.board.mcu && this.board.mcu.blocks, mode: this.board.mcu && this.board.mcu.mode }; this.sel = this.board.mcu ? 'mcu' : null; this.changed(); this.onChange && this.onChange('mcu'); return; }
       if (t === 'BB2') { this.toggleBB2(); return; }
       if (t === 'MB102') { this.board.mb.on = !this.board.mb.on; this.changed(); this.hint(this.board.mb.on ? 'Fuente MB102 conectada a los carriles.' : 'Fuente desconectada.'); return; }
       this.tool = t; this.pend = { pts: [] }; el.querySelectorAll('.pi').forEach(x => x.classList.toggle('on', x === b));
@@ -2917,7 +2934,7 @@ B.Editor = class {
       o.id = 'b' + b.nid++; b.items.push(o); this.sel = o.id; return o; };
     if (preview && (ty === 'MCU' || ty === 'MB102' || ty === 'BB2')) return;
     if (ty === 'BB2') { this.toggleBB2(); return; }
-    if (ty === 'MCU') { this.board.mcu = arg === 'none' ? null : { board: arg, code: this.board.mcu && this.board.mcu.code, files: this.board.mcu && this.board.mcu.files }; this.mcuHide = false; this.sel = this.board.mcu ? 'mcu' : null; this.changed(); this.onChange && this.onChange('mcu'); return; }
+    if (ty === 'MCU') { this.board.mcu = arg === 'none' ? null : { board: arg, code: this.board.mcu && this.board.mcu.code, files: this.board.mcu && this.board.mcu.files, blocks: this.board.mcu && this.board.mcu.blocks, mode: this.board.mcu && this.board.mcu.mode }; this.mcuHide = false; this.sel = this.board.mcu ? 'mcu' : null; this.changed(); this.onChange && this.onChange('mcu'); return; }
     if (ty === 'MB102') { this.board.mb.on = true; this.changed(); return; }
     const k = this.nearestKey(d) || this.nearestHole(d), p = B.parseKey(k), hh = this.nearestHole(d), hp = B.parseKey(hh);
     const c0 = hp.col, row = hp.row, bbv = hp.bb === 2 ? 2 : undefined, cl = (c) => Math.max(1, Math.min(COLS, c));
@@ -6848,6 +6865,219 @@ M.exampleCircuit = (id, bd) => ec(id, bd === 'NANO' ? 'UNO' : bd);
 M.exampleCode = (id, bd) => ecode(id, bd === 'NANO' ? 'UNO' : bd);
 })(typeof window !== 'undefined' ? window : globalThis);
 
+/* Programación por bloques (como los «bloques de código» de los simuladores educativos) para la placa Arduino / ESP32.
+   - Dos pilas: «Al arrancar» (setup) y «Repetir siempre» (loop). Se arrastran bloques desde la paleta y se sueltan entre otros bloques
+     o dentro de los huecos de «si», «repetir» y «mientras». Los huecos de valor aceptan un número escrito o un bloque de valor.
+   - Cada cambio genera C++ legible, que es lo que compila y ejecuta el simulador (y se ve debajo). Los pinMode se ponen solos.
+   - Modelo: { vars: ['n'], setup: [bloque], loop: [bloque] }; bloque = { t, ...campos }; valor = { t: 'lit', v } o un bloque de valor. */
+(function (root) {
+'use strict';
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const L = (v) => ({ t: 'lit', v: String(v) });
+const PINS = {
+  UNO: { d: ['2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', 'A0', 'A1', 'A2', 'A3', 'A4', 'A5'], pwm: ['3', '5', '6', '9', '10', '11'], a: ['A0', 'A1', 'A2', 'A3', 'A4', 'A5'], baud: 9600 },
+  NANO: { d: ['2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', 'A0', 'A1', 'A2', 'A3', 'A4', 'A5'], pwm: ['3', '5', '6', '9', '10', '11'], a: ['A0', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7'], baud: 9600 },
+  ESP32: { d: ['1', '2', '4', '5', '6', '7', '15', '16', '17', '18', '8', '9', '10', '11', '12', '13', '14', '21', '35', '36', '37', '38', '39', '40', '41', '42', '47', '48'], pwm: null, a: ['1', '2', '4', '5', '6', '7', '8', '9', '10'], baud: 115200 }
+};
+/* catálogo: c = categoría, k = 's' sentencia, 'v' valor, 'c' contenedor */
+const CAT = {
+  out: { n: 'Salida', col: '#4C6A8C' }, inp: { n: 'Entrada', col: '#7B5EA7' }, ctl: { n: 'Control', col: '#C9A227' }, mat: { n: 'Matemáticas', col: '#4F8A57' }, var: { n: 'Variables', col: '#D9822B' }, ser: { n: 'Monitor serie', col: '#2AA7A0' }
+};
+const DEF = {
+  dw: { c: 'out', k: 's', mk: (P) => ({ t: 'dw', pin: P.d[6] || P.d[0], v: 'HIGH' }), lab: 'poner pin digital … a ALTO/BAJO' },
+  aw: { c: 'out', k: 's', mk: (P) => ({ t: 'aw', pin: (P.pwm || P.d)[3] || P.d[0], v: L(128) }), lab: 'poner pin PWM … a (0–255)' },
+  tone: { c: 'out', k: 's', mk: (P) => ({ t: 'tone', pin: P.d[6] || P.d[0], f: L(440), d: L(200) }), lab: 'tono en pin …' },
+  notone: { c: 'out', k: 's', mk: (P) => ({ t: 'notone', pin: P.d[6] || P.d[0] }), lab: 'apagar el tono del pin …' },
+  servo: { c: 'out', k: 's', mk: (P) => ({ t: 'servo', pin: (P.pwm || P.d)[3] || P.d[0], v: L(90) }), lab: 'girar servo a … grados' },
+  wait: { c: 'ctl', k: 's', mk: () => ({ t: 'wait', v: L(1), u: 's' }), lab: 'esperar …' },
+  rep: { c: 'ctl', k: 'c', mk: () => ({ t: 'rep', n: L(10), b: [] }), lab: 'repetir … veces' },
+  whl: { c: 'ctl', k: 'c', mk: () => ({ t: 'whl', c: null, b: [] }), lab: 'mientras …' },
+  if: { c: 'ctl', k: 'c', mk: () => ({ t: 'if', c: null, b: [] }), lab: 'si … entonces' },
+  ife: { c: 'ctl', k: 'c', mk: () => ({ t: 'ife', c: null, b: [], e: [] }), lab: 'si … entonces … si no' },
+  cmt: { c: 'ctl', k: 's', mk: () => ({ t: 'cmt', v: 'comentario' }), lab: 'comentario' },
+  set: { c: 'var', k: 's', mk: (P, m) => ({ t: 'set', n: m.vars[0] || '', v: L(0) }), lab: 'fijar variable … a …' },
+  chg: { c: 'var', k: 's', mk: (P, m) => ({ t: 'chg', n: m.vars[0] || '', v: L(1) }), lab: 'cambiar variable … en …' },
+  print: { c: 'ser', k: 's', mk: () => ({ t: 'print', v: { t: 'txt', v: 'hola' }, nl: 'nl' }), lab: 'escribir en el monitor serie …' },
+  dr: { c: 'inp', k: 'v', mk: (P) => ({ t: 'dr', pin: P.d[0], pu: 'INPUT' }), lab: 'leer pin digital …' },
+  ar: { c: 'inp', k: 'v', mk: (P) => ({ t: 'ar', pin: P.a[0] }), lab: 'leer pin analógico …' },
+  ms: { c: 'inp', k: 'v', mk: () => ({ t: 'ms' }), lab: 'tiempo desde el arranque (ms)' },
+  avail: { c: 'ser', k: 'v', mk: () => ({ t: 'avail' }), lab: 'hay datos en el monitor serie' },
+  rdint: { c: 'ser', k: 'v', mk: () => ({ t: 'rdint' }), lab: 'leer número del monitor serie' },
+  txt: { c: 'ser', k: 'v', mk: () => ({ t: 'txt', v: 'texto' }), lab: 'texto' },
+  ar2: { c: 'mat', k: 'v', mk: () => ({ t: 'op', a: L(1), op: '+', b: L(1) }), lab: '… + − × ÷ …' },
+  cmp: { c: 'mat', k: 'v', mk: () => ({ t: 'cmp', a: L(1), op: '==', b: L(1) }), lab: '… = ≠ < > …' },
+  log: { c: 'mat', k: 'v', mk: () => ({ t: 'log', a: null, op: '&&', b: null }), lab: '… y / o …' },
+  not: { c: 'mat', k: 'v', mk: () => ({ t: 'not', a: null }), lab: 'no …' },
+  rnd: { c: 'mat', k: 'v', mk: () => ({ t: 'rnd', a: L(1), b: L(6) }), lab: 'aleatorio entre … y …' },
+  map: { c: 'mat', k: 'v', mk: () => ({ t: 'map', v: L(512), a: L(0), b: L(1023), c: L(0), d: L(255) }), lab: 'mapear …' },
+  getv: { c: 'var', k: 'v', mk: (P, m) => ({ t: 'getv', n: m.vars[0] || '' }), lab: 'variable …' }
+};
+const OPS = [['+', '+'], ['-', '−'], ['*', '×'], ['/', '÷'], ['%', 'resto']], CMPS = [['==', '='], ['!=', '≠'], ['<', '<'], ['>', '>'], ['<=', '≤'], ['>=', '≥']];
+
+/* ---------- generación de C++ ---------- */
+function gen(m, board) {
+  const P = PINS[board] || PINS.UNO, use = { out: new Set(), inp: new Map(), servo: new Set(), ser: false };
+  const pin = (p) => /^A\d$/.test(p) ? p : String(+p);
+  const V = (x, top) => { if (!x) return '0'; switch (x.t) {
+    case 'lit': { const s = String(x.v).trim().replace(',', '.'); return /^-?\d+(\.\d+)?$/.test(s) ? s : (/^[A-Za-z_]\w*$/.test(s) ? s : '0'); }
+    case 'txt': return JSON.stringify(String(x.v));
+    case 'dr': use.inp.set(pin(x.pin), x.pu || 'INPUT'); return `digitalRead(${pin(x.pin)})`;
+    case 'ar': return `analogRead(${pin(x.pin)})`;
+    case 'ms': return 'millis()';
+    case 'avail': use.ser = true; return 'Serial.available() > 0';
+    case 'rdint': use.ser = true; return 'Serial.parseInt()';
+    case 'getv': return x.n || '0';
+    case 'op': { const s = `${V(x.a)} ${x.op} ${V(x.b)}`; return top ? s : `(${s})`; }
+    case 'cmp': { const s = `${V(x.a)} ${x.op} ${V(x.b)}`; return top ? s : `(${s})`; }
+    case 'log': { const s = `${V(x.a)} ${x.op} ${V(x.b)}`; return top ? s : `(${s})`; }
+    case 'not': return `!(${V(x.a, true)})`;
+    case 'rnd': return `random(${V(x.a, true)}, ${V(x.b)} + 1)`;
+    case 'map': return `map(${V(x.v, true)}, ${V(x.a, true)}, ${V(x.b, true)}, ${V(x.c, true)}, ${V(x.d, true)})`;
+  } return '0'; };
+  const C = (x) => x ? V(x, true) : 'false';
+  const S = (arr, ind) => arr.map(b => { const i = ind; switch (b.t) {
+    case 'dw': use.out.add(pin(b.pin)); return `${i}digitalWrite(${pin(b.pin)}, ${b.v});`;
+    case 'aw': use.out.add(pin(b.pin)); return `${i}analogWrite(${pin(b.pin)}, ${V(b.v, true)});`;
+    case 'tone': use.out.add(pin(b.pin)); return `${i}tone(${pin(b.pin)}, ${V(b.f, true)}, ${V(b.d, true)});`;
+    case 'notone': return `${i}noTone(${pin(b.pin)});`;
+    case 'servo': use.servo.add(pin(b.pin)); return `${i}servo${pin(b.pin)}.write(${V(b.v, true)});`;
+    case 'wait': { const v = V(b.v, true); return b.u === 's' ? `${i}delay(${/^\d+(\.\d+)?$/.test(v) ? String(Math.round(parseFloat(v) * 1000)) : '(' + v + ') * 1000'});` : `${i}delay(${v});`; }
+    case 'rep': return `${i}for (int i${ind.length / 2} = 0; i${ind.length / 2} < ${V(b.n, true)}; i${ind.length / 2}++) {\n${S(b.b, ind + '  ')}\n${i}}`;
+    case 'whl': return `${i}while (${C(b.c)}) {\n${S(b.b, ind + '  ')}\n${i}}`;
+    case 'if': return `${i}if (${C(b.c)}) {\n${S(b.b, ind + '  ')}\n${i}}`;
+    case 'ife': return `${i}if (${C(b.c)}) {\n${S(b.b, ind + '  ')}\n${i}} else {\n${S(b.e, ind + '  ')}\n${i}}`;
+    case 'cmt': return `${i}// ${String(b.v).replace(/\n/g, ' ')}`;
+    case 'set': return b.n ? `${i}${b.n} = ${V(b.v, true)};` : `${i}// (fijar: elige una variable)`;
+    case 'chg': return b.n ? `${i}${b.n} = ${b.n} + ${V(b.v)};` : `${i}// (cambiar: elige una variable)`;
+    case 'print': use.ser = true; return `${i}Serial.${b.nl === 'nl' ? 'println' : 'print'}(${V(b.v, true)});`;
+  } return ''; }).filter(s => s !== '').join('\n');
+  const su = S(m.setup, '  '), lo = S(m.loop, '  ');
+  const head = ['// Programa hecho con bloques en DIGITAL-SIM (este texto se genera solo: cambia los bloques).'];
+  if (use.servo.size) head.push('#include <Servo.h>');
+  m.vars.forEach(v => head.push(`int ${v} = 0;`));
+  use.servo.forEach(p => head.push(`Servo servo${p};`));
+  const init = [];
+  if (use.ser) init.push(`  Serial.begin(${P.baud});`);
+  use.servo.forEach(p => init.push(`  servo${p}.attach(${p});`));
+  use.out.forEach(p => { if (!use.servo.has(p)) init.push(`  pinMode(${p}, OUTPUT);`); });
+  use.inp.forEach((md, p) => { if (!use.out.has(p)) init.push(`  pinMode(${p}, ${md});`); });
+  return `${head.join('\n')}\n\nvoid setup() {\n${init.concat(su ? [su] : []).join('\n')}\n}\n\nvoid loop() {\n${lo}\n}\n`;
+}
+
+/* ---------- editor ---------- */
+class Editor {
+  constructor(host, o) { this.host = host; this.o = o || {}; this.m = null; this.board = 'UNO'; this.drag = null;
+    host.classList.add('bk');
+    host.innerHTML = `<div class="bk-pal"></div><div class="bk-ws"></div>`;
+    this.pal = host.querySelector('.bk-pal'); this.ws = host.querySelector('.bk-ws');
+    host.addEventListener('dragstart', (e) => this.dstart(e)); host.addEventListener('dragover', (e) => this.dover(e)); host.addEventListener('drop', (e) => this.ddrop(e)); host.addEventListener('dragend', () => this.dend());
+    host.addEventListener('dragleave', (e) => { const z = e.target.closest && e.target.closest('.bk-dz,.bk-slot'); if (z) z.classList.remove('on'); });
+    host.addEventListener('input', (e) => this.edit(e)); host.addEventListener('change', (e) => this.edit(e));
+    host.addEventListener('click', (e) => this.click(e));
+    /* para poder escribir en los campos de un bloque que se puede arrastrar */
+    host.addEventListener('mousedown', (e) => { if (!/^(INPUT|SELECT)$/.test(e.target.tagName)) return; const off = []; let n = e.target.parentElement; while (n && n !== host) { if (n.getAttribute('draggable') === 'true') { n.setAttribute('draggable', 'false'); off.push(n); } n = n.parentElement; }
+      const back = () => { off.forEach(x => x.setAttribute('draggable', 'true')); document.removeEventListener('mouseup', back); }; document.addEventListener('mouseup', back); }); }
+  set(m, board) { this.m = m; this.board = PINS[board] ? board : 'UNO'; this.render(); }
+  changed() { this.o.onChange && this.o.onChange(this.m); }
+  P() { return PINS[this.board]; }
+  /* paleta */
+  palette() { const groups = {}; Object.entries(DEF).forEach(([k, d]) => { (groups[d.c] = groups[d.c] || []).push(k); });
+    return Object.entries(CAT).map(([c, cd]) => `<details${c === 'out' || c === 'ctl' ? ' open' : ''}><summary style="border-left:4px solid ${cd.col}">${cd.n}</summary>${c === 'var' ? `<button class="b sm bk-nv" data-a="newvar">＋ Crear variable</button>${this.m.vars.length ? `<div class="mut sm">${this.m.vars.map(v => `<span class="bk-vn">${esc(v)}<span data-a="delvar" data-v="${esc(v)}" title="Borrar la variable">✕</span></span>`).join(' ')}</div>` : ''}` : ''}${(groups[c] || []).map(k => `<div class="bk-p ${DEF[k].k === 'v' ? 'val' : ''}" draggable="true" data-new="${k}" style="--c:${cd.col}">${esc(DEF[k].lab)}</div>`).join('')}</details>`).join('') + `<div class="bk-trash" data-trash="1">🗑 Arrastra aquí para borrar</div>`; }
+  render() { if (!this.m) return; const op = new Set([...this.pal.querySelectorAll('details[open] summary')].map(s => s.textContent)); this.pal.innerHTML = this.palette(); if (op.size) this.pal.querySelectorAll('details').forEach(d => { d.open = op.has(d.querySelector('summary').textContent); });
+    this.reg = new Map(); this.nid = 0;
+    this.ws.innerHTML = `<div class="bk-ev"><div class="bk-evh">Al arrancar <span class="mut">(setup: una vez)</span></div>${this.stack(this.m.setup)}</div><div class="bk-ev"><div class="bk-evh">Repetir siempre <span class="mut">(loop)</span></div>${this.stack(this.m.loop)}</div>`; }
+  id(o) { const k = 'n' + (this.nid++); this.reg.set(k, o); return k; }
+  stack(arr) { const a = this.id({ arr }); let h = `<div class="bk-st" data-st="${a}">`;
+    arr.forEach((b, i) => { h += `<div class="bk-dz" data-dz="${a}" data-i="${i}"></div>` + this.blk(b, arr, i); });
+    return h + `<div class="bk-dz end" data-dz="${a}" data-i="${arr.length}">${arr.length ? '' : 'suelta aquí un bloque'}</div></div>`; }
+  sel(f, opts, cur) { return `<select data-f="${f}">${opts.map(o => { const [v, t] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}"${String(v) === String(cur) ? ' selected' : ''}>${esc(t)}</option>`; }).join('')}</select>`; }
+  pinSel(b, kind) { const P = this.P(), list = kind === 'pwm' ? (P.pwm || P.d) : kind === 'a' ? P.a : P.d; const opts = list.includes(b.pin) ? list : [b.pin].concat(list); return this.sel('pin', opts.map(p => [p, (this.board === 'ESP32' ? 'GPIO' : '') + p]), b.pin); }
+  varSel(b) { return this.m.vars.length ? this.sel('n', this.m.vars, b.n) : '<i class="mut">crea una variable</i>'; }
+  slot(o, key, w) { const v = o[key], k = this.id({ o, key });
+    if (v && v.t !== 'lit') return `<span class="bk-slot full" data-slot="${k}">${this.val(v)}</span>`;
+    return `<span class="bk-slot" data-slot="${k}"><input data-lit="${k}" value="${esc(v ? v.v : '')}" style="width:${w || 4}em" placeholder="${v === null ? '…' : ''}"></span>`; }
+  head(b, arr, i, inner) { const d = DEF[b.t === 'op' ? 'ar2' : b.t] || {}, col = CAT[d.c || 'mat'].col, k = this.id({ arr, i, b });
+    return `<div class="bk-b${d.k === 'c' ? ' cont' : ''}" draggable="true" data-b="${k}" style="--c:${col}"><div class="bk-row">${inner}<span class="bk-x" data-a="del" data-k="${k}" title="Borrar el bloque">✕</span></div>`; }
+  blk(b, arr, i) { const o = (s) => this.head(b, arr, i, s);
+    switch (b.t) {
+      case 'dw': return o(`poner pin digital ${this.pinSel(b)} a ${this.sel('v', [['HIGH', 'ALTO'], ['LOW', 'BAJO']], b.v)}`) + '</div>';
+      case 'aw': return o(`poner pin PWM ${this.pinSel(b, 'pwm')} a ${this.slot(b, 'v')} <span class="mut">(0–255)</span>`) + '</div>';
+      case 'tone': return o(`tono en pin ${this.pinSel(b)} de ${this.slot(b, 'f')} Hz durante ${this.slot(b, 'd')} ms`) + '</div>';
+      case 'notone': return o(`apagar el tono del pin ${this.pinSel(b)}`) + '</div>';
+      case 'servo': return o(`girar el servo del pin ${this.pinSel(b, 'pwm')} a ${this.slot(b, 'v')} grados`) + '</div>';
+      case 'wait': return o(`esperar ${this.slot(b, 'v')} ${this.sel('u', [['s', 'segundos'], ['ms', 'milisegundos']], b.u)}`) + '</div>';
+      case 'cmt': return o(`<span class="mut">//</span> <input data-f="v" value="${esc(b.v)}" style="width:14em">`) + '</div>';
+      case 'set': return o(`fijar ${this.varSel(b)} a ${this.slot(b, 'v')}`) + '</div>';
+      case 'chg': return o(`cambiar ${this.varSel(b)} en ${this.slot(b, 'v')}`) + '</div>';
+      case 'print': return o(`escribir en el monitor serie ${this.slot(b, 'v', 8)} ${this.sel('nl', [['nl', 'con salto de línea'], ['', 'sin salto']], b.nl)}`) + '</div>';
+      case 'rep': return o(`repetir ${this.slot(b, 'n')} veces`) + this.stack(b.b) + '</div>';
+      case 'whl': return o(`mientras ${this.slot(b, 'c')}`) + this.stack(b.b) + '</div>';
+      case 'if': return o(`si ${this.slot(b, 'c')} entonces`) + this.stack(b.b) + '</div>';
+      case 'ife': return o(`si ${this.slot(b, 'c')} entonces`) + this.stack(b.b) + `<div class="bk-row">si no</div>` + this.stack(b.e) + '</div>';
+    } return ''; }
+  val(v) { const d = DEF[v.t === 'op' ? 'ar2' : v.t] || DEF.ar2, col = CAT[d.c].col, k = this.id({ v }); let s = '';
+    switch (v.t) {
+      case 'dr': s = `leer pin digital ${this.pinSel(v)} ${this.sel('pu', [['INPUT', 'entrada'], ['INPUT_PULLUP', 'con pull-up']], v.pu)}`; break;
+      case 'ar': s = `leer pin analógico ${this.pinSel(v, 'a')}`; break;
+      case 'ms': s = 'milisegundos desde el arranque'; break;
+      case 'avail': s = 'hay datos en el monitor serie'; break;
+      case 'rdint': s = 'leer número del monitor serie'; break;
+      case 'txt': s = `«<input data-f="v" value="${esc(v.v)}" style="width:7em">»`; break;
+      case 'getv': s = this.varSel(v); break;
+      case 'op': s = `${this.slot(v, 'a')} ${this.sel('op', OPS, v.op)} ${this.slot(v, 'b')}`; break;
+      case 'cmp': s = `${this.slot(v, 'a')} ${this.sel('op', CMPS, v.op)} ${this.slot(v, 'b')}`; break;
+      case 'log': s = `${this.slot(v, 'a')} ${this.sel('op', [['&&', 'y'], ['||', 'o']], v.op)} ${this.slot(v, 'b')}`; break;
+      case 'not': s = `no ${this.slot(v, 'a')}`; break;
+      case 'rnd': s = `aleatorio entre ${this.slot(v, 'a')} y ${this.slot(v, 'b')}`; break;
+      case 'map': s = `mapear ${this.slot(v, 'v')} de ${this.slot(v, 'a')}–${this.slot(v, 'b')} a ${this.slot(v, 'c')}–${this.slot(v, 'd')}`; break;
+    }
+    return `<span class="bk-v" draggable="true" data-v="${k}" style="--c:${col}">${s}<span class="bk-x" data-a="delv" data-k="${k}" title="Quitar">✕</span></span>`; }
+  /* edición de campos */
+  owner(el) { const n = el.closest('[data-v],[data-b]'); if (!n) return null; const r = this.reg.get(n.dataset.v || n.dataset.b); return r && (r.v || r.b); }
+  edit(e) { const t = e.target; if (!this.m) return;
+    if (t.dataset.lit) { const r = this.reg.get(t.dataset.lit); if (r) { r.o[r.key] = L(t.value); this.changed(); } return; }
+    if (t.dataset.f) { const o = this.owner(t); if (o) { o[t.dataset.f] = t.value; this.changed(); if (e.type === 'change' && t.tagName === 'SELECT') this.render(); } } }
+  click(e) { const a = e.target.closest('[data-a]'); if (!a || !this.m) return; const k = a.dataset.a;
+    if (k === 'newvar') { let n = prompt('Nombre de la variable (letras, números y _; sin espacios ni tildes):', 'contador'); if (n == null) return; n = n.trim(); if (!/^[A-Za-z_]\w*$/.test(n)) { alert('Nombre no válido: empieza por una letra y usa solo letras sin tilde, números y _.'); return; } if (!this.m.vars.includes(n)) this.m.vars.push(n); this.render(); this.changed(); return; }
+    if (k === 'delvar') { const v = a.dataset.v; this.m.vars = this.m.vars.filter(x => x !== v); this.render(); this.changed(); return; }
+    if (k === 'del') { const r = this.reg.get(a.dataset.k); if (r) { r.arr.splice(r.arr.indexOf(r.b), 1); this.render(); this.changed(); } return; }
+    if (k === 'delv') { const r = this.reg.get(a.dataset.k); if (r) { this.detachVal(r.v); this.render(); this.changed(); } } }
+  /* busca y quita un bloque de valor de donde esté */
+  detachVal(v) { let done = false; const walk = (o) => { if (!o || typeof o !== 'object' || done) return; for (const key of Object.keys(o)) { const x = o[key]; if (x === v) { o[key] = (key === 'c' || (o.t === 'log' || o.t === 'not')) ? null : L(0); done = true; return; } if (x && typeof x === 'object') walk(x); } }; walk(this.m); }
+  /* arrastrar y soltar */
+  dstart(e) { const t = e.target; if (!t.closest) return; const nw = t.closest('[data-new]'), vb = t.closest('[data-v]'), sb = t.closest('[data-b]');
+    if (['INPUT', 'SELECT'].includes(e.target.tagName)) { e.preventDefault(); return; }
+    if (nw) this.drag = { nw: nw.dataset.new, k: DEF[nw.dataset.new].k };
+    else if (vb && vb === t) this.drag = { v: this.reg.get(vb.dataset.v).v, k: 'v' };
+    else if (sb) { const r = this.reg.get(sb.dataset.b); this.drag = { b: r.b, arr: r.arr, k: 's' }; }
+    else return;
+    e.dataTransfer.effectAllowed = 'copyMove'; e.dataTransfer.setData('text/plain', 'bloque'); e.stopPropagation(); this.host.classList.add(this.drag.k === 'v' ? 'dragv' : 'drags'); }
+  target(e) { if (!this.drag || !e.target.closest) return null; const t = e.target.closest('.bk-dz,.bk-slot,.bk-trash');
+    if (t && t.classList.contains('bk-trash')) return t;
+    if (this.drag.k === 'v') return t && t.classList.contains('bk-slot') ? t : null;
+    if (t && t.classList.contains('bk-dz')) return t;
+    /* encima de un bloque: antes o después según la mitad; en el hueco libre de un evento: al final */
+    const row = e.target.closest('.bk-row'), bb = row && row.parentElement;
+    if (bb && bb.classList.contains('bk-b')) { const r = row.getBoundingClientRect(), dz = bb.previousElementSibling; if (dz && dz.classList.contains('bk-dz')) { if (e.clientY < r.top + r.height / 2) return dz; let n = bb.nextElementSibling; return n && n.classList.contains('bk-dz') ? n : dz; } }
+    const ev = e.target.closest('.bk-ev'); if (ev) { const st = ev.querySelector(':scope > .bk-st'); return st && st.querySelector(':scope > .bk-dz.end'); }
+    return null; }
+  dover(e) { const t = this.target(e); if (!t) return; e.preventDefault(); this.host.querySelectorAll('.on').forEach(x => x !== t && x.classList.remove('on')); t.classList.add('on'); }
+  ddrop(e) { const t = this.target(e), d = this.drag; this.dend(); if (!t || !d) return; e.preventDefault(); const P = this.P();
+    if (t.classList.contains('bk-trash')) { if (d.b) d.arr.splice(d.arr.indexOf(d.b), 1); else if (d.v) this.detachVal(d.v); this.render(); this.changed(); return; }
+    if (t.classList.contains('bk-dz')) { const r = this.reg.get(t.dataset.dz); let i = +t.dataset.i; let b;
+      if (d.nw) b = DEF[d.nw].mk(P, this.m); else { b = d.b; if (this.contains(b, r.arr)) return; const j = d.arr.indexOf(b); d.arr.splice(j, 1); if (d.arr === r.arr && j < i) i--; }
+      r.arr.splice(i, 0, b); this.render(); this.changed(); return; }
+    const r = this.reg.get(t.dataset.slot); if (!r) return; let v;
+    if (d.nw) v = DEF[d.nw].mk(P, this.m); else { v = d.v; if (v === r.o || this.contains(v, r.o)) return; this.detachVal(v); }
+    r.o[r.key] = v; this.render(); this.changed(); }
+  contains(a, b) { if (a === b) return true; if (!a || typeof a !== 'object') return false; return Object.values(a).some(x => x && typeof x === 'object' && (x === b || this.contains(x, b))); }
+  dend() { this.drag = null; this.host.classList.remove('dragv', 'drags'); this.host.querySelectorAll('.on').forEach(x => x.classList.remove('on')); }
+}
+const empty = () => ({ vars: [], setup: [], loop: [] });
+const starter = (board) => { const P = PINS[board] || PINS.UNO, pin = board === 'ESP32' ? '4' : '13'; return { vars: [], setup: [], loop: [{ t: 'dw', pin, v: 'HIGH' }, { t: 'wait', v: L(1), u: 's' }, { t: 'dw', pin, v: 'LOW' }, { t: 'wait', v: L(1), u: 's' }] }; };
+root.Blocks = { Editor, gen, empty, starter, PINS };
+})(typeof window !== 'undefined' ? window : globalThis);
+
 /* Editor de código estilo Arduino IDE: colores, números de línea, sangría automática y autocompletado.
    Técnica: <textarea> transparente sobre un <pre> coloreado con el scroll sincronizado. */
 (function (root) {
@@ -7865,7 +8095,8 @@ root.FpgaUI = FpgaUI;
 const LISTA = [
   { v: '1.3', fecha: '11 de diciembre de 2026', titulo: 'Historial de versiones y nuevas placas', items: [
     'Historial de versiones dentro de la ayuda (esta sección) y número de versión en la pantalla de inicio.',
-    'Nueva placa: Arduino Nano V3 (mismo micro que el UNO, con A6 y A7 solo analógicas); los ejemplos del UNO funcionan en ella.'
+    'Nueva placa: Arduino Nano V3 (mismo micro que el UNO, con A6 y A7 solo analógicas); los ejemplos del UNO funcionan en ella.',
+    'Programación por bloques (botón «🧩 Bloques»): salida, entrada, control, matemáticas, variables y monitor serie; genera C++ legible que se simula y se puede seguir editando como texto.'
   ] },
   { v: '1.2', fecha: '10 y 11 de diciembre de 2026 (noche)', titulo: 'Displays, IoT y herramientas de taller', items: [
     'Tira y anillos NeoPixel (WS2812) con la librería Adafruit_NeoPixel; avisa si mandas datos de 3,3 V a una tira de 5 V.',
@@ -8323,6 +8554,7 @@ function buildGuide() {
   <li><b>Display de 4 dígitos</b> (en «Actuadores», 5641AS de cátodo común o 5641BS de ánodo común): los cuatro dígitos comparten los segmentos, así que hay que multiplexar, encendiendo un dígito cada vez durante unos milisegundos. El dibujo muestra el brillo medio de los últimos 40 ms, como lo ve el ojo. Si el barrido es lento, los dígitos parpadean; si no apagas los dígitos antes de cambiar los segmentos, aparecen «fantasmas». La pata de un dígito lleva la corriente de hasta 8 segmentos: con 330 Ω pasaría de los 40 mA del pin, así que en el ejemplo 38 se usan resistencias de 1 kΩ.</li>
   <li><b>WiFi y MQTT (ESP32)</b>: con <code>#include &lt;WiFi.h&gt;</code> y <code>PubSubClient</code> la placa se conecta al router virtual del aula y a su bróker MQTT (<code>broker.emi.local</code>, puerto 1883). En el panel «WiFi y MQTT», bajo el monitor serie, cambias el nombre y la contraseña del router y la cobertura (o lo apagas), ves lo que publica la placa y publicas mensajes hacia ella como si fueras el móvil. Si no llamas a <code>client.loop()</code> en 15 s el bróker te desconecta, como el de verdad. El Arduino UNO no tiene WiFi. Mira el ejemplo 45. No hay Bluetooth.</li>
   <li><b>Servidor web (ESP32)</b>: con <code>WebServer server(80)</code>, <code>server.on("/", rutina)</code>, <code>server.send(200, "text/html", pagina)</code> y <code>server.handleClient()</code> en <code>loop()</code>, el navegador del panel «WiFi y MQTT» abre la página de la placa en <code>http://192.168.1.37/</code> (o <code>http://nombre.local/</code> con <code>MDNS.begin("nombre")</code>). Funcionan los enlaces, los formularios (<code>server.arg("campo")</code>), las redirecciones y <code>fetch()</code> desde la página. Las cadenas en bruto <code>R"rawliteral(…)rawliteral"</code> y <code>PROGMEM</code> se aceptan. Mira el ejemplo 46.</li>
+  <li><b>Programar con bloques</b>: el botón «🧩 Bloques» encima del código cambia el editor por bloques. A la izquierda está la paleta (Salida, Entrada, Control, Matemáticas, Variables y Monitor serie): arrastra un bloque y suéltalo en «Al arrancar» (se ejecuta una vez) o en «Repetir siempre», entre otros bloques o dentro de «si», «repetir» o «mientras». Los huecos de valor admiten un número escrito o un bloque de valor (leer un pin, una operación, una comparación, una variable…). Para borrar, arrastra el bloque a la papelera o pulsa su ✕. El C++ que sale de los bloques se ve debajo y es el que se simula; los <code>pinMode</code> y <code>Serial.begin</code> se ponen solos. «⌨ Texto» vuelve al editor con ese código para seguir a mano; si después vuelves a bloques, el texto se genera de nuevo desde los bloques. El depurador funciona en modo texto.</li>
   <li><b>Arduino Nano</b>: en «Alimentación y placas» o en el desplegable «Placa». Lleva el mismo ATmega328P que el UNO, así que el programa, los tiempos, el ADC de 10 bits y los 5 V son iguales, y los ejemplos del UNO funcionan con los mismos números de pin. Tiene dos entradas más, <code>A6</code> y <code>A7</code>, que solo son analógicas: con <code>pinMode</code>, <code>digitalRead</code> o <code>digitalWrite</code> en ellas el simulador avisa (en el Nano real no funcionan). I²C en A4/A5 y SPI en 10–13, como en el UNO.</li>
   <li><b>Pestañas del programa</b> (como en el IDE de Arduino): el botón «＋» encima del código crea una pestaña. Una pestaña <code>.h</code> (por ejemplo <code>motor.h</code>) se copia donde el programa principal pone <code>#include "motor.h"</code>; una <code>.ino</code> o <code>.cpp</code> se añade al final del programa. En la pestaña abierta, ✎ cambia el nombre y ✕ la borra. Los puntos de ruptura del depurador funcionan en todas las pestañas, y si el programa se para en otra pestaña, se abre sola. Los <b>prototipos</b> de funciones (<code>int suma(int a, int b);</code>) se aceptan como en C++.</li>
   <li><b>Depurador (🐞 Depurar)</b>: haz clic en el número de una línea del código para poner un <b>punto de ruptura</b> (se pone en rojo; otro clic lo quita) y pulsa «🐞 Depurar». El programa se para <b>antes de ejecutar</b> esa línea, que se marca en amarillo, y aparece la ventana de variables: las <b>locales</b> de la función en la que está, las <b>globales</b>, la pila de llamadas (<code>loop() › suma()</code>) y <code>millis()</code>. Los char se ven como letra y código (<code>'a' (97)</code>) y los arrays entre llaves. Botones: <b>▶ Continuar</b> (F8) hasta el siguiente punto de ruptura · <b>⤵ Paso a paso</b> (F11) una línea, entrando en tus funciones · <b>↷ Paso por encima</b> (F10) una línea, sin entrar en las funciones a las que llama · <b>⤴ Salir de la función</b> (Mayús+F11) · <b>❚❚ Pausar</b> donde esté · <b>■ Terminar</b>. Sin puntos de ruptura se para en la primera línea de <code>setup()</code>. Mientras está parado, el circuito también se congela, así que <code>millis()</code> no avanza; un <code>delay()</code> sí transcurre al pasar por encima de él. No se para dentro de las rutinas de interrupción ni en los métodos de las clases. «▶ Compilar y simular» vuelve a la ejecución normal.</li>
@@ -8425,7 +8657,7 @@ App.onBoard = function (k, a) {
 function buildMcuPage() {
   const m = $('#bmcu'); m.className = 'mcp';
   m.innerHTML = `<div class="row"><label>Placa<select id="mcb"><option value="UNO">Arduino UNO</option><option value="NANO">Arduino Nano</option><option value="ESP32">ESP32-S3 DevKitC-1</option></select></label><label>Ejemplos<select id="mcx"><option value="">— cargar ejemplo —</option>${Mcu.EXAMPLE_LIST.filter(e => !e.esp).map(e => `<option value="${e.id}">${esc(e.title)}</option>`).join('')}<optgroup label="Proyecto dron eXploraVTOL (ESP32-S3)">${Mcu.EXAMPLE_LIST.filter(e => e.esp).map(e => `<option value="${e.id}">${esc(e.title.replace(/^Dron · /, ''))}</option>`).join('')}</optgroup></select></label><span class="mcsz"><button class="b sm" id="mchide" title="Ocultar el panel de código (se vuelve a mostrar con «⌨ Código» o al pulsar la placa)">✕ Ocultar</button><button class="b sm" id="mcmax" title="Ampliar el editor a casi toda la pantalla (Esc para volver)">⤢ Ampliar</button><button class="b sm" id="mcdn" title="Editor más bajo">▲</button><button class="b sm" id="mcup" title="Editor más alto">▼</button></span></div>
-    <div class="mctabs" id="mctabs"></div><div id="mced"></div><div class="ce-rz" id="mcrz" title="Arrastra para cambiar el alto del editor">⋯</div>
+    <div class="mctabs" id="mctabs"></div><div id="mced"></div><div id="mcblk" hidden><div id="mcbk"></div><details class="bk-code"><summary>Código C++ generado por los bloques</summary><pre id="mcbkc"></pre></details></div><div class="ce-rz" id="mcrz" title="Arrastra para cambiar el alto del editor">⋯</div>
     <div class="row mcbtn"><button class="b prim" id="mcr" title="Compila el programa y lo ejecuta en la placa de la protoboard">▶ Compilar y simular</button><button class="b" id="mcs">❚❚ Detener</button><button class="b" id="mcdb" title="Ejecuta el programa con el depurador: se para en los puntos de ruptura (clic en el número de línea) y deja avanzar línea a línea viendo las variables">🐞 Depurar</button><span id="mcst" class="mut"></span></div>
     <div id="mcdbg" class="mcdbg" hidden><div class="row"><button class="b sm prim" data-g="go" title="Sigue hasta el próximo punto de ruptura (F8)">▶ Continuar</button><button class="b sm" data-g="pause" title="Para el programa en la línea que vaya a ejecutar">❚❚ Pausar</button><button class="b sm" data-g="in" title="Ejecuta una línea; si llama a una función tuya, entra en ella (F11)">⤵ Paso a paso</button><button class="b sm" data-g="over" title="Ejecuta la línea entera, también las funciones a las que llama (F10)">↷ Paso por encima</button><button class="b sm" data-g="out" title="Termina la función actual y para al volver (Mayús+F11)">⤴ Salir de la función</button><button class="b sm" data-g="stop" title="Detiene la simulación y sale del depurador">■ Terminar</button></div><div id="mcdv"></div></div>
     <div id="mcside"><div class="ch">Monitor serie</div><pre id="mcsr" class="serial"></pre><div class="row mcin"><input id="mcsi" type="text" placeholder="Escribe y pulsa Enter" autocomplete="off" spellcheck="false" title="Texto que recibe Serial.read(), Serial.parseInt()…"><select id="mcsl" title="Carácter que se añade al final de lo que envías (como en el monitor serie del IDE de Arduino)"><option value="">Sin ajuste de línea</option><option value="\n">Nueva línea</option><option value="\r">Retorno de carro</option><option value="\r\n">Ambos NL y CR</option></select><button class="b sm" id="mcss">Enviar</button></div><div class="row"><button class="b sm" id="mcsc">Borrar</button><button class="b sm" id="mcse" title="Deja la EEPROM (y las Preferences del ESP32) como recién fabricada: todo a 255">Borrar EEPROM</button></div>
@@ -8437,9 +8669,10 @@ function buildMcuPage() {
       <div class="mut sm">Bróker: <code>broker.emi.local</code>, puerto 1883. Desde aquí publicas como si fuera otro dispositivo o una app del móvil.</div>
       <div class="ch">Navegador <span class="mut">(llega solo a la placa)</span></div><div class="row mcin"><input id="mnurl" type="text" value="http://192.168.1.37/" spellcheck="false" title="Dirección de la placa: la IP que imprime WiFi.localIP() o nombre.local con MDNS"><button class="b sm" id="mngo">Ir</button></div>
       <iframe id="mnweb" class="mnweb" sandbox="allow-scripts allow-forms" title="Página que sirve la placa"></iframe><div class="mut sm" id="mnwst"></div></div></div>
-    <p class="mut sm">C++ de Arduino (subconjunto): variables, funciones, if/for/while, millis, delay, pinMode/digitalWrite/digitalRead, analogRead/Write, Serial (con entrada), attachInterrupt, EEPROM, char como número, arrays 2D, prototipos, varias pestañas, shiftOut/shiftIn, Keypad, NeoPixel, LCD I²C, RTClib, WiFi, MQTT y servidor web (ESP32), depurador por líneas, sprintf, LiquidCrystal. La división de enteros trunca como en C.</p>`;
+    <p class="mut sm">C++ de Arduino (subconjunto) o bloques: variables, funciones, if/for/while, millis, delay, pinMode/digitalWrite/digitalRead, analogRead/Write, Serial (con entrada), attachInterrupt, EEPROM, char como número, arrays 2D, prototipos, varias pestañas, shiftOut/shiftIn, Keypad, NeoPixel, LCD I²C, RTClib, WiFi, MQTT y servidor web (ESP32), depurador por líneas, sprintf, LiquidCrystal. La división de enteros trunca como en C.</p>`;
   App.mced = new CodeEd.Editor($('#mced'), { onInput: () => { if (App.board.board.mcu) { mcSave(); App.touch(); } } }); App.mced.ta.id = 'mcc';
-  $('#mctabs').onclick = (e) => { const t = e.target.closest('[data-tab]'), a = e.target.closest('[data-ta]'); if (a) { e.stopPropagation(); mcTabAct(a.dataset.ta); } else if (t) mcTo(t.dataset.tab); };
+  App.blk = new Blocks.Editor($('#mcbk'), { onChange: (m) => { const b = App.board.board.mcu; if (!b) return; b.blocks = m; b.code = Blocks.gen(m, b.board); $('#mcc').value = b.code; $('#mcbkc').textContent = b.code; App.touch(); } });
+  $('#mctabs').onclick = (e) => { const t = e.target.closest('[data-tab]'), a = e.target.closest('[data-ta]'), md = e.target.closest('[data-md]'); if (md) { mcSetMode(md.dataset.md); return; } if (a) { e.stopPropagation(); mcTabAct(a.dataset.ta); } else if (t) mcTo(t.dataset.tab); };
   { const ed = $('#mced'), rz = $('#mcrz'), setH = (h) => { ed.style.height = Math.round(Math.max(120, Math.min(window.innerHeight * 0.9, h))) + 'px'; };
     rz.onpointerdown = (e) => { const y0 = e.clientY, h0 = ed.offsetHeight; rz.setPointerCapture(e.pointerId); rz.onpointermove = (ev) => setH(h0 + ev.clientY - y0); rz.onpointerup = () => { rz.onpointermove = null; rz.onpointerup = null; }; e.preventDefault(); };
     $('#mcup').onclick = () => setH(ed.offsetHeight + 120); $('#mcdn').onclick = () => setH(ed.offsetHeight - 120);
@@ -8448,11 +8681,11 @@ function buildMcuPage() {
     $('#mcmax').onclick = () => mx(!m.classList.contains('mcp-max'));
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && m.classList.contains('mcp-max')) mx(false); }); }
   const save = mcSave;
-  $('#mcb').onchange = (e) => { const b = App.board.board.mcu; if (!b) return; save(); b.board = e.target.value; App.boardEd.changed(); refreshMcu(true); };
+  $('#mcb').onchange = (e) => { const b = App.board.board.mcu; if (!b) return; save(); b.board = e.target.value; if (b.mode === 'blocks' && b.blocks) b.code = Blocks.gen(b.blocks, b.board); App.boardEd.changed(); refreshMcu(true); };
   $('#mcx').onchange = (e) => { const id = e.target.value, b = App.board.board.mcu; if (!id || !b) return; mcTo(''); const ex = Mcu.EXAMPLE_LIST.find(x => x.id === id); if (ex && (ex.esp || ex.wifi) && b.board !== 'ESP32') { b.board = 'ESP32'; $('#mcb').value = 'ESP32'; App.boardEd.changed(); } if ((b.files && b.files.length && !confirm('El programa tiene más pestañas (' + b.files.map(f => f.n).join(', ') + ') y se borrarán al cargar el ejemplo. ¿Continuar?')) || $('#mcc').value.trim() && !(b.files && b.files.length) && $('#mcc').value.trim() !== MCU_TEMPLATE.trim() && !Mcu.EXAMPLE_LIST.some(x => Object.keys(EXP_BOTH).some(bd => Mcu.exampleCode(x.id, bd) === $('#mcc').value)) && !confirm('Se sustituirá el programa actual por el ejemplo. ¿Continuar?')) { e.target.value = ''; return; }
     const cir = Mcu.exampleCircuit(id, b.board), bd = App.board.board;
     if (cir && bd.items.length && !confirm('El ejemplo también monta su circuito: se sustituirá el montaje actual de la protoboard. ¿Continuar?')) { e.target.value = ''; return; }
-    delete b.files; App.mcBp = new Map(); mcTabs(); $('#mcc').value = Mcu.exampleCode(id, b.board); save();
+    delete b.files; b.mode = 'text'; App.mcBp = new Map(); mcTabs(); mcModeView(); $('#mcc').value = Mcu.exampleCode(id, b.board); save();
     if (cir) { let wc = 0; const PAL = ['#4C6A8C', '#C9A227', '#4F8A57', '#D9822B', '#7B5EA7', '#2AA7A0', '#D96C9A', '#7A4E2D'];
       bd.items = cir.items.map(x => { const o = Object.assign({}, x, { id: 'b' + bd.nid++ }); if (o.type === 'WIRE' && !o.color) o.color = [o.a, o.b].includes('s:GND') ? '#1F2421' : [o.a, o.b].some(k => /^s:(5V|3V3)$/.test(k)) ? '#B8432F' : PAL[wc++ % PAL.length]; return o; }); App.boardEd.sel = null; App.boardEd.changed(); }
     e.target.value = ''; App.touch(); App.toast(cir ? 'Ejemplo y circuito cargados. Pulsa «Compilar y simular».' : 'Ejemplo cargado. Pulsa «Compilar y simular».'); };
@@ -8462,7 +8695,7 @@ function buildMcuPage() {
   /* depurador */
   const runBtn = (on) => { App.boardEd.running = on; const t = $('#pg-board [data-a=run]'); if (t) t.textContent = on ? '❚❚ Pausar' : '▶ Simular'; };
   const dbgEnd = () => { if (!App.mcuDbg) return; App.mcuDbg = null; App.mced.setLine(0); $('#mcdbg').hidden = true; };
-  $('#mcdb').onclick = () => { const b = App.board.board.mcu; if (!b) return; save();
+  $('#mcdb').onclick = () => { const b = App.board.board.mcu; if (!b) return; if (b.mode === 'blocks') { App.toast('El depurador trabaja sobre el texto: pulsa «⌨ Texto» encima de los bloques para depurar el código generado.'); return; } save();
     App.mcuDbg = { bp: { has: (n) => { const m = mcLoc(n); return mcBpOf(m.f).has(m.l); } }, mode: mcBpN() ? null : 'in', onPause: (n) => { runBtn(false); const m = mcLoc(n); if (m.f !== App.mcTab) mcTo(m.f); App.mced.setLine(m.l, true); dbgView(); } };
     App.mced.setLine(0); $('#mcdbg').hidden = false; App.boardEd.changed(); runBtn(true); dbgView(); App.touch();
     App.toast(mcBpN() ? 'Depurando: el programa se parará al llegar a un punto de ruptura.' : 'Depurando: no hay puntos de ruptura, así que se para en la primera línea. Haz clic en un número de línea para poner uno.'); };
@@ -8505,7 +8738,7 @@ function dbgView() {
 function attachMcu(part) {
   const b = App.board.board.mcu; if (!b) return;
   let src = b.code || MCU_TEMPLATE; App.mcMap = null;
-  if (b.files && b.files.length && Mcu.combine) { const cb = Mcu.combine(src, b.files); src = cb.src; App.mcMap = cb.map; }
+  if (b.mode !== 'blocks' && b.files && b.files.length && Mcu.combine) { const cb = Mcu.combine(src, b.files); src = cb.src; App.mcMap = cb.map; }
   const ctl = new Mcu.McuCtl(b.board, part, src, { onSerial: () => { }, store: b, dbg: App.mcuDbg || null }); part.ctl = ctl; App.mcuCtl = ctl;
   if (App.mcuDbg) { App.mced.setLine(0); setTimeout(dbgView, 0); }
   if (ctl.err) App.toast(mcErr(ctl.err));
@@ -8513,7 +8746,7 @@ function attachMcu(part) {
 function refreshMcu(full) {
   const b = App.board.board.mcu; if (!b) return; if (full) { $('#mcb').value = b.board; if (b.code == null || b.code === '') b.code = MCU_TEMPLATE;
     if (App.mcTab && !(b.files || []).some(f => f.n === App.mcTab)) { App.mcBp.set(App.mcTab, App.mced.bp); App.mcTab = ''; App.mced.bp = App.mcBp.get('') || new Set(); App.mcBp.delete(''); }
-    if (document.activeElement !== $('#mcc')) $('#mcc').value = mcText(); mcTabs(); }
+    if (document.activeElement !== $('#mcc')) $('#mcc').value = mcText(); mcTabs(); mcModeView(); }
 }
 /* ---------- pestañas del programa (como en el IDE de Arduino) ---------- */
 App.mcTab = ''; App.mcBp = new Map(); App.mcMap = null;
@@ -8527,7 +8760,21 @@ function mcLocTxt(n) { const m = mcLoc(n); return 'línea ' + m.l + (m.f ? ' de 
 function mcErr(e) { return App.mcMap ? String(e).replace(/\(línea (\d+)\)/, (a, n) => '(' + mcLocTxt(+n) + ')') : e; }
 function mcTabs() { const box = $('#mctabs'), b = App.board.board.mcu; if (!box || !b) return; const fs = b.files || [];
   const tab = (n, lab) => `<button class="mct${n === App.mcTab ? ' on' : ''}" data-tab="${esc(n)}" title="${n ? 'Pestaña ' + esc(n) : 'Programa principal (setup y loop)'}">${esc(lab)}${n && n === App.mcTab ? `<span data-ta="ren" title="Cambiar el nombre de la pestaña">✎</span><span data-ta="del" title="Borrar la pestaña">✕</span>` : ''}</button>`;
-  box.innerHTML = tab('', 'programa.ino') + fs.map(f => tab(f.n, f.n)).join('') + `<button class="mct add" data-ta="add" title="Nueva pestaña: un .h se copia donde pongas #include &quot;nombre.h&quot;; un .ino o .cpp se añade al final del programa">＋</button>`; }
+  const bl = b.mode === 'blocks', mode = `<span class="mcmd"><button class="mct${bl ? '' : ' on'}" data-md="text" title="Escribir el programa en C++">⌨ Texto</button><button class="mct${bl ? ' on' : ''}" data-md="blocks" title="Programar con bloques: el C++ se genera solo">🧩 Bloques</button></span>`;
+  box.innerHTML = (bl ? '' : tab('', 'programa.ino') + fs.map(f => tab(f.n, f.n)).join('') + `<button class="mct add" data-ta="add" title="Nueva pestaña: un .h se copia donde pongas #include &quot;nombre.h&quot;; un .ino o .cpp se añade al final del programa">＋</button>`) + mode; }
+/* modo bloques / texto */
+function mcModeView() { const b = App.board.board.mcu; if (!b || !App.blk) return; const bl = b.mode === 'blocks';
+  $('#mcblk').hidden = !bl; $('#mced').style.display = bl ? 'none' : ''; $('#mcrz').style.display = bl ? 'none' : ''; if (!bl && App.mced) App.mced.sync(); $('#mcdb').disabled = bl;
+  if (bl) { if (App.blk.m !== b.blocks || App.blk.board !== b.board) App.blk.set(b.blocks, b.board); $('#mcbkc').textContent = b.code; } }
+function mcSetMode(md) { const b = App.board.board.mcu; if (!b) return; mcSave();
+  if (md === 'blocks' && b.mode !== 'blocks') {
+    const cur = (b.code || '').trim(), fresh = !cur || cur === MCU_TEMPLATE.trim(), same = b.blocks && cur === Blocks.gen(b.blocks, b.board).trim();
+    if (!fresh && !same && !confirm('Con bloques, el programa se genera a partir de ellos y el texto que hay ahora se sustituye' + (b.files && b.files.length ? ' (las pestañas no se usan)' : '') + '. Si lo quieres conservar, guarda antes el proyecto. ¿Pasar a bloques?')) return;
+    if (App.mcTab) mcTo(''); if (!b.blocks) b.blocks = fresh ? Blocks.starter(b.board) : Blocks.empty();
+    b.mode = 'blocks'; b.code = Blocks.gen(b.blocks, b.board); $('#mcc').value = b.code;
+    App.toast('Modo bloques: arrastra bloques de la izquierda a «Al arrancar» o «Repetir siempre». Después, «Compilar y simular».'); }
+  else if (md === 'text' && b.mode === 'blocks') { b.mode = 'text'; $('#mcc').value = b.code; App.toast('Modo texto: puedes editar el C++ generado. Si vuelves a bloques, el texto se volverá a generar desde los bloques.'); }
+  mcTabs(); mcModeView(); App.touch(); }
 function mcTo(n) { const b = App.board.board.mcu; if (!b || n === App.mcTab) { mcTabs(); return; } if (n && !mcFile(n)) return; mcSave();
   App.mcBp.set(App.mcTab, App.mced.bp); const nb = App.mcBp.get(n) || new Set(); App.mcBp.delete(n); App.mcTab = n; App.mced.bp = nb; $('#mcc').value = mcText();
   const d = App.mcuCtl && App.mcuCtl.dbg, m = d && d.paused ? mcLoc(d.line) : null; App.mced.setLine(m && m.f === n ? m.l : 0, !!m); mcTabs(); }
