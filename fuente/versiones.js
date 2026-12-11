@@ -8,6 +8,7 @@ const LISTA = [
     'Historial de versiones dentro de la ayuda (esta sección) y número de versión en la pantalla de inicio.',
     'Nueva placa: Arduino Nano V3 (mismo micro que el UNO, con A6 y A7 solo analógicas); los ejemplos del UNO funcionan en ella.',
     'Programación por bloques (botón «🧩 Bloques»): salida, entrada, control, matemáticas, variables y monitor serie; genera C++ legible que se simula y se puede seguir editando como texto.',
+    'Botones de la placa funcionales: RESET del UNO y del Nano y RST del ESP32-S3 reinician el programa; BOOT del ESP32-S3 actúa sobre el GPIO0.',
     'Guía revisada: la sección «Límites del simulador» estaba desfasada (decía que no había I²C ni interrupciones).'
   ] },
   { v: '1.2', fecha: '10 y 11 de diciembre de 2026 (noche)', titulo: 'Displays, IoT y herramientas de taller', items: [

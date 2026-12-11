@@ -8,6 +8,8 @@ const Base = M.McuCtl;
 M.McuCtl = class extends Base {
   constructor(boardName, part, src, o) { M._model = boardName; super(boardName === 'NANO' ? 'UNO' : boardName, part, src, o); this.model = boardName; M._model = null; }
 };
+/* botón BOOT del ESP32 (GPIO0): pulsado, la entrada lee 0 */
+M.rhook.push((R, me) => { if (me.board === 'UNO' || !R.digitalRead) return; const dr = R.digitalRead; R.digitalRead = (p, ...a) => (me.bootHeld && +p === 0) ? 0 : dr(p, ...a); });
 M.rhook.push((R, me) => {
   if (M._model !== 'NANO') return;
   me.model = 'NANO'; R.A6 = 20; R.A7 = 21;
