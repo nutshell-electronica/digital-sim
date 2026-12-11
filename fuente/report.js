@@ -77,7 +77,7 @@ R.build = function (app) {
   if (app.asicText) sec('ASIC: circuito fijo', (app.caps.asic ? shot('Circuito a medida', app.caps.asic) : '') + `<pre class="code">${esc(app.asicText)}</pre>` + block('asic', 'Compara el ASIC con la FPGA y el GAL: coste inicial, coste por unidad, flexibilidad y volumen a partir del cual compensa.'));
   if (app.pldText) sec('Lógica programable (PLD)', (app.caps.pld ? shot('Matriz de fusibles', app.caps.pld) : '') + `<pre class="code">${esc(app.pldText)}</pre>` + block('pld', 'Explica qué diferencia has observado entre PROM, PLA, PAL y GAL (términos usados, compartición, polaridad, registros).'));
   if (p.kind === 'mcu') {
-    const ctl = app.mcuCtl; sec('Código', `<pre class="code">${esc(board.mcu ? board.mcu.code : '')}</pre>`);
+    const ctl = app.mcuCtl; sec('Código', `<pre class="code">${esc(board.mcu ? board.mcu.code : '')}</pre>` + (board.mcu && board.mcu.files ? board.mcu.files.map(f => `<p><b>Pestaña ${esc(f.n)}</b></p><pre class="code">${esc(f.c)}</pre>`).join('') : ''));
     sec('Resultado de la simulación', `<p>Monitor serie (últimas líneas):</p><pre class="code">${esc(ctl ? ctl.serial.split('\n').slice(-12).join('\n') : '(sin ejecución)')}</pre>` + (ctl && ctl.lcd ? `<p>Pantalla LCD:</p><pre class="lcd">${ctl.lcd.buf.map(esc).join('\n')}</pre>` : ''));
     sec('Montaje', shot('Placa y montaje simulados', app.caps.board));
   }

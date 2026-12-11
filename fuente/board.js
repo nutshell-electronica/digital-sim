@@ -125,9 +125,9 @@ B.Editor = class {
     this.build(); this.initHist(); this.recompile(); this.loop = this.loop.bind(this); requestAnimationFrame(this.loop);
   }
   initHist() {
-    this.hist = new UI.Hist({ get: () => this.board, skip: ['code', 'eeprom', 'nvs', 'stim', 'st'],
+    this.hist = new UI.Hist({ get: () => this.board, skip: ['code', 'files', 'eeprom', 'nvs', 'stim', 'st'],
       set: (j) => { const cur = this.board;
-        const src = cur.mcu || this._mcuMem; if (j.mcu && src) ['code', 'eeprom', 'nvs'].forEach(k => { if (src[k] !== undefined) j.mcu[k] = src[k]; });
+        const src = cur.mcu || this._mcuMem; if (j.mcu && src) ['code', 'files', 'eeprom', 'nvs'].forEach(k => { if (src[k] !== undefined) j.mcu[k] = src[k]; });
         const cm = new Map(cur.items.map(i => [i.id, i]));
         j.items.forEach(it => { const c = cm.get(it.id); if (!c || c.type !== it.type) return; if (c.stim && it.stim) it.stim = c.stim; if (c.st && it.st && c.st.length === it.st.length) it.st = c.st; });
         const mch = !!cur.mcu !== !!j.mcu || (cur.mcu && j.mcu && cur.mcu.board !== j.mcu.board);
@@ -178,7 +178,7 @@ B.Editor = class {
     <details><summary>Sensores y actuadores</summary>${['Sensores', 'Actuadores'].map(g => `<div class="pgrp">${g}</div>` + SC().KINDS.filter(k => SC().CAT[k].group === g).map(k => `<button class="pi" draggable="true" data-t="SENS:${k}" title="${esc(SC().CAT[k].desc)}">${SC().thumb(k)}<span>${esc(SC().CAT[k].name)}</span></button>`).join('')).join('')}</details>
     <details><summary>Pod dron eXploraVTOL</summary>${SC().KINDS.filter(k => SC().CAT[k].group === 'Pod dron eXploraVTOL').map(k => `<button class="pi" draggable="true" data-t="SENS:${k}" title="${esc(SC().CAT[k].desc)}">${SC().thumb(k)}<span>${esc(SC().CAT[k].name)}</span></button>`).join('')}</details>`;
     el.addEventListener('click', e => { const b = e.target.closest('.pi'); if (!b) return; const t = b.dataset.t;
-      if (t.startsWith('MCU:')) { const n = t.slice(4); this.board.mcu = n === 'none' ? null : { board: n, code: this.board.mcu && this.board.mcu.code }; this.sel = this.board.mcu ? 'mcu' : null; this.changed(); this.onChange && this.onChange('mcu'); return; }
+      if (t.startsWith('MCU:')) { const n = t.slice(4); this.board.mcu = n === 'none' ? null : { board: n, code: this.board.mcu && this.board.mcu.code, files: this.board.mcu && this.board.mcu.files }; this.sel = this.board.mcu ? 'mcu' : null; this.changed(); this.onChange && this.onChange('mcu'); return; }
       if (t === 'BB2') { this.toggleBB2(); return; }
       if (t === 'MB102') { this.board.mb.on = !this.board.mb.on; this.changed(); this.hint(this.board.mb.on ? 'Fuente MB102 conectada a los carriles.' : 'Fuente desconectada.'); return; }
       this.tool = t; this.pend = { pts: [] }; el.querySelectorAll('.pi').forEach(x => x.classList.toggle('on', x === b));
@@ -295,7 +295,7 @@ B.Editor = class {
       o.id = 'b' + b.nid++; b.items.push(o); this.sel = o.id; return o; };
     if (preview && (ty === 'MCU' || ty === 'MB102' || ty === 'BB2')) return;
     if (ty === 'BB2') { this.toggleBB2(); return; }
-    if (ty === 'MCU') { this.board.mcu = arg === 'none' ? null : { board: arg, code: this.board.mcu && this.board.mcu.code }; this.mcuHide = false; this.sel = this.board.mcu ? 'mcu' : null; this.changed(); this.onChange && this.onChange('mcu'); return; }
+    if (ty === 'MCU') { this.board.mcu = arg === 'none' ? null : { board: arg, code: this.board.mcu && this.board.mcu.code, files: this.board.mcu && this.board.mcu.files }; this.mcuHide = false; this.sel = this.board.mcu ? 'mcu' : null; this.changed(); this.onChange && this.onChange('mcu'); return; }
     if (ty === 'MB102') { this.board.mb.on = true; this.changed(); return; }
     const k = this.nearestKey(d) || this.nearestHole(d), p = B.parseKey(k), hh = this.nearestHole(d), hp = B.parseKey(hh);
     const c0 = hp.col, row = hp.row, bbv = hp.bb === 2 ? 2 : undefined, cl = (c) => Math.max(1, Math.min(COLS, c));
