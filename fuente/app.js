@@ -52,10 +52,10 @@ function closeOv() { document.querySelectorAll('.ov').forEach(o => o.hidden = tr
 function openOv(id) { closeOv(); if (id === 'ov-home') Home.setContinue(App.hasWork()); if (id === 'ov-prac') buildPractices(); if (id === 'ov-enun') buildEnun(App.enunId); $('#' + id).hidden = false; }
 function menu(btn, which) {
   const m = $('#menupop'), r = btn.getBoundingClientRect();
-  const items = which === 'arch' ? [['Nuevo (vacía todo)', 'new'], ['Abrir proyecto…', 'open'], ['Guardar proyecto (.json)', 'save'], ['Autoguardado en un archivo…', 'autofile'], ['Compartir por enlace…', 'share'], ['Lista de materiales de la protoboard', 'bom']] : [['Guía de uso (F1)', 'guide'], ['Siglas y fórmulas', 'gloss'], ['Atajos y consejos', 'help'], ['Pantalla completa', 'fs']];
+  const items = which === 'arch' ? [['Nuevo (vacía todo)', 'new'], ['Abrir proyecto…', 'open'], ['Guardar proyecto (.json)', 'save'], ['Autoguardado en un archivo…', 'autofile'], ['Compartir por enlace…', 'share'], ['Lista de materiales de la protoboard', 'bom']] : [['Guía de uso (F1)', 'guide'], ['Novedades (versión ' + Versiones.ACTUAL + ')', 'news'], ['Siglas y fórmulas', 'gloss'], ['Atajos y consejos', 'help'], ['Pantalla completa', 'fs']];
   m.innerHTML = items.map(x => `<button data-x="${x[1]}">${x[0]}</button>`).join(''); m.style.left = r.left + 'px'; m.style.top = r.bottom + 'px'; m.hidden = false;
   m.onclick = (e) => { const b = e.target.closest('[data-x]'); if (!b) return; m.hidden = true; const x = b.dataset.x;
-    if (x === 'guide') openOv('ov-guide'); else if (x === 'gloss') openOv('ov-gloss'); else if (x === 'help') openOv('ov-help'); else if (x === 'fs') fs();
+    if (x === 'guide') openOv('ov-guide'); else if (x === 'news') { openOv('ov-guide'); setTimeout(() => { const t = document.querySelector('#ov-guide #g14'); if (t) t.scrollIntoView({ block: 'start' }); }, 50); } else if (x === 'gloss') openOv('ov-gloss'); else if (x === 'help') openOv('ov-help'); else if (x === 'fs') fs();
     else if (x === 'save') saveFile(); else if (x === 'autofile') autoFile(); else if (x === 'open') $('#rpo').click(); else if (x === 'new') App.newProject(); else if (x === 'bom') showBom(); else if (x === 'share') shareLink(); };
 }
 /* lista de materiales del montaje */
@@ -173,7 +173,7 @@ function buildGuide() {
   const g = $('#ov-guide');
   const icrows = Object.keys(DSim.IC).map(k => { const d = DSim.IC[k], h = DSim.dsHref(k); const f = DSim.dsFile(k); if (!f) return `<tr><td><b>${esc(d.name)}</b></td><td>${esc(d.desc)}</td><td class="mut">sin versión HC; búscala en alldatasheet.es</td></tr>`;
     return `<tr><td><b>${esc(d.name)}</b></td><td>${esc(d.desc)}</td><td><a href="${h}" target="_blank" rel="noopener">${esc(f)} · ${DSim.dsMaker(k)} (alldatasheet.es)</a></td></tr>`; }).join('');
-  g.innerHTML = `<button class="ovx" data-close title="Cerrar (Esc)">×</button><div class="guide"><nav class="gtoc"><div class="ih">Contenido</div>${[['g1', '1 · Qué es y cómo se trabaja'], ['g2', '2 · Tablas y Karnaugh'], ['g3', '3 · Esquema lógico'], ['g4', '4 · Protoboard'], ['g5', '5 · Instrumentos'], ['g6', '6 · Programar Arduino / ESP32'], ['g7', '7 · FPGA Alhambra II'], ['g8', '8 · Informe de práctica'], ['g9', '9 · Errores que puedes cometer'], ['g10', '10 · Límites del simulador'], ['g11', '11 · Atajos de teclado'], ['g13', '12 · Pod del dron y SANT·SIM'], ['g12', '13 · Hojas de datos']].map(x => `<a href="#" data-sc="${x[0]}">${x[1]}</a>`).join('')}</nav>
+  g.innerHTML = `<button class="ovx" data-close title="Cerrar (Esc)">×</button><div class="guide"><nav class="gtoc"><div class="ih">Contenido</div>${[['g1', '1 · Qué es y cómo se trabaja'], ['g2', '2 · Tablas y Karnaugh'], ['g3', '3 · Esquema lógico'], ['g4', '4 · Protoboard'], ['g5', '5 · Instrumentos'], ['g6', '6 · Programar Arduino / ESP32'], ['g7', '7 · FPGA Alhambra II'], ['g8', '8 · Informe de práctica'], ['g9', '9 · Errores que puedes cometer'], ['g10', '10 · Límites del simulador'], ['g11', '11 · Atajos de teclado'], ['g13', '12 · Pod del dron y SANT·SIM'], ['g12', '13 · Hojas de datos'], ['g14', '14 · Historial de versiones']].map(x => `<a href="#" data-sc="${x[0]}">${x[1]}</a>`).join('')}</nav>
   <article>
   <h1>Guía de uso</h1><p class="lead">El simulador no monta nada por ti: parte de un espacio vacío y trabaja con las mismas piezas y medidas que en el taller. Deja cometer errores y los muestra como los vería el instrumento.</p>
 
@@ -281,6 +281,9 @@ function buildGuide() {
   <p>Los enlaces abren la búsqueda en alldatasheet.es de la versión <b>HC</b> del integrado (fabricante NXP; STMicroelectronics para el NE555). Necesitas conexión a internet.</p>
   <table class="gt"><tr><th>Integrado</th><th>Función</th><th>Hoja de datos</th></tr>${icrows}</table>
   <p class="mut">Los patillajes se revisaron contra las hojas de datos 74LS; la serie 74HC comparte patillaje.</p>
+  <h2 id="g14">14 · Historial de versiones</h2>
+  <p>Lo que se ha ido añadiendo en cada sesión de trabajo, lo más reciente primero. Estás usando la <b>versión ${esc(Versiones.ACTUAL)}</b>.</p>
+  ${Versiones.LISTA.map(r => `<h3>Versión ${esc(r.v)} · ${esc(r.titulo)} <span class="mut">(${esc(r.fecha)})</span></h3><ul>${r.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`).join('')}
   </article></div>`;
   g.onclick = (e) => { const a = e.target.closest('[data-sc]'); if (a) { e.preventDefault(); const t = g.querySelector('#' + a.dataset.sc); t && t.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
 }

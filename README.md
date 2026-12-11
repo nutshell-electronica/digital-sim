@@ -51,6 +51,10 @@ Al seleccionar la placa, el panel derecho muestra el programa con colores de Ard
 
 El trabajo se autoguarda en el navegador. Para conservarlo, guárdalo en un archivo desde el menú **Archivo**.
 
+## Versiones
+
+Lo añadido en cada sesión está en [CHANGELOG.md](CHANGELOG.md) y, dentro del simulador, en **Ayuda → Novedades**.
+
 ## Limitaciones
 
 - El código de Arduino/ESP32 es un **subconjunto de C++**: variables, funciones, `if/for/while`, `millis`, `delay`, `pinMode`, `digitalRead/Write`, `analogRead/Write`, `Serial` (con entrada desde el monitor: `read`, `parseInt`, `readString`…), `attachInterrupt`, `EEPROM` y `Preferences` (persisten en el proyecto), `char` como número (`c - 'a'`, `toupper`, `isDigit`…), `shiftOut`/`shiftIn` con los registros 74HC595 y 74HC165, arrays de dos dimensiones, teclado 4×4 con la librería `Keypad`, tiras y anillos NeoPixel (`Adafruit_NeoPixel`), LCD 16×2 y 20×4 I²C montadas en el bus (`LiquidCrystal_I2C`), encoder rotativo KY-040, relojes DS1307 y DS3231 (`RTClib`, `DateTime`), PWM `ledc` y temporizadores del ESP32 (`timerBegin`, `Ticker`) y `TimerOne` en el UNO, displays de 7 segmentos de 1 y 4 dígitos (multiplexado, con persistencia de la visión), `sprintf` y `LiquidCrystal`. Tiene **depurador por líneas** (🐞 Depurar): puntos de ruptura con clic en el número de línea, paso a paso, paso por encima, salir de la función y ventana de variables locales y globales. I²C y SPI se emulan a nivel de librería, sin temporización de bits. Las rutinas de interrupción se ejecutan enteras, sin ceder el control.

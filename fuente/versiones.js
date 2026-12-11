@@ -1,0 +1,42 @@
+/* Historial de versiones de DIGITAL-SIM: una entrada por sesión de trabajo, la más reciente primero.
+   Se muestra en «Ayuda → Novedades» (sección 14 de la guía) y en la pantalla de inicio.
+   Para una sesión nueva: añade una entrada al principio de LISTA y sube ACTUAL. */
+(function (root) {
+'use strict';
+const LISTA = [
+  { v: '1.3', fecha: '11 de diciembre de 2026', titulo: 'Historial de versiones y nuevas placas', items: [
+    'Historial de versiones dentro de la ayuda (esta sección) y número de versión en la pantalla de inicio.'
+  ] },
+  { v: '1.2', fecha: '10 y 11 de diciembre de 2026 (noche)', titulo: 'Displays, IoT y herramientas de taller', items: [
+    'Tira y anillos NeoPixel (WS2812) con la librería Adafruit_NeoPixel; avisa si mandas datos de 3,3 V a una tira de 5 V.',
+    'Pantallas LCD I²C de 16×2 y 20×4 a tamaño real, con contraste, caracteres propios y dirección 0x27/0x3F.',
+    'Encoder rotativo KY-040 con su secuencia en cuadratura y pulsador.',
+    'Relojes DS1307 y DS3231 con RTClib, con pila o sin pila (sin poner en hora); el DS1307 no funciona a 3,3 V.',
+    'Resaltado de la red bajo el ratón (agujeros, pines y cables conectados entre sí) con su tensión.',
+    'Lista de materiales de la protoboard (Archivo), para copiar o descargar en CSV; también sale en el informe.',
+    'PWM ledc y temporizadores por interrupción del ESP32 (núcleos 2.x y 3.x), TimerOne en el UNO y Ticker.',
+    'Compartir el proyecto entero en un enlace (Archivo → Compartir por enlace…), sin subirlo a ningún servidor.',
+    'Exportar el analizador lógico a VCD para abrirlo con PulseView o GTKWave.',
+    'Varias pestañas en el programa (.h con #include, .ino y .cpp), como en el IDE de Arduino.',
+    'WiFi y MQTT virtuales en el ESP32: router del aula configurable, bróker con panel para ver y publicar mensajes.',
+    'Servidor web del ESP32 (WebServer) con un navegador en el panel: enlaces, formularios, redirecciones y fetch().',
+    'Ejemplos nuevos 39 a 46 con su montaje en la protoboard.',
+    'Corregido: prototipos de funciones, const char*, char texto[] = "…", PROGMEM, cadenas R"(…)", casts con índice, «//» dentro de una cadena, millis()/1000 con decimales, pull-ups de la OLED a GND y cables de los ejemplos sin color.'
+  ] },
+  { v: '1.1', fecha: '10 de diciembre de 2026', titulo: 'Programación de la placa más completa', items: [
+    'Monitor serie con entrada (Serial.read, parseInt, readStringUntil…) y ajuste de línea.',
+    'Interrupciones con attachInterrupt, EEPROM en el UNO y EEPROM/Preferences en el ESP32.',
+    'Deshacer y rehacer (Ctrl+Z / Ctrl+Y) en el esquema lógico y en la protoboard, hasta 100 pasos.',
+    'char como número (\'a\' vale 97), shiftOut/shiftIn con los registros 74HC595 y 74HC165, y display de 7 segmentos con la placa.',
+    'Teclado matricial 4×4 con la librería Keypad (barrido real) y arrays de dos dimensiones.',
+    'Display de 4 dígitos multiplexado con persistencia de la visión.',
+    'Depurador por líneas: puntos de ruptura, paso a paso, paso por encima, salir de la función y ventana de variables.',
+    'Corregido: analogRead no funcionaba en algunos programas.'
+  ] },
+  { v: '1.0', fecha: 'antes del 10 de diciembre de 2026', titulo: 'Versión de partida', items: [
+    'Tablas de verdad y mapas de Karnaugh, esquema lógico, protoboard de 830 puntos con fuente MB102, instrumentos y analizador lógico.',
+    'Arduino UNO y ESP32-S3 con sensores y actuadores (I²C y SPI incluidos), PLD (PROM, PLA, PAL, GAL), FPGA Alhambra II, prácticas P1.1–P10.1, informe de práctica y pod del dron eXploraVTOL.'
+  ] }
+];
+root.Versiones = { ACTUAL: LISTA[0].v, LISTA };
+})(typeof window !== 'undefined' ? window : globalThis);
