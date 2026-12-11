@@ -23,6 +23,12 @@ class Timing {
     window.addEventListener('mousemove', mv); window.addEventListener('mouseup', up);
   }
   hover(e) { if (this.drag != null) return; const p = this.pos(e); this.c.style.cursor = p.x >= this.labelW && this.near(p) >= 0 ? 'ew-resize' : ''; }
+  /* VCD (Value Change Dump): lo abren PulseView, GTKWave y otros analizadores. Nivel lógico con los mismos umbrales que la pantalla. */
+  toVCD() { const ids = '!"#$%&\'()*+,-./0123456789', ev = []; let tmax = 0;
+    this.ch.forEach((h, k) => { const w = h.w; if (!w) return; let last = null; for (let i = 0; i < w.t.length; i++) { const v = w.v[i] >= this.th[1] ? 1 : w.v[i] <= this.th[0] ? 0 : last === null ? 'x' : last; if (v !== last) { ev.push([last === null ? 0 : Math.round(w.t[i] * 1e6), ids[k], v]); last = v; } tmax = Math.max(tmax, w.t[i]); } });
+    ev.sort((a, b) => a[0] - b[0]); let s = `$date ${new Date().toISOString()} $end\n$version DIGITAL-SIM $end\n$timescale 1us $end\n$scope module analizador $end\n`;
+    this.ch.forEach((h, k) => { s += `$var wire 1 ${ids[k]} ${String(h.name).replace(/[^\w.]+/g, '_')} $end\n`; }); s += '$upscope $end\n$enddefinitions $end\n';
+    let t = -1; ev.forEach(([tt, id, v]) => { if (tt !== t) { s += '#' + tt + '\n'; t = tt; } s += v + id + '\n'; }); return s + '#' + Math.round(tmax * 1e6) + '\n'; }
   toggleCursor(k) { if (this.curs[k] !== null) this.curs[k] = null; else this.curs[k] = this.t0 + this.span * (k ? 0.6 : 0.4); this.draw(); }
   clearCursors() { this.curs = [null, null]; this.draw(); }
   level(w, i) { for (; i >= 0; i--) { if (w.v[i] >= this.th[1]) return 1; if (w.v[i] <= this.th[0]) return 0; } return 0; }
