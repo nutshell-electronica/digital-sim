@@ -7,9 +7,9 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, 
 
 /* ---- vocabulario ---- */
 const CONTROL = 'if else for while do switch case default break continue return goto'.split(' ');
-const TYPES = 'void int long short char byte float double bool boolean unsigned signed const static volatile String uint8_t uint16_t uint32_t uint64_t int8_t int16_t int32_t size_t word LiquidCrystal LiquidCrystal_I2C Adafruit_NeoPixel RTC_DS1307 RTC_DS3231 DateTime TimeSpan'.split(' ');
-const CONSTS = 'HIGH LOW INPUT OUTPUT INPUT_PULLUP LED_BUILTIN true false PI DEC HEX BIN OCT A0 A1 A2 A3 A4 A5 NULL RISING FALLING CHANGE ONLOW ONHIGH NEO_GRB NEO_RGB NEO_KHZ800 __DATE__ __TIME__'.split(' ');
-const OBJECTS = ['Serial', 'EEPROM', 'Timer1'];
+const TYPES = 'void int long short char byte float double bool boolean unsigned signed const static volatile String uint8_t uint16_t uint32_t uint64_t int8_t int16_t int32_t size_t word LiquidCrystal LiquidCrystal_I2C Adafruit_NeoPixel RTC_DS1307 RTC_DS3231 DateTime TimeSpan WiFiClient PubSubClient IPAddress'.split(' ');
+const CONSTS = 'HIGH LOW INPUT OUTPUT INPUT_PULLUP LED_BUILTIN true false PI DEC HEX BIN OCT A0 A1 A2 A3 A4 A5 NULL RISING FALLING CHANGE ONLOW ONHIGH NEO_GRB NEO_RGB NEO_KHZ800 __DATE__ __TIME__ WL_CONNECTED WL_DISCONNECTED WL_CONNECT_FAILED WL_NO_SSID_AVAIL WL_CONNECTION_LOST WL_IDLE_STATUS WIFI_STA'.split(' ');
+const OBJECTS = ['Serial', 'EEPROM', 'Timer1', 'WiFi'];
 /* [nombre, firma, descripción] */
 const FUNCS = [
   ['pinMode', '(pin, modo)', 'Configura un pin como INPUT, OUTPUT o INPUT_PULLUP'],
@@ -46,6 +46,8 @@ const EEPR = [['read', '(dirección)', 'Lee un byte (255 si nunca se escribió)'
 const LCD = [['init', '()', 'Inicializa la LCD I²C'], ['createChar', '(n, patrón[8])', 'Define el carácter propio n (0–7)'], ['scrollDisplayLeft', '()', 'Desplaza el texto a la izquierda'], ['begin', '(columnas, filas)', 'Inicializa la pantalla'], ['setCursor', '(columna, fila)', 'Coloca el cursor'], ['print', '(valor)', 'Escribe en la pantalla'], ['write', '(carácter)', 'Escribe un carácter'], ['clear', '()', 'Borra la pantalla'], ['home', '()', 'Cursor a (0,0)'], ['backlight', '()', 'Enciende la retroiluminación'], ['noBacklight', '()', 'Apaga la retroiluminación'], ['display', '()', 'Muestra el contenido'], ['noDisplay', '()', 'Oculta el contenido'], ['cursor', '()', 'Muestra el cursor'], ['noCursor', '()', 'Oculta el cursor'], ['blink', '()', 'Cursor parpadeante'], ['noBlink', '()', 'Sin parpadeo']];
 const NEO = [['begin', '()', 'Prepara el pin de datos'], ['show', '()', 'Manda los colores a la tira'], ['setPixelColor', '(n, r, g, b)', 'Color del LED n (0 = el primero)'], ['Color', '(r, g, b)', 'Junta r, g, b en un número de 32 bits'], ['clear', '()', 'Apaga todos (hay que llamar a show)'], ['fill', '(color, primero, cuántos)', 'Rellena un tramo'], ['setBrightness', '(0-255)', 'Brillo general'], ['numPixels', '()', 'Número de LED'], ['ColorHSV', '(tono 0-65535, sat, brillo)', 'Color por tono'], ['rainbow', '(tonoInicial)', 'Arcoíris en toda la tira'], ['getPixelColor', '(n)', 'Color guardado del LED n']];
 const RTCM = [['begin', '()', 'Busca el reloj en el bus I²C (0x68)'], ['now', '()', 'Fecha y hora actuales (DateTime)'], ['adjust', '(DateTime(...))', 'Pone el reloj en hora'], ['isrunning', '()', 'DS1307: ¿está en marcha?'], ['lostPower', '()', 'DS3231: ¿perdió la hora?'], ['getTemperature', '()', 'DS3231: temperatura interna']];
+const WIFIM = [['begin', '(ssid, contraseña)', 'Empieza a conectarse a la red (tarda un poco)'], ['status', '()', 'WL_CONNECTED cuando ya está conectado'], ['localIP', '()', 'IP que le ha dado el router'], ['RSSI', '()', 'Intensidad de la señal en dBm'], ['SSID', '()', 'Nombre de la red'], ['macAddress', '()', 'Dirección MAC'], ['scanNetworks', '()', 'Busca redes: devuelve cuántas hay'], ['disconnect', '()', 'Se desconecta'], ['mode', '(WIFI_STA)', 'Modo estación'], ['isConnected', '()', '¿Conectado?']];
+const MQTTM = [['setServer', '(servidor, 1883)', 'Bróker MQTT'], ['setCallback', '(rutina)', 'Rutina que recibe los mensajes: (char* topic, byte* payload, unsigned int length)'], ['connect', '(id)', 'Conecta con el bróker; devuelve true si lo consigue'], ['connected', '()', '¿Conectado al bróker?'], ['publish', '(tema, mensaje)', 'Publica un mensaje'], ['subscribe', '(tema)', 'Se suscribe a un tema (admite + y #)'], ['loop', '()', 'Llámalo en cada vuelta: recibe mensajes y mantiene viva la conexión'], ['state', '()', 'Código del último error']];
 const DTM = [['year', '()', 'Año'], ['month', '()', 'Mes 1-12'], ['day', '()', 'Día del mes'], ['hour', '()', 'Hora 0-23'], ['minute', '()', 'Minuto'], ['second', '()', 'Segundo'], ['dayOfTheWeek', '()', 'Día de la semana (0 = domingo)'], ['unixtime', '()', 'Segundos desde 1970'], ['timestamp', '()', 'Texto AAAA-MM-DDThh:mm:ss'], ['toString', '("DD/MM/YYYY hh:mm:ss")', 'Texto con el formato que pongas']];
 /* plantillas: «|» marca dónde queda el cursor */
 const SNIPS = [
@@ -177,8 +179,8 @@ class Editor {
     const add = (n, sig, desc, t, ins) => { if (!pre || n.toLowerCase().startsWith(pre)) res.push({ n, sig, desc, t, ins: ins || n }); };
     if (c.kind === 'm') {
       const lcds = new Set([...v.matchAll(/\bLiquidCrystal(?:_I2C)?\s+(\w+)/g)].map(x => x[1]));
-      const neos = new Set([...v.matchAll(/\bAdafruit_NeoPixel\s+(\w+)/g)].map(x => x[1])), rtcs = new Set([...v.matchAll(/\bRTC_DS\d+\s+(\w+)/g)].map(x => x[1])), dts = new Set([...v.matchAll(/\bDateTime\s+(\w+)/g)].map(x => x[1]));
-      const list = c.obj === 'Serial' ? SERIAL : c.obj === 'EEPROM' ? EEPR : lcds.has(c.obj) ? LCD : neos.has(c.obj) ? NEO : rtcs.has(c.obj) ? RTCM : dts.has(c.obj) ? DTM : [];
+      const neos = new Set([...v.matchAll(/\bAdafruit_NeoPixel\s+(\w+)/g)].map(x => x[1])), rtcs = new Set([...v.matchAll(/\bRTC_DS\d+\s+(\w+)/g)].map(x => x[1])), dts = new Set([...v.matchAll(/\bDateTime\s+(\w+)/g)].map(x => x[1])), mqs = new Set([...v.matchAll(/\bPubSubClient\s+(\w+)/g)].map(x => x[1]));
+      const list = c.obj === 'Serial' ? SERIAL : c.obj === 'EEPROM' ? EEPR : lcds.has(c.obj) ? LCD : neos.has(c.obj) ? NEO : rtcs.has(c.obj) ? RTCM : dts.has(c.obj) ? DTM : c.obj === 'WiFi' ? WIFIM : mqs.has(c.obj) ? MQTTM : [];
       list.forEach(f => add(f[0], f[1], f[2], 'f', f[0] + (f[1] === '()' ? '()' : '(|)')));
     } else {
       if (!pre && !force) return [];

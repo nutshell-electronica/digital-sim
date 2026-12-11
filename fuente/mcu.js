@@ -64,8 +64,8 @@ M.transpile = function (src, opt) {
   code = code.replace(/\b(\d+\.\d*|\.\d+)[fF]\b/g, '$1').replace(/\b(\d+)[uU]?[lL]{1,2}\b/g, '$1').replace(/\b(\d+)[uU]\b/g, '$1');
   code = code.replace(/\bsprintf\s*\(\s*(\w+)\s*,/g, '$1 = __sprintf(').replace(/\bsnprintf\s*\(\s*(\w+)\s*,[^,]+,/g, '$1 = __sprintf(');
   code = code.replace(/\bsizeof\s*\(\s*(\w+)\s*\)\s*\/\s*sizeof\s*\(\s*\w+\s*\[\s*0\s*\]\s*\)/g, '$1.length').replace(/\bsizeof\s*\(\s*(?!int\b|byte\b|char\b|float\b|long\b)(\w+)\s*\)/g, '$1.length').replace(/\bstrlen\s*\(/g, '__strlen(').replace(/\.length\s*\(\s*\)/g, '.length');
-  code = code.replace(/\((?:unsigned\s+)?char\)\s*\(/g, '__chr(').replace(/\((?:unsigned\s+)?char\)\s*(\w+(?:\.\w+)*(?:\s*\([^()]*\))?)/g, '__chr($1)');
-  code = code.replace(/\((?:unsigned\s+)?(?:int|long|short|byte|uint8_t|uint16_t|uint32_t)\)\s*\(/g, '__i(').replace(/\((?:unsigned\s+)?(?:int|long|short|byte|uint8_t|uint16_t|uint32_t)\)\s*(\w+)/g, '__i($1)').replace(/\((?:float|double)\)\s*/g, '');
+  code = code.replace(/\((?:unsigned\s+)?char\)\s*\(/g, '__chr(').replace(/\((?:unsigned\s+)?char\)\s*(\w+(?:\.\w+)*(?:\s*\([^()]*\))?(?:\s*\[[^\[\]]*\])*)/g, '__chr($1)');
+  code = code.replace(/\((?:unsigned\s+)?(?:int|long|short|byte|uint8_t|uint16_t|uint32_t)\)\s*\(/g, '__i(').replace(/\((?:unsigned\s+)?(?:int|long|short|byte|uint8_t|uint16_t|uint32_t)\)\s*(\w+(?:\s*\[[^\[\]]*\])*)/g, '__i($1)').replace(/\((?:float|double)\)\s*/g, '');
   code = code.replace(/\b(?:delay|delayMicroseconds|pulseIn)\s*\(/g, m => 'yield* ' + m).replace(/\b(\w+)\.requestTemperatures\s*\(/g, 'yield* $1.requestTemperatures(');
   funcs.forEach(f => { const re = new RegExp(`(?<!function\\*\\s)(?<!yield\\*\\s)(?<![\\w.])${f}\\s*\\(`); let m, guard = 0;
     while ((m = re.exec(code)) && guard++ < 5000) { let d = 0, j = m.index + m[0].length - 1; for (; j < code.length; j++) { if (code[j] === '(') d++; else if (code[j] === ')' && --d === 0) break; }

@@ -225,3 +225,5 @@ input.num{width:76px;font:12px Arial;border:1px solid var(--bd);border-radius:4p
 .bom{border-collapse:collapse;margin:8px 0}.bom th,.bom td{border-bottom:1px solid var(--bd);padding:4px 10px;text-align:left;vertical-align:top}.bom td:first-child{text-align:right}
 
 .mctabs{display:flex;flex-wrap:wrap;gap:2px;margin:6px 0 -1px;position:relative;z-index:1}.mct{font:12px/1.2 ui-monospace,Menlo,Consolas,monospace;border:1px solid #D6D2CA;border-bottom:none;background:#ECE9E3;color:#5A5852;border-radius:6px 6px 0 0;padding:4px 9px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}.mct.on{background:#fff;color:#1F2421;border-color:var(--bd);font-weight:700}.mct.add{font-weight:700;color:#4C6A8C;background:transparent;border-style:dashed}.mct [data-ta]{opacity:.65;padding:0 2px}.mct [data-ta]:hover{opacity:1;color:#B8432F}
+.mcnr{flex-wrap:wrap;gap:6px}.mcnr label{display:flex;flex-direction:column;font-size:11px;color:#5A5852}.mcnr input{width:130px}.mqlog{height:120px;font-size:11px}
+.mcnet .mcin label,#mcnet .mcin label{display:flex;align-items:center;gap:3px;white-space:nowrap}

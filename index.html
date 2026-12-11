@@ -225,6 +225,8 @@ input.num{width:76px;font:12px Arial;border:1px solid var(--bd);border-radius:4p
 .bom{border-collapse:collapse;margin:8px 0}.bom th,.bom td{border-bottom:1px solid var(--bd);padding:4px 10px;text-align:left;vertical-align:top}.bom td:first-child{text-align:right}
 
 .mctabs{display:flex;flex-wrap:wrap;gap:2px;margin:6px 0 -1px;position:relative;z-index:1}.mct{font:12px/1.2 ui-monospace,Menlo,Consolas,monospace;border:1px solid #D6D2CA;border-bottom:none;background:#ECE9E3;color:#5A5852;border-radius:6px 6px 0 0;padding:4px 9px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}.mct.on{background:#fff;color:#1F2421;border-color:var(--bd);font-weight:700}.mct.add{font-weight:700;color:#4C6A8C;background:transparent;border-style:dashed}.mct [data-ta]{opacity:.65;padding:0 2px}.mct [data-ta]:hover{opacity:1;color:#B8432F}
+.mcnr{flex-wrap:wrap;gap:6px}.mcnr label{display:flex;flex-direction:column;font-size:11px;color:#5A5852}.mcnr input{width:130px}.mqlog{height:120px;font-size:11px}
+.mcnet .mcin label,#mcnet .mcin label{display:flex;align-items:center;gap:3px;white-space:nowrap}
 </style></head><body><div id="app"></div><script>window.__AVATAR__="data:image/webp;base64,UklGRhgiAABXRUJQVlA4WAoAAAAQAAAAjwAAjwAAQUxQSMAGAAAB8EVbu2nbtm19f/5ztzls27ZtT9setm3btm3btm2PUf+c/++h1VZbRcllzMeImAD8tJSgMUbV0FxjjBpEyiQao6DdGjWURTQK+o6abcWfbXfYuZfdc2/fuy85/cB/brDQFOgrUaUQogoAk5b/56kPvJ/Yzq+euXjHNacBAFWpPFEFMGqlPe78jE1zMrPUr5lZYtNv7j9g1TEANFRaiACm2Pzsd0gymyV3ttNzskyS75290VhAVKoqKDB47XM+IZktOTvsyTLJ945fCkCUKtIAzLzH8yRTcnapp0Ty3t8OA1SqRgOw1DnfkDk5u9rNyRe3HQdopQQFVr2RpGX2YE7kW38fihAqQyKw4o2kJ2ePZiOf3gyIUg0KzHcxmRN72RN5/YKAVoAoxh74Az2x13Pij3sNRuw5BTZ8hUyswkQ+siSC9JRETHE2ac5qdKNtDWgPBWDdt5kyqzM5L5mA2DMRgw8jjZXqxpcWQuyRiFnvZc6sWuPXGyD2gkSs+TGNFZzIfyB2nwT8l0ys5Jy5NbTbguBI5syKduP+iNJVAfFCmrOy3bgPYjcFjLyKDVa5G7dG7J6AMfexwWr3xF8jdkvAsPvYYNV74lrQ7pAw6Coaqz/nL+dG6AaJOJ8NljDxxdFBuiDiYDZYRuOViJ2L+DONpTTuitgpxfI5eTHcuCK0M0Emv8vMcmZ/a0wInZCI65lYUuO5iJ2I2JrGsho3hbYvYJ4fkxcm5w8nBGmXqN7PxNImngxtl+J/NJY3+VLQ9gSZ5svsJeKDEqQtirNoLHHibxHboVjMkxcp+xtDg7Qh4BYmljnxv4gDUyzHzEJn/2CsyIACbmEqFY3/QhyIYnlmFjv7q8NEBnQNrVxM/DliawFzNNxL5g8gtBZxMI0lz74ItBXBiHeZi2Y8HrGViI2YWPTMD0dCWlBc6FY2Jm4G7U8w7lN64czPb0WxGRML7/xgFKSfiDPcSsfM1aH9YMjrzMUzPwSxmWJBdxY/8RFIs4h/0Mrn/G4qhCaKs+oAM9eE9hGRp5hrgHF3xCaY9BW9FlwG7aNYks4amPmCQgBE/IxWB5zfTNVkEHapB3QuBQUQcVJNSNwCEYDiKqZaYNyhieA+5ppwTBPEl2tC4uXQPkPerQ13IvSZ+CW9FmQ+Dukz9fe14YXYZKrvasP7IyD14t3h/yeZ+vu6Meoj5prw9rAmg9+sDU+JABB5ojbchwAg4GamWpB4GRRAxBm0WmA8GhHAIOxeG7ZpErFlTUjcqEnAwvRaQJ8XAYBg7Kf0GuD8eDQEAALuY6oBifdC0DfiKFoNMB6N2M+WTDUg8Wf9BMzwA714zsbMCE0geISpeJnPBJFmEfvSimd+DCKaK5ZhLl7mWtB+RAa9zFw450ejIf0g4hBa4czPgaL/gIXphUtctyVIeISpaJlvDhW0GvEPWtGMByG2JJjwuXvJ3OZCaAmKE2gFM78BAa0HzPmjFyxxbcQBQHEZU7GSP6oBA5JFci4XN4QOCIormAqV+FgIGHiQuSx7qdaDtgGKU2lFSrwdAe0MMs1X2QvkKS0MbQsU29IKZDwOivaKDn6WuTg5vzc+hDZBsQJTcYybQdF2xfG0whjPQUT7JYx6nbko2d8ZH0IHoFiFVhTj6lB0NGIfWkGM+yCisxLD3UzFMN6IKB1CwEyfeS5E4hsTJaDjirVpXoScv14Aii6M2I6NEnjiBojoyogzaAVo8B8YhO4UjbfTKq/BfTAI3Rpk/JO0imvwcETpGihmeIOp0ho8GyroYsWsbzBVmPFsUUFXK2Z5k6mq3HgEgqDLFbO+QasmTzwMKuh6xayv0aooO3dAFPSgYupH2KiexPRbREFPKkZeSfOKMX60CiJ6NQCH03OVuPHh2RDRuxLwpx9o1ZHIU4dB0csSseQLTF4Nbvzit0BAj0eMO4O0KkjkbXNCBT2vwM/eY869lhO/2VEQUYWimPoc0ryX3Mhr5oYEVKQC6z1BmveKG/nSz4CI6hTF4P+8TabcC27kR7uMQgioVAUm7v02mZJ3WU7k54dPBSiqVhQYt+0rJC13j5uT7+81LRAFFSwRGP6zm410S94F2TLJR/8+AVBBRYsCmHevp0kyWfYOeDIn+d4pKwGIggoXDUBYco/7vyPJbJaye0vuOZk5Sb55xoZjAURB1YcIADP+4pSnv2NzzymZmaXkbP7+zbsvNwKAKoooGgUApl9j6xNufenTxFb98xeuP/wPi48GAFVBQUOMaBrGz7rkGpts9Z///Oc3m2601JwTA/qGqILiStAYAwYeYlRBwUWCamyuGkTw0xNWUDggMhsAANBbAJ0BKpAAkAA+PRiJQ6IhoRfpnoggA8SxAGaFEGyvQv9D5p9mfzH9s/XHEU2H5Xr5/+99WvmGfrF0wvMp+1P7Ie7v/1PVp/evUV/qf+R60T+8f9z2Dv4t/qvTh/cj4PP6v/yv3T+Ab9cv/J7AH/z9QD0AOxm/u/ny8HPx/4++c/i/9X+5X999vH/G8KfR3/X9EP5P9y/0f9+/v//Z+On8j38/IvUF/Jv5l/o/FX2r9nv956h3tt9b/13+G/H70mv8f0Z+xnsBfzn+k/7v7dvnT/qeGx5j/u/cD/n39i/33+f/Lj6bP67/vf5z8x/a/+gf5T/vf5f4Bf5Z/T/9Z/fP8z/6f8X////f95HsS/df2Pv14c99uD+AhAu7/a7D2aG/8XkIR0oszRlf6n7LiW9GxXPPlYgH5RmUMNt0nPti2ew4hCmUv2M92G7aRsj572lbs89YPRkFn7Fsyp1DktGUN1nkTH8LGyBLQZWasKPqgq52vRdref47MzotM8ljqR1ZrhA+gBlm5X7X9wnNqdPjMbTtarKsy3aUUw5gXuo1qFk74EzGiIvZAPznbz3qDlQmiD3T2j07RwhO9yG/0FqDl1mxlhnLbQKnbX/VYfPGgRrdaRHh80URiUHuRtPR0kdNQbb6bd2vPfsQixiVkm2u6fdGEJrdM+Alv3+mEzruR3aEdh4Zv1d0tQNC1x+2zbd7PGGNf78q6N9DhB4zHh6fsKO/Ciugze/mGhMYo4KKBWJrD5h7Kupu2jWub0wVwG5XrnGQsLapz7Ju7jjV5UjcRgNsFgBt9cSvByfeXgayyb6puIbou1VCqf2CB4B6RzIuHrSkitzNzQwHBYTKMXwssCfU0QSv7QE94IT2M2v9+U7VejAz2r9UaS6RDo5SqKuWaXqJs6dYcoj9iScNmnryGyE+DhHnD8iK7DO57kgf8XR+x2faz8k4dMBzGogKROvL9qCT0R7Mwnup/WaBEcWEAajtwV0AAP7/YBjR+JKLdobmgPnW5W3f+Dby+2fNn7xC78D/xUvQS9h33vLTUs4YavnOacXZ/4h2/sv1gWIxr5Ggo2T02mt5BXdDgI3nI0Uzf1lDboJ3HcCFxrS4Z4Y7r+FeMWn1RkFHR0xt2PsEOEi20VRYaboEq/LkT69GwKs+RH7Z1Z4j7QszDRL1ArXywzsSBYYsHEoDT5tLywzhGRP/3rDrHD0BodVRMHnBAYi0UVcWVK8uKzFZSMLaPNWGNhdCtGoklkiiG2Re0yHUBMCXaeEVfPETG7Q5HlbvccBL+JVAbU7zSbiL2JNJcB9qpRzNi51iOphAdSZMXHqXIemg3dfpHtAwTawI6O2F1XxfMD6vRCd6ihm1EKoSNATjBuiiotKV+8RHnpHU4y269oIZZe1BZBRuZE2Wp/CDMN/4QPLl+lwtQbn3iOdbM5XqQ/bMXjoWDtFuJNoAv7QHZuO0Namw8uwqryrx40AlWAuBx3YgHOPHudq2FG1coR6QX+LhwYXr7+HYPseikZ884xWam91T1t/ghGcwMCAguwVilGi0SgsldJu5SA52BK5s2HKidediTQTvJ5Q51Cxq+3lrXUh9OUC4UJRDKGBm56cr/hQi1Urc7xiZVktr1L/4VVa+vipD3gUnj/PPt/nPkSxpNhGzcPjd2l/rXiLxWBl/HKBzAFh14wBlrLwPndHBa7+MPdiinglqMWJF9s/Zv8s9NCDLpAOfwvVmNvWsM6nmzipvYlnOZa9lH8W1crK/Rjh5FaYj/fzDxr8K5iEM3C8xCBfXb4Ha7+Ykf+ftvXomYBE+VbUUdk8/nteDJHmhn8HwHR+6AVna+FD/HKr3rv7t2wQcpj2Q+heWDqTaxS9nxAX1jbec/wajECpgBUY6wpSVXJ5RBkcsqLHoLHNd12X/E+sOi6D/kTUUjPqxP/sWsBjiBa6BxChEOjGgJJnF3alnrmyPiYsJFACtih3VOWfAz6At0onAwhmV1chHIdtoQHfiaTTnuEYfFzy6Y2ca1XHpuLfmfmakTEbyu7noYvQVt33b3cRIpQmUL0JgEPw/Tu5uH/PuLG/kqRtK8NX8+O2svDrTrC0TzS3oGgdrKsLczI1nIIcjCEoBQk41lRp206YKdeXeLWLYmbDGn8F/TL9AUQ7n24ubUp4YjB3kj0ta5Gu44iqgDaBNs5eIXIjvFZGFmpI9f1MUSLNPVXsGb+d+LOrExPp0Ft9MJ9hMUxpgBkYR89WUCQodmNcW1lCQnUzRZyFO3UbQlUqE6cAyeCO8UGtXS04/o6lqXPuFhaDhwqFkfICi4OT7Aw2keccTw8FAf1232Y7fhoy8frGiEW+EqY8IMlr2gBDVi54oX4nO7MWDTRfpzT1oYw3chknDSIFy1K8UyO/E27q/SZLzHpRVqs9XIP93+vmqPhzbz6R+7VTcLb7vBAj86YAygrSqKNwAhft4XVI78mdWM+ND9vIX0SI9EgkG45cUloyC9OIELsMJDs03usuvFFEoGUTxd8Lmh+zH1141jFJHb7FXgSkZ3J4mIqFQ3Atjnv6NPJOwbNBDu4d/fzS17fcCsa3zuY/QJgqrx/wBV+O0ImFct4Y4uRl3PgQaCIF55AmqdaIrqVkqcaoKUOjKtEvW39NkRkjWI0TQeX3S1YU4r1AesBwTeKMoN9xugeLSjkktB5kirv+ify34z+Q1es/iV5pA2I4YhMhpJlpI8r+94suB6JsPHIUm1P2iny+vlNMWouAEQWYcGWRi2PFgHmasbl3/WcVGDmfaX3qz1pSJyZd6BsCby3EPzuz5W6BAxBXGL7/uCE0xz1IAcB46eirnqbI/CsSlZ2XTrU+cX8lbO3bKkIpXfE9YF0gauqKKW1xCkL53utaXAekPYEP7ZvNPePBKTKIX8tqCed/oaLBH1UI07yU/aQ59ntUlC+9VfO4N7LMzcvqsDOyk8txhly9iyKFuPXZmdrUYLI4TKrboKrjWy9NbZs73MOsyfLPkBaE+qydB+xQi06YDCzSO4TZV26J5/Nq5xEY4Av4ySCPJnyz6LEtSlhEqlU6C5JXk+kEla8UT0MYyNFiGYdFLVam5XddrNXhndDlJul21ZpSAR2Km+6nDi3CfPZKjkWw1AtrrXbzxiGSjA8iI9HE0PGthVCuubdjh/CjKa60psvU1QD/zvcRSmqaJlyyrODbNTzL89QVuQaBBuPczGfVAZzYeAov2rOFHm47wYg3jn+9McR0H7neG4oacNWQqW5z8rNcCdOHMIUmQXKR0eXgJ5n8kcCMH30j2IlOiM8SwbbDn60tdsPoHajla+y8uXwf0z/wPUc5aD0L/w6WMqAZ15OySZT9QIMTBMVT0hEYwZ+Jy+O4SakZKOrSNHelU/sXH3mer0Oc2PPsJKOb90DMjKErT7eFCeCNIYXMujgts4I+gYMrst8BcnbqpCgeF/0niJS88UY1y65ADXypQJ/lMfrXeXODnWt02v1LBVj1ZLUNmf286tBDsSC7r8hIjUub+wMWpzVWq/U0e3BYT2JyNn6q0Uhq+3+f12OJnyT1L33Uu7KmysxgQXR6PcAfJAF9kqcLb6u6tOnpsFgDQWLhZ7YCbWkDWBus6E6+by/fYEEViawdJeXHp0txP8ayhKPg2rpeUCCGXm3ni1IX7BJhYTtdLk91sl5esuMiwF8nKPBhD8nbxd9PGSDomoyhJ1IxccVz+kvGSDeog8pnJGpQQFiT6U3H++pmQVXmI4HDV4/ZulY9P4fUkwgxykNz7m3F++o1j+flwOJasitVgDv0Cy4Zsew/Q4SpBVGkWHKhhLlXseLRei/gNVbkYReDApaglmf0frF+CJtHAaSnN6i1u1+pHrpLVKOMbPcb6Owp35IJumnJgKyKQAMaUDuN38NG5YpDWtvLNSe8kIJGQYi5ybzSbU4L+nLzn7G/HZ/6NS5huqe+AX+e7tXqOPRe0qYV3l5rIhISNnK+JUaFTj6Wdzzf1jeGkb6+w367CRcTXhKisJKPRoAjxUGGxziZ/ms8F17lTB4kWX5NQo8PjTF7ziMHzysN5Vci7p+6dH8/D+WXcsbf9rzXeootx50PqbUvxDv//KQ5ZoVQKR5KHbQrLY5Ri/V8FeXkHs5bLOVCdc+mIEt/QLvDgyI8HZ5B2Y0iwUbxHynm8LsuRxgj01bGcE1DUcXjqgb0qcSCe9sHzraleSoU670mO5t0KDSPsTdsLkTaCoet+QBk8Ym85MfspH8ZMfVZtAgvw9Vmr3nFOJCx3+rLeD6mTkpFTv6vXb6n/0jvHKGntwotTCyAdlRrgoN1tycJsVnQXH9EQB7OSiiYb4fBMKalxk4a4dz2P2SsOooI42UrTphW5MGcLHgjiy09TmeqivPpcUdDFtIleEoVcTnoJhmPv0ROHFiuCvYt0UQwVew+rbq8c3q6YjcYEN4IveNNozmrMOZ15qNNvEX2ajODFia56loZM74DGVoV4AzM98tQNWYPgitbp4Ye5MvdomqlYqk+z+Au6ZLAzAZlMVycRB6d5WcsGANAFFGJRomE749rEAVms/SDOWhbkPVYnrmWsSutRqezKkoqR6v3qqtVXIohSep+Z5RpqF5gkO3IXAMKB9xrfnt9aWTgH1m2QtyLcyYHJIkgt4R03+V3V6pFz0ZgX3CWf61DI3srMkgo0N6oQ6d0uaPLN7n0OCiE7IPYaGvdzhypUZ15bMmUezPOD6QmNPzAx3rym23ihp8KqI602olUdUeC8928XpxJ3yln+Uk+NQBJbLuYV4+I087/6z2JwilVenmZ6nSVbnVsVUZX3eqF1eLgXZO0YeHR70xJFZiyQSaZjKBudFD2/+f/+nGgIJ7z29QbfPyP8PiXZ/NiRP388/kEaavd8Z/eLH8BgLPaaLjQgAuHZXjRvOuQduXpnlZNk8K8nrmNsrnqzhoxltab+T4b999Y4iJfgS1NYXAY2zQOwU9QnxYEdfHiWyBSvFp7q2gCnalYQS2VpNDpKYugpLr/fvy4JsRa8PHY9lY9H5J7h5j+DZg7dkkF1qw/kh84+D4a91503jwKGNOdBLPjHYtUa5qBG6E+v4rxfKAUtnau7K+LV9hr/VBjMiOfZJkNzJRNMEDRskJOwDudVf/pc5k4pqcxuZpcC67CYd/Jpv3SJVCWkOy+mDqJ2DoHoyHJFCNRkNwdU3WctgaUzjZjtmi2cwX/sKUc31yA7GcQwC+98v5gdfq+11p3mFce3EzJkzGSFumD3MUKbQDUEW3KGiM/3+qPHVkB4qevpvKO7RgAc2KIEoWnpLCWx2fzSIYqZL5wC+4f+BX3vTsQSIMUPymOVb4XXp/G4ZYOF9s53Sqxb67JQzaBIRzOVdE3zIugMVOyGD1S2bjkx6U49VcIEa/rRzWLKhNke8nqx/Cz9j1L1EzFf3KkeFLSzoeUQY0P30KHq3LqymLRfv7yAJW5LKKgtdijpV0oJ9c3SLbJWuhJlorLLX2lOxZh0ohQo0URvYp48Cvfc+DRJwx1jnV5gKl4AIqedKz8RC6TATTXTY7Bb/8f+ooAVcC9hC8z91L5TY7kc14PIYvHEQbIFUXsfyy8L5q5nalmKsvux/jrF9FddsKDAzB+EVkBP6oHJWpi0rKEQaYDeqVNXiMsBEwuOiKoQwnTVzs8WJfxx8P0fzmByYDMjDvgY5JqCRKbcDsJX9BBUdy2pXf//QUUWVL6kf1b3QgX36plOoDefsYI8W2tIeceSCGm59XwRFyZ9gb8FEQ8aKr01C3fXY9daeQWy9vxGlT7Sx0O+OT14KbMGZZ8ZSkNU0Geihng1Pnotbe7MNAT3zGY31xGtGpZ9q8C1LWofP8nWDDCDE27KfywgNLDp9KeGYCFimI/SCDUMpS7DbHP9XbubyU2HTCn4DpVFX4+o9UrgPL0VsJgU1d2jKTh7iDWvORSuiSjsfLk90SJMju5fP8OcHIAuo0Lm+ZPwRLA43/UrK4Gl2v5R8tukiOgYQVdD7CRED8/snuD/B7hf85eGT3D63DDHp075xgii90eGQzwv7lTGp5KUAyfG8RChUgl4ZoowlhG2ae/6KlzM5tYtuRLMXbJYi/3fwv67hneUWNsyMn0VYEBCFxzn6AL1ZBPVCGJroa+DlSpJMW7ovMKyii28xQuNnV6mpi5rpOSUBap6mdaC1A5tQsSdjLMgiRBk5zUB1yYpQlPb4e/ll8UblU87Ht6/zBbxkVaPXtb4q0Kwv+FufUpR8PzLerCmzUaNrCzcmB77H+J0PH1uwbU+HnXdOjP0IzXRgj+NOWm4D3Gt+fa4jjXY1hNCvllbfiVeMbMIDkaeYfQ5gNFwZxf5gBuaNWuErYLfV8swF/uK/WBAqVorTmMq9gE/xFZaH4QWErTnuU/mzfqLZqKa568sqM2tRC/4ufhO68/D1W3D3YCv5i36KCfOmOZ/gL7M6HqoF/saHHrBYDnYTTLHr9WlA3mS9CFjowVHPFK4ejcAGMYSAF/l/N6XBLzYGmQpkgIrmtgD1m8PHDNBnuWyWRwca4HMF92f6VVuT9PMkSjpyu3UpGBf8jZx8mROTMdJ5Y7pSzGExkvRwiPvRQRmKwyZHTMxqaJDeTQvBLx3m+UKj0Y/YyDBLWZSNp7/+LG/el7lqT5NCMHBztXL7ixn2Mu5ys1m3HSaS+UHrMsYEGGp5x95j76OeSQP6+KvuT1u53QhRwxQmVHeoDaHda2+MSAeh3gPCJptykM+eKCVI3gHW0sbyv8NCqiCebvwpfuZb6QZn6x+klu6/sxxcZkDxF6/n6jPutrhc0XDBLa39V4+5OtP+xlc9Ykfnfvor88zc0NYAH7+ASaNwIBN0nup/baHE1723SV/EbiLOrk5KGBuYoQVut5whwC+xcWI6Sxrvq+493ilPY9Ys+pj/mo23z1XCncpEdRNEgAeG1dpWuLe3YBGxQBcBAHBAeMP+hWtK3dI16NWXaTcvX+skpx9vuIv5+UcAIeMo+vJ/T9IhaNKgBfLQ5WTkkN8iWCpUG6XI+HQAFnTn6U+6qoyA7Xr41xlpF9XcWSIvW6HOx62RpbwjFSIO9Q/fayMY/yHeot+PBR/0ZSUhtzUI6iMCxGM52y9hJLA2FhVpxEBlcR+TuXPlpy7ey0WrX1YTCP0gOULE3oUIiQpjq6B/Sxlt+UQqKRHzRDS/t95SOkl86nJ2KwG7dsifGOuxa5e5vm4Mgm7XONK3YZw3npFx+sYy5tQGKAj8az6zxOD6MB/cYE6di9PxxUQ8SHNqAc6gsR6DqH46spki0Sm0qDnGKOdIEjTqavQaATWjB9geNJYHKi77pSX8+FM4PbP9JqL5GXZi1DY/He057f2w2pCKKRz8kkP0CP4ZcnmqFjvPgOemuaRr9mWsgY2GF/rAD8+BWb9+zTqJYDnWzZSZj0cNhjodxU8zLS7Ouz1u0ztM42iK9ZlETkttVd0kN1PvzqTOFOH+hB7Wehyq3GPr3P9joiDwGiJNwb61JDFD1rky0mOoLmXKyEBs4DmN8Jz8Je+/vmu6VRvehkeOHsnD09Py75LRcxamwwcRhwtCbo7/14QzL/8nv93zpPZwFQ9j2pb+LPYXDcwqYvUj/HTEpDyBV2LpbL8N3aQFbeMcw1Sd6etom6j3s9C5zcPxGbwjyQrqZdLlk0reOIvd3/J/PgKvwmV8ChqoZjGR+podXFwE2DpDVC9HAjCuOEmqDfeOw2G/5xbXo3u/Fbli9OeAepIc4GBVvP2p576hCpOBd4oCdEc71dVbwCx9fpamwavfT/UkA7i0vvtnhcJqlUPxenTLQku/BpTSi5AXxLwVGXyrUZuIbwqpK0rQmxW3RrMe4WeIpdRndRVcbqq8xmGovEu+MUyMwnqMVuBqry/GI89d9NYggGczstM+8cnMRWRXAaDceT2dBr/SMlFikXTmNAoA8t1ooLaGKZLUMB1ktih76CMnjVr8UUvzDFOE0h382+JTKDqje2n/5UaqCuexD8OhgfIpTTv1IKdZq56MJBdQGRoIPQl2ouRzX6YpKtYbwboAsOI+leclXV6wAzhizfsQ+r+59kSkNhqBEeoRdgUm7rIwhzgRJk7D/BZdqgI6zVw9BCFhsUHQY6pfaJjj1v4THiZJIajStZkq8/xZybH4xoyCvyu+PgC2m+BQIRTwR5jkp81QtqRd551mku/Ep0MbfpVJrrtJ1vBbgomFVrZ/2ouwgYba5ay5EHqH3zzbGkciWgI0u2ewJjn0QxTvRY+akWUr9H4h+ULLCLUe3OshUngKBtbeetQ43Yx/WRd8WQp6ybA2ya3OneV+0erYmLtsW3y31dZ+e7Ccy42dwLNBd2V8T8R3EggJfLPT/a8OhvlKJAFbPAO534bzPd0mv7S0kNavgJLLmd+412+8Zf3Mw2tIFvKcuC2HfTRdzSKCIv0U+zspsj8jl/qIce2fm9in/ACCQfVQW32gZdMFae1Sx9Wy/fCaARfp3YnWcx3rwP9jiCziO28an8zCAAAEri07CZPClk26E4kgEgOOTtmdZ0XA7puBzHlwCehW/Nvt6/uSNCDe78MNpATDpwqm4Gm1cdDB3eISziI8QF1+6hX8t/vuSx8rT+WpeBQlPSJsNLUnA1wuXe+ZBCaK7UCtAfEWLEfzLXU3+kI5ULQQRcCCuIs90M2b9WLgVpVPE5CRtnH5MGhJ1exjnFB762arc5fwW3dc/xEN+IYFLn7eeXZihmMOCfJDz4ry5u8H8/NEr1OLGan+e5VvLT99/yDAOG91Gxs2jR24Pb1kgbiv+CqkbhumRA0eI6sulXrB2wHmzs6C3nw80lKx5JYNAd+AK+RKT8lbY9GGkROtMBW8WI6BavmDDJiCdvQwu95gQE/y3nFE7jQOJZdmsVYjvk3G1c9BpM4KnoQzhccAEZXjPmx1lyOImU0n78QT8r+FjgVqodMBDiUDfZuFZOf9h63zymAiI15Q5iaA3xgUYa/zGfUTP+ngWzfm4/Uom08hrUAoNJiT++n2TX2UPT/CX6PLJW8e2CTzBtO1xWMjN8ydbevbRgJG8wokGAY4EMhzmx4wFz96089V3IJJc2jVr3W9KgFaSAePRl0GD+3YQR2Uh06hK2M1Kw3aDo/2MhaCUu3+pZ0UlGqn4HCftZdhcvmTaOp7UDrU8eJp0RvICcz7zm/wuGuuwXrBiWsURru0JzgkMcsqkqzki/11l8O4WyYtmh/BOyb+YIFUqEgqEWUD6KiQ54/OZi/Yc7zSXqlJnQbby58IUNAPSZEF3l/ZPzpy0mwOAmhtfAEisAAodecp1mG+1vwcQRTZBY18b/zEEAAAAAA";
 /* DIGITAL-SIM · motor mixto analógico-digital de paso fijo
    Nodal (conductancias) + modelos digitales por familia (LS, HC, ideal, MCU) */
@@ -3487,8 +3489,8 @@ M.transpile = function (src, opt) {
   code = code.replace(/\b(\d+\.\d*|\.\d+)[fF]\b/g, '$1').replace(/\b(\d+)[uU]?[lL]{1,2}\b/g, '$1').replace(/\b(\d+)[uU]\b/g, '$1');
   code = code.replace(/\bsprintf\s*\(\s*(\w+)\s*,/g, '$1 = __sprintf(').replace(/\bsnprintf\s*\(\s*(\w+)\s*,[^,]+,/g, '$1 = __sprintf(');
   code = code.replace(/\bsizeof\s*\(\s*(\w+)\s*\)\s*\/\s*sizeof\s*\(\s*\w+\s*\[\s*0\s*\]\s*\)/g, '$1.length').replace(/\bsizeof\s*\(\s*(?!int\b|byte\b|char\b|float\b|long\b)(\w+)\s*\)/g, '$1.length').replace(/\bstrlen\s*\(/g, '__strlen(').replace(/\.length\s*\(\s*\)/g, '.length');
-  code = code.replace(/\((?:unsigned\s+)?char\)\s*\(/g, '__chr(').replace(/\((?:unsigned\s+)?char\)\s*(\w+(?:\.\w+)*(?:\s*\([^()]*\))?)/g, '__chr($1)');
-  code = code.replace(/\((?:unsigned\s+)?(?:int|long|short|byte|uint8_t|uint16_t|uint32_t)\)\s*\(/g, '__i(').replace(/\((?:unsigned\s+)?(?:int|long|short|byte|uint8_t|uint16_t|uint32_t)\)\s*(\w+)/g, '__i($1)').replace(/\((?:float|double)\)\s*/g, '');
+  code = code.replace(/\((?:unsigned\s+)?char\)\s*\(/g, '__chr(').replace(/\((?:unsigned\s+)?char\)\s*(\w+(?:\.\w+)*(?:\s*\([^()]*\))?(?:\s*\[[^\[\]]*\])*)/g, '__chr($1)');
+  code = code.replace(/\((?:unsigned\s+)?(?:int|long|short|byte|uint8_t|uint16_t|uint32_t)\)\s*\(/g, '__i(').replace(/\((?:unsigned\s+)?(?:int|long|short|byte|uint8_t|uint16_t|uint32_t)\)\s*(\w+(?:\s*\[[^\[\]]*\])*)/g, '__i($1)').replace(/\((?:float|double)\)\s*/g, '');
   code = code.replace(/\b(?:delay|delayMicroseconds|pulseIn)\s*\(/g, m => 'yield* ' + m).replace(/\b(\w+)\.requestTemperatures\s*\(/g, 'yield* $1.requestTemperatures(');
   funcs.forEach(f => { const re = new RegExp(`(?<!function\\*\\s)(?<!yield\\*\\s)(?<![\\w.])${f}\\s*\\(`); let m, guard = 0;
     while ((m = re.exec(code)) && guard++ < 5000) { let d = 0, j = m.index + m[0].length - 1; for (; j < code.length; j++) { if (code[j] === '(') d++; else if (code[j] === ')' && --d === 0) break; }
@@ -5947,7 +5949,186 @@ M.combine = function (main, files) {
 const TY = '(?:void|long\\s+long|long|int|short|char|byte|float|double|bool|boolean|String|uint8_t|uint16_t|uint32_t|uint64_t|int8_t|int16_t|int32_t|size_t|word|unsigned)';
 const PROTO = new RegExp(`(^|[;}\\n])([ \\t]*)(?:(?:static|inline|const|unsigned|signed|extern)\\s+)*${TY}(?:\\s+${TY})*\\s*[*&]?\\s*(\\w+)\\s*\\(([^(){};]*)\\)\\s*;`, 'g');
 const isParams = (p) => { p = p.trim(); if (!p || p === 'void') return true; return p.split(',').every(x => /^(?:const\s+|unsigned\s+|signed\s+|volatile\s+)*\w+(?:\s*[*&]+\s*|\s+)\w*\s*(?:\[\s*\w*\s*\])?\s*(?:=\s*[^,]+)?$/.test(x.trim()) && /\s|\*|&/.test(x.trim().replace(/=.*/, '').trim())); };
+/* const char* nombre = "…";  →  String (en el simulador las cadenas son texto) */
+M.pre.push((code) => code.replace(/(^|[;{}\n(,])(\s*)(?:static\s+)?(?:const\s+)?(?:unsigned\s+)?char\s*\*\s*(?:const\s+)?(\w+)(\s*(?:\[\s*\w*\s*\])?\s*[=;])/g, '$1$2String $3$4'));
 M.pre.push((code) => code.replace(PROTO, (all, pre, ind, name, params) => (isParams(params) && !/^(if|while|for|switch|return)$/.test(name)) ? pre + ind : all));
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* WiFi y MQTT virtuales para el ESP32 (librerías WiFi.h y PubSubClient).
+   - Hay un router del aula (nombre, contraseña y cobertura se cambian en el panel «WiFi y MQTT») y dos redes vecinas con clave desconocida.
+   - WiFi.begin tarda ~1,5 s en conectar; con la contraseña mal da WL_CONNECT_FAILED y con un nombre que no existe, WL_NO_SSID_AVAIL.
+   - El bróker MQTT es local: el panel muestra lo que publica la placa y deja publicar mensajes hacia ella (con comodines + y # al suscribirse).
+   - Si el programa no llama a client.loop() en 15 s (keepalive), el bróker corta la conexión, como el de verdad.
+   - El Arduino UNO no tiene WiFi: WiFi.status() devuelve WL_NO_SHIELD.
+   Se engancha a mcu.js con M.pre y M.rhook. */
+(function (root) {
+'use strict';
+const M = root.Mcu; if (!M || !M.pre || !M.rhook || !M.McuCtl) return;
+M.NET_DEF = { ssid: 'AULA-EMI', pass: 'microprogramables', rssi: -58 };
+M.NET_NEIGH = [{ ssid: 'MOVISTAR_8A31', rssi: -81, ch: 6 }, { ssid: 'DIGI_5G_2F7C', rssi: -88, ch: 36 }];
+
+M.pre.push((code) => code
+  .replace(/\bWiFiClient(?:Secure)?\s+(\w+)\s*;/g, 'const $1 = {};')
+  .replace(/\bPubSubClient\s+(\w+)\s*\(\s*(\w+)\s*\)\s*;/g, 'const $1 = __mqtt($2);').replace(/\bPubSubClient\s+(\w+)\s*;/g, 'const $1 = __mqtt(null);')
+  .replace(/\bIPAddress\s+(\w+)\s*\(([^)]*)\)\s*;/g, 'let $1 = __ip($2);').replace(/\bIPAddress\s+(\w+)\s*=/g, 'let $1 =').replace(/\bIPAddress\s+(\w+)\s*;/g, 'let $1 = __ip(0, 0, 0, 0);'));
+
+const ip = (a, b, c, d) => { if (typeof a === 'string') return ip(...a.split('.').map(Number)); const o = [a, b, c, d].map(x => (+x || 0) & 255); return { o, toString: () => o.join('.'), 0: o[0], 1: o[1], 2: o[2], 3: o[3] }; };
+const match = (filt, topic) => { const f = filt.split('/'), t = topic.split('/'); for (let i = 0; i < f.length; i++) { if (f[i] === '#') return true; if (i >= t.length) return false; if (f[i] !== '+' && f[i] !== t[i]) return false; } return f.length === t.length; };
+const txt = (x) => typeof x === 'string' ? x : Array.isArray(x) ? x.map(c => String.fromCharCode(+c)).join('').replace(/\0[\s\S]*$/, '') : x == null ? '' : String(x);
+
+M.rhook.push((R, me) => {
+  const UNO = me.board === 'UNO', st = me.store || {};
+  const cfg = () => Object.assign({}, M.NET_DEF, st.net || {});
+  const W = me.wifi = { st: 0, t0: 0, ssid: '', ok: false, mac: '24:6F:28:' + [0x1A, 0x3C, 0x5E].map(x => x.toString(16).toUpperCase()).join(':'), host: 'esp32s3', lost: false };
+  me.mq = me.mq || { log: [], inbox: [], retained: {} };
+  const now = () => me.t;
+  const up = () => { const c = cfg(); return c.rssi > -95; };
+  /* estado de la conexión, recalculado al consultarlo */
+  const cut = () => { const q = me.mq.cli; if (q && q.ok) { q.ok = false; q.st = -3; me.mq.log.push({ t: now(), d: 'sis', m: `${q.id || 'esp32'} desconectado: se ha perdido el WiFi` }); } };
+  const upd = () => { if (UNO || !W.begun) return;
+    const c = cfg();
+    if (W.ok) { if (!up() || W.ssid !== c.ssid || W.pass !== c.pass) { W.ok = false; W.st = 5; W.lost = true; cut(); } return; }
+    if (W.st === 6 || W.st === 0) { const dt = now() - W.t0; const nb = M.NET_NEIGH.some(n => n.ssid === W.ssid);
+      if (W.ssid === c.ssid && up()) { if (W.pass === c.pass) { if (dt >= 1.5) { W.ok = true; W.st = 3; W.ip = ip(192, 168, 1, 37); } } else if (dt >= 3) W.st = 4; }
+      else if (nb) { if (dt >= 3) W.st = 4; } else if (dt >= 2) W.st = 1; } };
+  Object.assign(R, {
+    WL_NO_SHIELD: 255, WL_IDLE_STATUS: 0, WL_NO_SSID_AVAIL: 1, WL_SCAN_COMPLETED: 2, WL_CONNECTED: 3, WL_CONNECT_FAILED: 4, WL_CONNECTION_LOST: 5, WL_DISCONNECTED: 6,
+    WIFI_STA: 1, WIFI_AP: 2, WIFI_AP_STA: 3, WIFI_OFF: 0, WIFI_SCAN_RUNNING: -1, WIFI_SCAN_FAILED: -2,
+    WIFI_AUTH_OPEN: 0, WIFI_AUTH_WPA2_PSK: 3,
+    __ip: ip,
+    WiFi: {
+      mode: () => true, setHostname: (h) => { W.host = txt(h); return true; }, getHostname: () => W.host, setSleep: () => true, setAutoReconnect: () => true, persistent: () => { },
+      begin: (s, p) => { if (UNO) { me.note('El Arduino UNO no tiene WiFi: para conectarte a una red usa el ESP32.'); return 255; } cut(); W.begun = true; W.ssid = txt(s); W.pass = p === undefined ? '' : txt(p); W.t0 = now(); W.ok = false; W.st = 6; W.lost = false; return 6; },
+      status: () => { if (UNO) return 255; upd(); return W.st; },
+      isConnected: () => { upd(); return !!W.ok; },
+      disconnect: () => { cut(); W.ok = false; W.st = 6; W.begun = false; return true; },
+      reconnect: () => { if (!W.ssid) return false; R.WiFi.begin(W.ssid, W.pass); return true; },
+      localIP: () => { upd(); return W.ok ? W.ip : ip(0, 0, 0, 0); }, gatewayIP: () => W.ok ? ip(192, 168, 1, 1) : ip(0, 0, 0, 0), subnetMask: () => ip(255, 255, 255, 0), dnsIP: () => W.ok ? ip(192, 168, 1, 1) : ip(0, 0, 0, 0),
+      macAddress: () => W.mac, SSID: (i) => { if (i !== undefined) return (W.scan && W.scan[i] && W.scan[i].ssid) || ''; upd(); return W.ok ? W.ssid : ''; },
+      RSSI: (i) => { if (i !== undefined) return (W.scan && W.scan[i] && W.scan[i].rssi) || 0; upd(); return W.ok ? Math.round(cfg().rssi + (Math.random() * 4 - 2)) : 0; },
+      encryptionType: (i) => { const n = W.scan && W.scan[i]; return n ? (n.open ? 0 : 3) : 0; }, channel: (i) => { const n = W.scan && W.scan[i]; return n ? n.ch : (W.ok ? 11 : 0); },
+      scanNetworks: () => { if (UNO) return -2; const c = cfg(), l = M.NET_NEIGH.map(n => Object.assign({}, n)); if (up()) l.push({ ssid: c.ssid, rssi: c.rssi, ch: 11, open: !c.pass }); l.sort((a, b) => b.rssi - a.rssi); W.scan = l.map(n => Object.assign(n, { rssi: Math.round(n.rssi + Math.random() * 4 - 2) })); return W.scan.length; },
+      scanDelete: () => { W.scan = null; }
+    },
+    /* PubSubClient */
+    __mqtt: (cli) => { const q = { srv: '', port: 1883, cb: null, ok: false, st: -1, subs: [], last: 0, id: '', ka: 15, cli };
+      const drop = (code) => { if (q.ok) { q.ok = false; me.mq.log.push({ t: now(), d: 'sis', m: `${q.id || 'esp32'} desconectado (${code === -3 ? 'sin client.loop() en ' + q.ka + ' s o sin WiFi' : 'motivo ' + code})` }); } q.st = code; };
+      const alive = () => { if (!q.ok) return false; if (!W.ok) { drop(-3); return false; } if (now() - q.last > q.ka * 1.5) { drop(-3); return false; } return true; };
+      const o = {
+        setServer: (h, p) => { q.srv = h && h.o ? String(h) : txt(h); q.port = +p || 1883; return o; }, setCallback: (fn) => { q.cb = fn; return o; }, setClient: (c) => { q.cli = c; return o; },
+        setKeepAlive: (s) => { q.ka = +s || 15; return o; }, setSocketTimeout: () => o, setBufferSize: () => true,
+        connect: (id, user, pass) => { upd(); q.id = txt(id); if (UNO || !W.ok) { q.st = -2; return false; } if (!q.srv) { q.st = -2; me.note('MQTT: llama a client.setServer(servidor, 1883) antes de connect().'); return false; }
+          if (q.port !== 1883) { q.st = -2; me.note(`MQTT: el bróker del aula escucha en el puerto 1883 (no en el ${q.port}).`); return false; }
+          q.ok = true; q.st = 0; q.last = now(); me.mq.log.push({ t: now(), d: 'sis', m: `${q.id || 'esp32'} conectado a ${q.srv}:${q.port}` }); return true; },
+        connected: () => alive(), state: () => { alive(); return q.st; }, disconnect: () => { drop(-1); },
+        publish: (t, p, ret) => { if (!alive()) return false; const topic = txt(t), m = typeof ret === 'number' && typeof p !== 'string' && !Array.isArray(p) ? String(p) : txt(p);
+          if (ret === true) me.mq.retained[topic] = m; me.mq.log.push({ t: now(), d: 'out', topic, m, ret: ret === true });
+          if (me.mq.log.length > 400) me.mq.log.splice(0, me.mq.log.length - 400);
+          if (q.subs.some(f => match(f, topic))) me.mq.inbox.push({ topic, m }); return true; },
+        subscribe: (t) => { if (!alive()) return false; const f = txt(t); if (!q.subs.includes(f)) q.subs.push(f); me.mq.log.push({ t: now(), d: 'sis', m: 'suscrito a ' + f });
+          for (const k in me.mq.retained) if (match(f, k)) me.mq.inbox.push({ topic: k, m: me.mq.retained[k] }); return true; },
+        unsubscribe: (t) => { const f = txt(t); q.subs = q.subs.filter(x => x !== f); return true; },
+        loop: () => { if (!alive()) return false; q.last = now(); let n = 0;
+          while (me.mq.inbox.length && n++ < 20) { const x = me.mq.inbox.shift(); if (!q.subs.some(f => match(f, x.topic))) continue;
+            if (q.cb) { const bytes = Array.from(new TextEncoder().encode(x.m)), fn = q.cb; me.runIsr(() => fn(x.topic, bytes, bytes.length)); if (!me.running) break; } }
+          return true; }
+      };
+      me.mq.cli = q; return o; }
+  });
+  /* el panel publica hacia la placa */
+  me.mqSend = (topic, m, ret) => { topic = String(topic).trim(); if (!topic) return 'Escribe un tema (topic).'; if (/[+#]/.test(topic)) return 'Para publicar, el tema no puede llevar + ni #.';
+    if (ret) me.mq.retained[topic] = m; me.mq.log.push({ t: me.t, d: 'in', topic, m, ret: !!ret }); const q = me.mq.cli;
+    if (q && q.ok && q.subs.some(f => match(f, topic))) me.mq.inbox.push({ topic, m }); return ''; };
+});
+M.mqttMatch = match;
+
+/* ---------- ejemplo 45 ---------- */
+M.EXAMPLE_LIST.push({ id: 'mqtt', wifi: true, title: '45 · WiFi y MQTT (ESP32): pulsador y LED desde el panel', code: (p) => `// El ESP32 se conecta al WiFi del aula y al bróker MQTT.
+// · Cada vez que pulsas el pulsador (GPIO${p.B}) publica en  emi/mesa1/pulsador
+// · Si publicas ON u OFF en  emi/mesa1/led  desde el panel «WiFi y MQTT», el LED del GPIO${p.L} obedece.
+// La red, la contraseña y la cobertura del router se cambian en ese panel: prueba con una contraseña mal o sin cobertura.
+#include <WiFi.h>
+#include <PubSubClient.h>
+
+const char* ssid = "AULA-EMI";
+const char* password = "microprogramables";
+const char* broker = "broker.emi.local";
+
+const int LED = ${p.L};
+const int BOTON = ${p.B};
+
+WiFiClient espClient;
+PubSubClient client(espClient);
+int pulsaciones = 0;
+int antes = HIGH;
+
+void callback(char* topic, byte* payload, unsigned int length) {
+  String msg = "";
+  for (unsigned int i = 0; i < length; i++) msg += (char)payload[i];
+  Serial.print("Llega [");
+  Serial.print(topic);
+  Serial.print("] ");
+  Serial.println(msg);
+  if (msg == "ON") digitalWrite(LED, HIGH);
+  if (msg == "OFF") digitalWrite(LED, LOW);
+}
+
+void conectarWiFi() {
+  Serial.print("Conectando a ");
+  Serial.println(ssid);
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+    if (WiFi.status() == WL_CONNECT_FAILED) { Serial.println(" contraseña incorrecta"); return; }
+    if (WiFi.status() == WL_NO_SSID_AVAIL) { Serial.println(" no encuentro la red"); return; }
+  }
+  Serial.println();
+  Serial.print("Conectado. IP: ");
+  Serial.println(WiFi.localIP());
+}
+
+void conectarMQTT() {
+  while (!client.connected()) {
+    Serial.print("Conectando al broker... ");
+    if (client.connect("esp32-mesa1")) {
+      Serial.println("OK");
+      client.subscribe("emi/mesa1/led");
+    } else {
+      Serial.print("fallo, estado ");
+      Serial.println(client.state());
+      delay(2000);
+      return;
+    }
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(LED, OUTPUT);
+  pinMode(BOTON, INPUT_PULLUP);
+  conectarWiFi();
+  client.setServer(broker, 1883);
+  client.setCallback(callback);
+}
+
+void loop() {
+  if (WiFi.status() != WL_CONNECTED) { conectarWiFi(); return; }
+  if (!client.connected()) conectarMQTT();
+  client.loop();
+  int ahora = digitalRead(BOTON);
+  if (antes == HIGH && ahora == LOW) {
+    pulsaciones++;
+    client.publish("emi/mesa1/pulsador", String(pulsaciones).c_str());
+    Serial.print("Publicado: ");
+    Serial.println(pulsaciones);
+  }
+  antes = ahora;
+  delay(20);
+}
+` });
+const ec0 = M.exampleCircuit;
+M.exampleCircuit = (id, bd) => id === 'mqtt' ? ec0('pulsador', bd) : ec0(id, bd);
 })(typeof window !== 'undefined' ? window : globalThis);
 
 /* Ejemplos del proyecto eXploraVTOL (solo ESP32-S3): un programa y un montaje por sensor, y el pod completo. */
@@ -6523,9 +6704,9 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, 
 
 /* ---- vocabulario ---- */
 const CONTROL = 'if else for while do switch case default break continue return goto'.split(' ');
-const TYPES = 'void int long short char byte float double bool boolean unsigned signed const static volatile String uint8_t uint16_t uint32_t uint64_t int8_t int16_t int32_t size_t word LiquidCrystal LiquidCrystal_I2C Adafruit_NeoPixel RTC_DS1307 RTC_DS3231 DateTime TimeSpan'.split(' ');
-const CONSTS = 'HIGH LOW INPUT OUTPUT INPUT_PULLUP LED_BUILTIN true false PI DEC HEX BIN OCT A0 A1 A2 A3 A4 A5 NULL RISING FALLING CHANGE ONLOW ONHIGH NEO_GRB NEO_RGB NEO_KHZ800 __DATE__ __TIME__'.split(' ');
-const OBJECTS = ['Serial', 'EEPROM', 'Timer1'];
+const TYPES = 'void int long short char byte float double bool boolean unsigned signed const static volatile String uint8_t uint16_t uint32_t uint64_t int8_t int16_t int32_t size_t word LiquidCrystal LiquidCrystal_I2C Adafruit_NeoPixel RTC_DS1307 RTC_DS3231 DateTime TimeSpan WiFiClient PubSubClient IPAddress'.split(' ');
+const CONSTS = 'HIGH LOW INPUT OUTPUT INPUT_PULLUP LED_BUILTIN true false PI DEC HEX BIN OCT A0 A1 A2 A3 A4 A5 NULL RISING FALLING CHANGE ONLOW ONHIGH NEO_GRB NEO_RGB NEO_KHZ800 __DATE__ __TIME__ WL_CONNECTED WL_DISCONNECTED WL_CONNECT_FAILED WL_NO_SSID_AVAIL WL_CONNECTION_LOST WL_IDLE_STATUS WIFI_STA'.split(' ');
+const OBJECTS = ['Serial', 'EEPROM', 'Timer1', 'WiFi'];
 /* [nombre, firma, descripción] */
 const FUNCS = [
   ['pinMode', '(pin, modo)', 'Configura un pin como INPUT, OUTPUT o INPUT_PULLUP'],
@@ -6562,6 +6743,8 @@ const EEPR = [['read', '(dirección)', 'Lee un byte (255 si nunca se escribió)'
 const LCD = [['init', '()', 'Inicializa la LCD I²C'], ['createChar', '(n, patrón[8])', 'Define el carácter propio n (0–7)'], ['scrollDisplayLeft', '()', 'Desplaza el texto a la izquierda'], ['begin', '(columnas, filas)', 'Inicializa la pantalla'], ['setCursor', '(columna, fila)', 'Coloca el cursor'], ['print', '(valor)', 'Escribe en la pantalla'], ['write', '(carácter)', 'Escribe un carácter'], ['clear', '()', 'Borra la pantalla'], ['home', '()', 'Cursor a (0,0)'], ['backlight', '()', 'Enciende la retroiluminación'], ['noBacklight', '()', 'Apaga la retroiluminación'], ['display', '()', 'Muestra el contenido'], ['noDisplay', '()', 'Oculta el contenido'], ['cursor', '()', 'Muestra el cursor'], ['noCursor', '()', 'Oculta el cursor'], ['blink', '()', 'Cursor parpadeante'], ['noBlink', '()', 'Sin parpadeo']];
 const NEO = [['begin', '()', 'Prepara el pin de datos'], ['show', '()', 'Manda los colores a la tira'], ['setPixelColor', '(n, r, g, b)', 'Color del LED n (0 = el primero)'], ['Color', '(r, g, b)', 'Junta r, g, b en un número de 32 bits'], ['clear', '()', 'Apaga todos (hay que llamar a show)'], ['fill', '(color, primero, cuántos)', 'Rellena un tramo'], ['setBrightness', '(0-255)', 'Brillo general'], ['numPixels', '()', 'Número de LED'], ['ColorHSV', '(tono 0-65535, sat, brillo)', 'Color por tono'], ['rainbow', '(tonoInicial)', 'Arcoíris en toda la tira'], ['getPixelColor', '(n)', 'Color guardado del LED n']];
 const RTCM = [['begin', '()', 'Busca el reloj en el bus I²C (0x68)'], ['now', '()', 'Fecha y hora actuales (DateTime)'], ['adjust', '(DateTime(...))', 'Pone el reloj en hora'], ['isrunning', '()', 'DS1307: ¿está en marcha?'], ['lostPower', '()', 'DS3231: ¿perdió la hora?'], ['getTemperature', '()', 'DS3231: temperatura interna']];
+const WIFIM = [['begin', '(ssid, contraseña)', 'Empieza a conectarse a la red (tarda un poco)'], ['status', '()', 'WL_CONNECTED cuando ya está conectado'], ['localIP', '()', 'IP que le ha dado el router'], ['RSSI', '()', 'Intensidad de la señal en dBm'], ['SSID', '()', 'Nombre de la red'], ['macAddress', '()', 'Dirección MAC'], ['scanNetworks', '()', 'Busca redes: devuelve cuántas hay'], ['disconnect', '()', 'Se desconecta'], ['mode', '(WIFI_STA)', 'Modo estación'], ['isConnected', '()', '¿Conectado?']];
+const MQTTM = [['setServer', '(servidor, 1883)', 'Bróker MQTT'], ['setCallback', '(rutina)', 'Rutina que recibe los mensajes: (char* topic, byte* payload, unsigned int length)'], ['connect', '(id)', 'Conecta con el bróker; devuelve true si lo consigue'], ['connected', '()', '¿Conectado al bróker?'], ['publish', '(tema, mensaje)', 'Publica un mensaje'], ['subscribe', '(tema)', 'Se suscribe a un tema (admite + y #)'], ['loop', '()', 'Llámalo en cada vuelta: recibe mensajes y mantiene viva la conexión'], ['state', '()', 'Código del último error']];
 const DTM = [['year', '()', 'Año'], ['month', '()', 'Mes 1-12'], ['day', '()', 'Día del mes'], ['hour', '()', 'Hora 0-23'], ['minute', '()', 'Minuto'], ['second', '()', 'Segundo'], ['dayOfTheWeek', '()', 'Día de la semana (0 = domingo)'], ['unixtime', '()', 'Segundos desde 1970'], ['timestamp', '()', 'Texto AAAA-MM-DDThh:mm:ss'], ['toString', '("DD/MM/YYYY hh:mm:ss")', 'Texto con el formato que pongas']];
 /* plantillas: «|» marca dónde queda el cursor */
 const SNIPS = [
@@ -6693,8 +6876,8 @@ class Editor {
     const add = (n, sig, desc, t, ins) => { if (!pre || n.toLowerCase().startsWith(pre)) res.push({ n, sig, desc, t, ins: ins || n }); };
     if (c.kind === 'm') {
       const lcds = new Set([...v.matchAll(/\bLiquidCrystal(?:_I2C)?\s+(\w+)/g)].map(x => x[1]));
-      const neos = new Set([...v.matchAll(/\bAdafruit_NeoPixel\s+(\w+)/g)].map(x => x[1])), rtcs = new Set([...v.matchAll(/\bRTC_DS\d+\s+(\w+)/g)].map(x => x[1])), dts = new Set([...v.matchAll(/\bDateTime\s+(\w+)/g)].map(x => x[1]));
-      const list = c.obj === 'Serial' ? SERIAL : c.obj === 'EEPROM' ? EEPR : lcds.has(c.obj) ? LCD : neos.has(c.obj) ? NEO : rtcs.has(c.obj) ? RTCM : dts.has(c.obj) ? DTM : [];
+      const neos = new Set([...v.matchAll(/\bAdafruit_NeoPixel\s+(\w+)/g)].map(x => x[1])), rtcs = new Set([...v.matchAll(/\bRTC_DS\d+\s+(\w+)/g)].map(x => x[1])), dts = new Set([...v.matchAll(/\bDateTime\s+(\w+)/g)].map(x => x[1])), mqs = new Set([...v.matchAll(/\bPubSubClient\s+(\w+)/g)].map(x => x[1]));
+      const list = c.obj === 'Serial' ? SERIAL : c.obj === 'EEPROM' ? EEPR : lcds.has(c.obj) ? LCD : neos.has(c.obj) ? NEO : rtcs.has(c.obj) ? RTCM : dts.has(c.obj) ? DTM : c.obj === 'WiFi' ? WIFIM : mqs.has(c.obj) ? MQTTM : [];
       list.forEach(f => add(f[0], f[1], f[2], 'f', f[0] + (f[1] === '()' ? '()' : '(|)')));
     } else {
       if (!pre && !force) return [];
@@ -7940,6 +8123,7 @@ function buildGuide() {
   <li><b>Relojes RTC DS1307 y DS3231</b> (en «Sensores», I²C 0x68). Librería <code>RTClib</code>: <code>RTC_DS3231 rtc;</code>, <code>begin</code>, <code>now</code>, <code>adjust(DateTime(F(__DATE__), F(__TIME__)))</code>, <code>isrunning</code>, <code>lostPower</code>, <code>getTemperature</code>, y <code>DateTime</code> (<code>year()</code>, <code>hour()</code>, <code>dayOfTheWeek()</code>, <code>timestamp()</code>, <code>toString("DD/MM/YYYY")</code>…) con <code>TimeSpan</code>. «Con pila y en hora» arranca con la hora del ordenador; «Sin pila» arranca el 1/1/2000 y el DS1307 está parado hasta <code>adjust()</code>. El DS1307 necesita 5 V: a 3,3 V no responde y <code>now()</code> devuelve 2165/165/165 165:165:85, como el real. El DS3231 comparte dirección con el MPU6050.</li>
   <li><b>PWM y temporizadores</b>: en el ESP32, <code>ledcAttach(pin, frecuencia, bits)</code>, <code>ledcWrite</code>, <code>ledcFade</code>, <code>ledcWriteTone</code> y <code>ledcRead</code> (núcleo 3.x; también <code>ledcSetup</code> + <code>ledcAttachPin</code> del 2.x), temporizadores con <code>timerBegin</code>, <code>timerAttachInterrupt</code> y <code>timerAlarm</code> (o <code>timerAlarmWrite</code> + <code>timerAlarmEnable</code> del 2.x) y <code>Ticker</code>. En el UNO, la librería <code>TimerOne</code>: <code>Timer1.initialize(µs)</code>, <code>attachInterrupt</code> y <code>pwm</code> de 10 bits en los pines 9 y 10. La rutina del temporizador se ejecuta entera, como las de <code>attachInterrupt</code>. El paso de simulación (50 µs) es el grano más fino: un PWM de 5 kHz solo tiene 4 escalones por periodo, aunque el brillo medio del LED es el correcto. Ejemplos 43 y 44.</li>
   <li><b>Display de 4 dígitos</b> (en «Actuadores», 5641AS de cátodo común o 5641BS de ánodo común): los cuatro dígitos comparten los segmentos, así que hay que multiplexar, encendiendo un dígito cada vez durante unos milisegundos. El dibujo muestra el brillo medio de los últimos 40 ms, como lo ve el ojo. Si el barrido es lento, los dígitos parpadean; si no apagas los dígitos antes de cambiar los segmentos, aparecen «fantasmas». La pata de un dígito lleva la corriente de hasta 8 segmentos: con 330 Ω pasaría de los 40 mA del pin, así que en el ejemplo 38 se usan resistencias de 1 kΩ.</li>
+  <li><b>WiFi y MQTT (ESP32)</b>: con <code>#include &lt;WiFi.h&gt;</code> y <code>PubSubClient</code> la placa se conecta al router virtual del aula y a su bróker MQTT (<code>broker.emi.local</code>, puerto 1883). En el panel «WiFi y MQTT», bajo el monitor serie, cambias el nombre y la contraseña del router y la cobertura (o lo apagas), ves lo que publica la placa y publicas mensajes hacia ella como si fueras el móvil. Si no llamas a <code>client.loop()</code> en 15 s el bróker te desconecta, como el de verdad. El Arduino UNO no tiene WiFi. Mira el ejemplo 45. No hay Bluetooth ni servidor web.</li>
   <li><b>Pestañas del programa</b> (como en el IDE de Arduino): el botón «＋» encima del código crea una pestaña. Una pestaña <code>.h</code> (por ejemplo <code>motor.h</code>) se copia donde el programa principal pone <code>#include "motor.h"</code>; una <code>.ino</code> o <code>.cpp</code> se añade al final del programa. En la pestaña abierta, ✎ cambia el nombre y ✕ la borra. Los puntos de ruptura del depurador funcionan en todas las pestañas, y si el programa se para en otra pestaña, se abre sola. Los <b>prototipos</b> de funciones (<code>int suma(int a, int b);</code>) se aceptan como en C++.</li>
   <li><b>Depurador (🐞 Depurar)</b>: haz clic en el número de una línea del código para poner un <b>punto de ruptura</b> (se pone en rojo; otro clic lo quita) y pulsa «🐞 Depurar». El programa se para <b>antes de ejecutar</b> esa línea, que se marca en amarillo, y aparece la ventana de variables: las <b>locales</b> de la función en la que está, las <b>globales</b>, la pila de llamadas (<code>loop() › suma()</code>) y <code>millis()</code>. Los char se ven como letra y código (<code>'a' (97)</code>) y los arrays entre llaves. Botones: <b>▶ Continuar</b> (F8) hasta el siguiente punto de ruptura · <b>⤵ Paso a paso</b> (F11) una línea, entrando en tus funciones · <b>↷ Paso por encima</b> (F10) una línea, sin entrar en las funciones a las que llama · <b>⤴ Salir de la función</b> (Mayús+F11) · <b>❚❚ Pausar</b> donde esté · <b>■ Terminar</b>. Sin puntos de ruptura se para en la primera línea de <code>setup()</code>. Mientras está parado, el circuito también se congela, así que <code>millis()</code> no avanza; un <code>delay()</code> sí transcurre al pasar por encima de él. No se para dentro de las rutinas de interrupción ni en los métodos de las clases. «▶ Compilar y simular» vuelve a la ejecución normal.</li>
   <li><b>EEPROM y Preferences</b>: <code>EEPROM.read/write/update/get/put</code> y <code>EEPROM[i]</code>. La UNO tiene 1024 bytes y una posición sin escribir vale 255. En el ESP32 hay que llamar a <code>EEPROM.begin(n)</code> y los cambios no se guardan hasta <code>EEPROM.commit()</code>; también hay <code>Preferences</code> (<code>putInt/getInt</code>, <code>putString/getString</code>…). Los datos se guardan en el proyecto: sobreviven a «Compilar y simular», a guardar y abrir el archivo y al autoguardado. «Borrar EEPROM» los deja a 255.</li>
@@ -8042,8 +8226,13 @@ function buildMcuPage() {
     <div class="row mcbtn"><button class="b prim" id="mcr" title="Compila el programa y lo ejecuta en la placa de la protoboard">▶ Compilar y simular</button><button class="b" id="mcs">❚❚ Detener</button><button class="b" id="mcdb" title="Ejecuta el programa con el depurador: se para en los puntos de ruptura (clic en el número de línea) y deja avanzar línea a línea viendo las variables">🐞 Depurar</button><span id="mcst" class="mut"></span></div>
     <div id="mcdbg" class="mcdbg" hidden><div class="row"><button class="b sm prim" data-g="go" title="Sigue hasta el próximo punto de ruptura (F8)">▶ Continuar</button><button class="b sm" data-g="pause" title="Para el programa en la línea que vaya a ejecutar">❚❚ Pausar</button><button class="b sm" data-g="in" title="Ejecuta una línea; si llama a una función tuya, entra en ella (F11)">⤵ Paso a paso</button><button class="b sm" data-g="over" title="Ejecuta la línea entera, también las funciones a las que llama (F10)">↷ Paso por encima</button><button class="b sm" data-g="out" title="Termina la función actual y para al volver (Mayús+F11)">⤴ Salir de la función</button><button class="b sm" data-g="stop" title="Detiene la simulación y sale del depurador">■ Terminar</button></div><div id="mcdv"></div></div>
     <div id="mcside"><div class="ch">Monitor serie</div><pre id="mcsr" class="serial"></pre><div class="row mcin"><input id="mcsi" type="text" placeholder="Escribe y pulsa Enter" autocomplete="off" spellcheck="false" title="Texto que recibe Serial.read(), Serial.parseInt()…"><select id="mcsl" title="Carácter que se añade al final de lo que envías (como en el monitor serie del IDE de Arduino)"><option value="">Sin ajuste de línea</option><option value="\n">Nueva línea</option><option value="\r">Retorno de carro</option><option value="\r\n">Ambos NL y CR</option></select><button class="b sm" id="mcss">Enviar</button></div><div class="row"><button class="b sm" id="mcsc">Borrar</button><button class="b sm" id="mcse" title="Deja la EEPROM (y las Preferences del ESP32) como recién fabricada: todo a 255">Borrar EEPROM</button></div>
-    <div class="ch">Pantalla LCD 16×2 <span class="mut">(virtual, no usa pines)</span></div><div id="mclcd" class="lcd"></div><div class="mut" id="mcpins"></div></div>
-    <p class="mut sm">C++ de Arduino (subconjunto): variables, funciones, if/for/while, millis, delay, pinMode/digitalWrite/digitalRead, analogRead/Write, Serial (con entrada), attachInterrupt, EEPROM, char como número, arrays 2D, prototipos, varias pestañas, shiftOut/shiftIn, Keypad, NeoPixel, LCD I²C, RTClib, depurador por líneas, sprintf, LiquidCrystal. La división de enteros trunca como en C.</p>`;
+    <div class="ch">Pantalla LCD 16×2 <span class="mut">(virtual, no usa pines)</span></div><div id="mclcd" class="lcd"></div><div class="mut" id="mcpins"></div>
+    <div id="mcnet" hidden><div class="ch">WiFi y MQTT <span class="mut">(virtuales, del aula)</span></div>
+      <div class="row mcnr"><label>Router<input id="mnss" type="text" spellcheck="false" title="Nombre de la red WiFi (SSID) del router del aula"></label><label>Contraseña<input id="mnpw" type="text" spellcheck="false" title="Contraseña del router (vacía = red abierta)"></label><label>Cobertura<select id="mnrs" title="Señal que recibe la placa (RSSI)"><option value="-58">Buena (−58 dBm)</option><option value="-74">Regular (−74 dBm)</option><option value="-88">Mala (−88 dBm)</option><option value="-120">Router apagado</option></select></label></div>
+      <div class="mut sm" id="mnst"></div><pre id="mnlog" class="serial mqlog"></pre>
+      <div class="row mcin"><input id="mntp" type="text" placeholder="tema, p. ej. emi/mesa1/led" spellcheck="false" title="Tema (topic) al que publicas"><input id="mnms" type="text" placeholder="mensaje" spellcheck="false"><label class="mut sm" title="El bróker lo guarda y lo entrega a quien se suscriba después"><input type="checkbox" id="mnrt"> retenido</label><button class="b sm" id="mnsd">Publicar</button></div>
+      <div class="mut sm">Bróker: <code>broker.emi.local</code>, puerto 1883. Desde aquí publicas como si fuera otro dispositivo o una app del móvil.</div></div></div>
+    <p class="mut sm">C++ de Arduino (subconjunto): variables, funciones, if/for/while, millis, delay, pinMode/digitalWrite/digitalRead, analogRead/Write, Serial (con entrada), attachInterrupt, EEPROM, char como número, arrays 2D, prototipos, varias pestañas, shiftOut/shiftIn, Keypad, NeoPixel, LCD I²C, RTClib, WiFi y MQTT (ESP32), depurador por líneas, sprintf, LiquidCrystal. La división de enteros trunca como en C.</p>`;
   App.mced = new CodeEd.Editor($('#mced'), { onInput: () => { if (App.board.board.mcu) { mcSave(); App.touch(); } } }); App.mced.ta.id = 'mcc';
   $('#mctabs').onclick = (e) => { const t = e.target.closest('[data-tab]'), a = e.target.closest('[data-ta]'); if (a) { e.stopPropagation(); mcTabAct(a.dataset.ta); } else if (t) mcTo(t.dataset.tab); };
   { const ed = $('#mced'), rz = $('#mcrz'), setH = (h) => { ed.style.height = Math.round(Math.max(120, Math.min(window.innerHeight * 0.9, h))) + 'px'; };
@@ -8055,7 +8244,7 @@ function buildMcuPage() {
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && m.classList.contains('mcp-max')) mx(false); }); }
   const save = mcSave;
   $('#mcb').onchange = (e) => { const b = App.board.board.mcu; if (!b) return; save(); b.board = e.target.value; App.boardEd.changed(); refreshMcu(true); };
-  $('#mcx').onchange = (e) => { const id = e.target.value, b = App.board.board.mcu; if (!id || !b) return; mcTo(''); const ex = Mcu.EXAMPLE_LIST.find(x => x.id === id); if (ex && ex.esp && b.board !== 'ESP32') { b.board = 'ESP32'; $('#mcb').value = 'ESP32'; App.boardEd.changed(); } if ((b.files && b.files.length && !confirm('El programa tiene más pestañas (' + b.files.map(f => f.n).join(', ') + ') y se borrarán al cargar el ejemplo. ¿Continuar?')) || $('#mcc').value.trim() && !(b.files && b.files.length) && $('#mcc').value.trim() !== MCU_TEMPLATE.trim() && !Mcu.EXAMPLE_LIST.some(x => Object.keys(EXP_BOTH).some(bd => Mcu.exampleCode(x.id, bd) === $('#mcc').value)) && !confirm('Se sustituirá el programa actual por el ejemplo. ¿Continuar?')) { e.target.value = ''; return; }
+  $('#mcx').onchange = (e) => { const id = e.target.value, b = App.board.board.mcu; if (!id || !b) return; mcTo(''); const ex = Mcu.EXAMPLE_LIST.find(x => x.id === id); if (ex && (ex.esp || ex.wifi) && b.board !== 'ESP32') { b.board = 'ESP32'; $('#mcb').value = 'ESP32'; App.boardEd.changed(); } if ((b.files && b.files.length && !confirm('El programa tiene más pestañas (' + b.files.map(f => f.n).join(', ') + ') y se borrarán al cargar el ejemplo. ¿Continuar?')) || $('#mcc').value.trim() && !(b.files && b.files.length) && $('#mcc').value.trim() !== MCU_TEMPLATE.trim() && !Mcu.EXAMPLE_LIST.some(x => Object.keys(EXP_BOTH).some(bd => Mcu.exampleCode(x.id, bd) === $('#mcc').value)) && !confirm('Se sustituirá el programa actual por el ejemplo. ¿Continuar?')) { e.target.value = ''; return; }
     const cir = Mcu.exampleCircuit(id, b.board), bd = App.board.board;
     if (cir && bd.items.length && !confirm('El ejemplo también monta su circuito: se sustituirá el montaje actual de la protoboard. ¿Continuar?')) { e.target.value = ''; return; }
     delete b.files; App.mcBp = new Map(); mcTabs(); $('#mcc').value = Mcu.exampleCode(id, b.board); save();
@@ -8085,6 +8274,12 @@ function buildMcuPage() {
       if (d) App.toast('El búfer de entrada se llenó (' + c.rxCap + ' bytes): se perdieron ' + d + ' caracteres. Lee con Serial.read() más a menudo.'); };
     $('#mcss').onclick = send;
     inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); send(); } else if (e.key === 'ArrowUp' && hist.length) { hi = Math.max(0, hi - 1); inp.value = hist[hi]; e.preventDefault(); } else if (e.key === 'ArrowDown' && hist.length) { hi = Math.min(hist.length, hi + 1); inp.value = hist[hi] || ''; e.preventDefault(); } };
+    { const net = () => { const b = App.board.board.mcu; if (!b) return null; b.net = b.net || Object.assign({}, Mcu.NET_DEF); return b.net; };
+      $('#mnss').oninput = (e) => { const n = net(); if (n) { n.ssid = e.target.value; App.touch(); } };
+      $('#mnpw').oninput = (e) => { const n = net(); if (n) { n.pass = e.target.value; App.touch(); } };
+      $('#mnrs').onchange = (e) => { const n = net(); if (n) { n.rssi = +e.target.value; App.touch(); } };
+      const pub = () => { const c = App.mcuCtl; if (!c || !c.mqSend || c.err) { App.toast('Primero pulsa «Compilar y simular».'); return; } const r = c.mqSend($('#mntp').value, $('#mnms').value, $('#mnrt').checked); if (r) App.toast(r); else $('#mnms').value = ''; };
+      $('#mnsd').onclick = pub; $('#mnms').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); pub(); } }; }
     $('#mcse').onclick = () => { const b = App.board.board.mcu; if (!b) return; delete b.eeprom; delete b.nvs; App.touch(); App.toast('EEPROM borrada. Pulsa «Compilar y simular» para reiniciar el programa.'); }; }
 }
 const EXP_BOTH = { UNO: 1, ESP32: 1 };
@@ -8147,6 +8342,12 @@ function mcuFrame() {
   if (App.page !== 'board') return; const c = App.mcuCtl, b = App.board.board.mcu; if (!b || App.board.mcuHide) return;
   $('#mcst').textContent = c ? (c.err ? mcErr(c.err) : c.dbg && c.dbg.paused ? `⏸ Depurando: parado en la ${mcLocTxt(c.dbg.line)}` : (App.boardEd.running ? `En marcha · t = ${Timing.fmtT(App.boardEd.sim.t)}` : 'Detenido (pulsa «Compilar y simular»).')) : '';
   const sr = $('#mcsr'); if (c && sr.dataset.n !== String(c.serial.length)) { sr.textContent = c.serial; sr.dataset.n = c.serial.length; sr.scrollTop = sr.scrollHeight; } else if (!c) sr.textContent = '';
+  { const nb = $('#mcnet'), esp = b.board === 'ESP32'; nb.hidden = !esp;
+    if (esp) { const n = Object.assign({}, Mcu.NET_DEF, b.net || {}); [['#mnss', n.ssid], ['#mnpw', n.pass], ['#mnrs', String(n.rssi)]].forEach(([s, v]) => { const el = $(s); if (document.activeElement !== el && el.value !== v) el.value = v; });
+      const W = c && c.wifi, q = c && c.mq && c.mq.cli, cs = { 0: 'sin empezar', 1: 'no encuentra la red', 3: 'conectado', 4: 'conexión rechazada (¿contraseña?)', 5: 'conexión perdida', 6: 'conectando…' };
+      $('#mnst').textContent = !c || c.err ? 'Compila y simula para ver el estado.' : !W || !W.begun ? 'La placa todavía no ha llamado a WiFi.begin().' : `WiFi: ${cs[W.st] || W.st}${W.ok ? ' a ' + W.ssid + ' · IP ' + W.ip : ''} · MQTT: ${q ? (q.ok && W.ok ? 'conectado como ' + (q.id || '?') + (q.subs.length ? ' · suscrito a ' + q.subs.join(', ') : ' · sin suscripciones') : 'desconectado') : 'sin cliente'}`;
+      const lg = $('#mnlog'), L = c && c.mq ? c.mq.log : [], key = L.length + ':' + (L.length && L[L.length - 1].t);
+      if (lg.dataset.k !== key) { lg.dataset.k = key; lg.textContent = L.slice(-120).map(x => `${(x.t).toFixed(1).padStart(6)} s  ${x.d === 'out' ? '⇢ ESP32  ' + x.topic + '  ' + x.m : x.d === 'in' ? '⇠ panel  ' + x.topic + '  ' + x.m : '· ' + x.m}${x.ret ? '  (retenido)' : ''}`).join('\n'); lg.scrollTop = lg.scrollHeight; } } }
   const lcd = $('#mclcd'); if (c && c.lcd) lcd.innerHTML = c.lcd.buf.map(r => `<div>${esc(r).replace(/ /g, '&nbsp;')}</div>`).join(''); else lcd.innerHTML = '<div class="mut">LCD sin inicializar</div>';
 }
 
