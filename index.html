@@ -6661,7 +6661,7 @@ const L = VT.live = { ch: null, pkt: null, at: 0, n: 0, pres: null, presAt: 0, s
 VT.liveStart = function () {
   if (L.started) return L; L.started = true;
   try { L.ch = new BroadcastChannel('santsim-electronica');
-    L.ch.onmessage = (ev) => { const m = ev.data; if (!m) return; if (m.k === 'tel') { L.pkt = m; L.at = performance.now(); L.n++; } else if (m.k === 'pres') { L.pres = m; L.presAt = performance.now(); } };
+    L.ch.onmessage = (ev) => { const m = ev.data; if (!m) return; if (m.k === 'tel') { L.pkt = m; L.at = performance.now(); L.n++; VT.liveRec(m); } else if (m.k === 'pres') { L.pres = m; L.presAt = performance.now(); } };
     setInterval(() => { try { L.ch.postMessage({ k: 'rx', n: L.n, v: 1 }); } catch (e) { } }, 1000);
   } catch (e) { L.ch = null; L.err = 'Este navegador no permite comunicar pestañas (BroadcastChannel).'; }
   return L; };
@@ -6672,27 +6672,45 @@ VT.liveStatus = function () {
   const age = (now - L.at) / 1000; if (age > 1.5) return `Sin datos desde hace ${fx(age, 0)} s (¿pausado o cerrado?): se mantienen los últimos valores.`;
   return `Conectado a SANT·SIM · ${L.pkt.pz ? 'en pausa' : 'volando'} · paquete ${L.n}`; };
 
+/* paquete de SANT·SIM → magnitudes del ENV (lo usan el modelo y el registrador) */
+function liveCur(k) {
+  const v = Math.max(0, k.va || 0), rho = k.rho || 1.225;
+  return { vk: v * 3.6, v, alt: k.alt, h: k.agl, T: k.T, RH: clamp(k.hum, 0, 100), co2: k.co2, pm25: k.pm25, pm10: k.pm10, pm1: k.pm1, sats: k.sats, hdg: k.crs, qnh: k.qnh, p: k.pr * 100, rho, dp: 0.5 * rho * v * v,
+    plume: clamp(k.pl || 0, 0, 1), tf: k.t, ph: ({ ground: 'En tierra', flying: 'En vuelo', crashed: 'Accidente' }[k.st] || k.st || '—') + (k.pz ? ' (pausa)' : ''), fl: k.agl > 1 || k.gs > 1,
+    lat: k.lat, lon: k.lon, gsk: k.gs * 3.6, fix: k.fix, pit: k.pit, rol: k.rol, bat: k.bp, bv: k.bv, bi: k.bi, ws: k.ws, wd: (k.wx != null && k.wz != null && (k.wx || k.wz)) ? ((Math.atan2(-k.wx, k.wz) * 180 / Math.PI) + 360) % 360 : k.wd, tas: v * 3.6, vz: k.vz, scn: k.scn, yaw: k.hdg, live: 1 }; }
 /* modelo del ENV con datos reales; devuelve false si todavía no ha llegado ningún paquete */
 VT.liveModel = function (s, p) {
   const st = p.st; VT.liveStart(); st.live = { st: VT.liveStatus() }; const k = L.pkt; if (!k) return false;
-  const v = Math.max(0, k.va || 0), rho = k.rho || 1.225;
-  st.cur = { vk: v * 3.6, v, alt: k.alt, h: k.agl, T: k.T, RH: clamp(k.hum, 0, 100), co2: k.co2, pm25: k.pm25, pm10: k.pm10, pm1: k.pm1, sats: k.sats, hdg: k.crs, qnh: k.qnh, p: k.pr * 100, rho, dp: 0.5 * rho * v * v,
-    plume: clamp(k.pl || 0, 0, 1), tf: k.t, ph: ({ ground: 'En tierra', flying: 'En vuelo', crashed: 'Accidente' }[k.st] || k.st || '—') + (k.pz ? ' (pausa)' : ''), fl: k.agl > 1 || k.gs > 1,
-    lat: k.lat, lon: k.lon, gsk: k.gs * 3.6, fix: k.fix, pit: k.pit, rol: k.rol, bat: k.bp, bv: k.bv, bi: k.bi, ws: k.ws, wd: (k.wx != null && k.wz != null && (k.wx || k.wz)) ? ((Math.atan2(-k.wx, k.wz) * 180 / Math.PI) + 360) % 360 : k.wd, tas: v * 3.6, vz: k.vz, scn: k.scn, yaw: k.hdg, live: 1 };
+  st.cur = liveCur(k);
   VT.logTick(s, p); return true; };
 
 /* ---------- registrador (1 muestra por segundo de simulación) ---------- */
-const LOG = VT.log = { rec: true, rows: [], prev: [], lastT: -1e9, t0: null };
+const LOG = VT.log = { rec: true, rows: [], prev: [], lastT: -1e9, t0: null, lastTv: null, tb: 0 };
 const COLS = [['t', 't (s)', 1], ['tv', 't vuelo (s)', 1], ['ph', 'fase', 0], ['lat', 'latitud (°)', 6], ['lon', 'longitud (°)', 6], ['alt', 'altitud (m)', 1], ['agl', 'altura s/suelo (m)', 1], ['ias', 'IAS (km/h)', 1], ['gs', 'vel. suelo (km/h)', 1], ['hdg', 'rumbo (°)', 0],
   ['pit', 'cabeceo (°)', 1], ['rol', 'alabeo (°)', 1], ['T', 'T (°C)', 1], ['RH', 'HR (%)', 0], ['p', 'P (hPa)', 1], ['co2', 'CO₂ (ppm)', 0], ['pm1', 'PM1 (µg/m³)', 1], ['pm25', 'PM2,5 (µg/m³)', 1], ['pm10', 'PM10 (µg/m³)', 1], ['sats', 'satélites', 0], ['fix', 'fix GPS', 0], ['bat', 'batería (%)', 0], ['bv', 'batería (V)', 1], ['bi', 'corriente (A)', 1], ['ws', 'viento (m/s)', 1], ['wd', 'viento de (°)', 0]];
 VT.logCols = COLS;
 VT.logTick = function (s, p) {
-  if (!LOG.rec) return; const c = p.st.cur; if (!c) return; if (p.o && p.o.fuente === LIVE && !c.live) return;
+  if (!LOG.rec) return; const c = p.st.cur; if (!c) return; if (p.o && p.o.fuente === LIVE) return;   /* en vivo graba VT.liveRec, al llegar cada paquete */
   if (s.t < LOG.lastT - 0.5) { if (LOG.rows.length > 2) LOG.prev = LOG.rows; LOG.rows = []; LOG.lastT = -1e9; }   /* la simulación se ha reiniciado */
   if (s.t - LOG.lastT < 1) return; LOG.lastT = s.t;
   let lat = c.lat, lon = c.lon, fix = c.fix; const g = s.parts && s.parts.find(q => q.kind === 'GPS');
   if (lat == null && g && g.st && g.st.fix) { lat = g.st.lat; lon = g.st.lon; fix = 1; }
-  if (LOG.rows.length < 20000) LOG.rows.push({ t: s.t, tv: c.live ? c.tf : c.tf < 0 ? null : c.tf, ph: c.ph, lat, lon, alt: c.alt, agl: c.h, ias: c.vk, gs: c.gsk != null ? c.gsk : c.vk, hdg: c.hdg, pit: c.pit, rol: c.rol, T: c.T, RH: c.RH, p: c.p / 100, co2: c.co2, pm1: c.pm1, pm25: c.pm25, pm10: c.pm10, sats: c.sats, fix, bat: c.bat, bv: c.bv, bi: c.bi, ws: c.ws, wd: c.wd, tas: c.tas, vz: c.vz, scn: c.scn }); };
+  pushRow(s.t, c, lat, lon, fix); };
+function pushRow(t, c, lat, lon, fix) {
+  if (LOG.rows.length < 20000) LOG.rows.push({ t, tv: c.live ? c.tf : c.tf < 0 ? null : c.tf, ph: c.ph, lat, lon, alt: c.alt, agl: c.h, ias: c.vk, gs: c.gsk != null ? c.gsk : c.vk, hdg: c.hdg, pit: c.pit, rol: c.rol, T: c.T, RH: c.RH, p: c.p / 100, co2: c.co2, pm1: c.pm1, pm25: c.pm25, pm10: c.pm10, sats: c.sats, fix, bat: c.bat, bv: c.bv, bi: c.bi, ws: c.ws, wd: c.wd, tas: c.tas, vz: c.vz, scn: c.scn }); }
+
+/* En vivo se graba al llegar cada paquete del canal, no en el bucle de la simulación: así sigue grabando aunque esta pestaña
+   quede en segundo plano mientras vuelas en la de SANT·SIM (el navegador para el dibujo y la simulación de las pestañas ocultas,
+   pero sí les entrega los mensajes). El tiempo de cada fila es el del vuelo de SANT·SIM; cada vuelo nuevo continúa tras el anterior. */
+const envLive = () => { try { const sim = root.App && root.App.boardEd && root.App.boardEd.sim, e = sim && sim.parts.find(q => q.kind === 'ENV'); return !!(e && e.o && e.o.fuente === LIVE); } catch (e) { return false; } };
+VT.liveRec = function (k) {
+  if (!LOG.rec || k.hg || !(k.t >= 0)) return;
+  const tv = k.t; let nf = false;
+  if (LOG.lastTv != null && tv < LOG.lastTv - 0.5) nf = true;   /* SANT·SIM ha empezado otro vuelo */
+  else if (LOG.lastTv != null && tv - LOG.lastTv < 1) return;
+  if (!envLive()) return;
+  if (nf || LOG.lastTv == null) { const last = LOG.rows[LOG.rows.length - 1]; LOG.tb = last ? last.t + 1 - tv : 0; }
+  LOG.lastTv = tv; const c = liveCur(k); pushRow(LOG.tb + tv, c, c.lat, c.lon, c.fix); };
 
 const rowsAll = () => LOG.rows;
 function stats(R) {
@@ -6819,7 +6837,7 @@ VT.panelInit = function (App) {
   VT.panelOpen = setOpen; btn.onclick = () => setOpen(!P.open); $('#vtx').onclick = () => setOpen(false);
   $('#vtn').onclick = () => { P.mini = !P.mini; el.classList.toggle('mini', P.mini); $('#vtn').textContent = P.mini ? '▔' : '▁'; P.n = -1; };
   $('#vtr').onclick = () => { LOG.rec = !LOG.rec; $('#vtr').textContent = LOG.rec ? '● Grabando' : '○ En pausa'; $('#vtr').classList.toggle('off', !LOG.rec); };
-  $('#vtc').onclick = () => { if (LOG.rows.length > 5 && !confirm('Se borrarán los datos registrados. ¿Continuar?')) return; LOG.rows = []; LOG.prev = []; LOG.lastT = -1e9; P.n = -1; };
+  $('#vtc').onclick = () => { if (LOG.rows.length > 5 && !confirm('Se borrarán los datos registrados. ¿Continuar?')) return; LOG.rows = []; LOG.prev = []; LOG.lastT = -1e9; LOG.lastTv = null; LOG.tb = 0; P.n = -1; };
   $('#vtv').onclick = () => { if (!LOG.rows.length) return App.toast('Aún no hay datos registrados.'); dl(`vuelo_${stamp()}.csv`, VT.csv(), 'text/csv;charset=utf-8'); };
   $('#vth').onclick = async () => { if (LOG.rows.length < 2) return App.toast('Aún no hay datos suficientes para el informe.'); try { dl(`informe_vuelo_${stamp()}.pdf`, await pdfReport(App), 'application/pdf'); } catch (e) { console.error(e); App.toast('No se pudo generar el PDF.'); } };
   $('#vtw').onclick = () => { try { VT.mapOpen && VT.mapOpen(App); } catch (e) { console.error(e); App.toast('No se pudo generar el mapa.'); } };
@@ -7264,7 +7282,7 @@ VT.mapOpen = function (App) {
 
 /* estimación en vivo para el panel de datos (cada 2 s como mucho) */
 const LIVEW = { at: 0, n: -1, w: null };
-VT.windNow = function () { const R = VT.log.rows, now = performance.now(); if (R.length !== LIVEW.n && now - LIVEW.at > 2000) { LIVEW.at = now; LIVEW.n = R.length; try { const G = C.prep(R); LIVEW.G = G; LIVEW.w = C.wind(G); } catch (e) { LIVEW.w = null; } } return LIVEW; };
+VT.windNow = function () { const R = VT.log.rows, now = performance.now(); if (R.length !== LIVEW.n && now - LIVEW.at > 2000) { LIVEW.at = now; LIVEW.n = R.length; try { const FL = C.flights(R), i = C.pickFlight(FL), G = C.prep(i >= 0 ? FL[i].rows : R); LIVEW.G = G; LIVEW.w = C.wind(G); } catch (e) { LIVEW.w = null; } } return LIVEW; };
 
 /* =================================== vuelo de prospección con viento =================================== */
 VT.SURVEY = 'Prospección con viento';
@@ -8699,6 +8717,10 @@ root.FpgaUI = FpgaUI;
 (function (root) {
 'use strict';
 const LISTA = [
+  { v: '1.6.1', fecha: '17 de diciembre de 2026 (noche)', titulo: 'El registro en vivo sigue grabando en segundo plano', items: [
+    'Con SANT·SIM en vivo, el registro ya no se detiene cuando vuelves a la pestaña del simulador de vuelo: cada muestra se graba al llegar el paquete, aunque esta pestaña esté oculta. Antes el navegador paraba esta pestaña, no se grababa nada y, al volver, el vuelo quedaba partido en dos (el mapa enseñaba un trozo casi vacío).',
+    'El registro en vivo usa el tiempo de vuelo de SANT·SIM (una muestra por segundo de vuelo) y ya no se vacía si se reinicia la simulación de la placa; solo «Borrar» lo vacía.',
+    'El indicador «Viento est.» del panel usa solo el último vuelo, como el mapa.'] },
   { v: '1.6', fecha: '17 de diciembre de 2026 (noche)', titulo: 'Foco lineal para el incendio forestal', items: [
     'Mapa de contaminación: nuevo «Tipo de foco» con foco lineal (frente de fuego). Busca el centro, la longitud (100 m a 1 km), la altura del humo y un giro de hasta 30° respecto a la perpendicular al viento, y lo dibuja como una línea con su cono.',
     'En «Automático» usa el foco lineal con los vuelos del nuevo escenario «Incendio forestal» de SANT·SIM y el puntual en los demás.'
@@ -9262,7 +9284,7 @@ function buildGuide() {
   <p><b>Cómo conectarlos.</b> En SANT·SIM, pestaña «Electrónica adicional» del hangar: activa «Enviar datos» y pulsa «Abrir el simulador digital» (o abre este simulador con <b>?dron=1</b> al final de la dirección, que ya monta el pod con la fuente en vivo). Las dos pestañas tienen que abrirse desde la web (https) en el mismo navegador; desde archivos locales no se comunican. Mantén la velocidad de simulación en 1×. Si el simulador de vuelo se pausa o se cierra, el pod conserva los últimos valores y la pieza lo indica.</p>
   <p><b>Panel «▤ Datos»</b> (botón junto a «Sensores»; aparece cuando hay un entorno de vuelo en la placa):</p>
   <ul><li>Indicadores en vivo (PM2,5, CO₂, temperatura, humedad, altura, velocidad, satélites) y cinco gráficas: altura y velocidad, partículas, CO₂, temperatura y humedad, y la traza del GPS coloreada por PM2,5.</li>
-  <li>Registra una muestra por segundo de simulación. «Grabando / En pausa» detiene o reanuda el registro, «Borrar» lo vacía y al reiniciar la simulación empieza uno nuevo.</li>
+  <li>Registra una muestra por segundo de simulación. «Grabando / En pausa» detiene o reanuda el registro, «Borrar» lo vacía y al reiniciar la simulación empieza uno nuevo. Con <b>SANT·SIM (en vivo)</b> graba una muestra por segundo de vuelo al llegar cada paquete, así que <b>sigue grabando aunque esta pestaña quede en segundo plano</b> mientras vuelas en la otra, y no se vacía al reiniciar la placa (solo con «Borrar»); los vuelos nuevos se añaden detrás y el mapa los separa.</li>
   <li><b>⬇ CSV</b>: todas las muestras (separador «;» y coma decimal, para abrirlo directamente en Excel). <b>⬇ Informe PDF</b>: resumen, gráficas, tabla, valores MAVLink, archivos de la SD y monitor serie. <b>⬇ SD</b>: descarga los archivos que el programa ha escrito en la tarjeta microSD.</li></ul>
   <p><b>🗺 Mapa y viento</b> (en el mismo panel): interpreta los datos registrados y abre una página que se puede descargar como HTML:</p>
   <ul><li><b>Viento.</b> En cada giro, la velocidad respecto al suelo (sacada de las posiciones GPS) cambia de dirección mientras la velocidad respecto al aire (Pitot, corregida con la densidad del BME280) se mantiene: los vectores dibujan una circunferencia de radio TAS cuyo centro es el viento. El simulador detecta los giros de más de 150° y ajusta |Vsuelo − W| = TAS. Se usa la velocidad y el rumbo sobre el suelo del GPS y se descartan los giros que darían un viento más rápido que el propio dron. Haz al menos media vuelta a velocidad constante, mejor una vuelta completa (que además da un factor de corrección del Pitot). El indicador «Viento est.» del panel se actualiza solo.</li>

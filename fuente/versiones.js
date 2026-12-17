@@ -4,6 +4,10 @@
 (function (root) {
 'use strict';
 const LISTA = [
+  { v: '1.6.1', fecha: '17 de diciembre de 2026 (noche)', titulo: 'El registro en vivo sigue grabando en segundo plano', items: [
+    'Con SANT·SIM en vivo, el registro ya no se detiene cuando vuelves a la pestaña del simulador de vuelo: cada muestra se graba al llegar el paquete, aunque esta pestaña esté oculta. Antes el navegador paraba esta pestaña, no se grababa nada y, al volver, el vuelo quedaba partido en dos (el mapa enseñaba un trozo casi vacío).',
+    'El registro en vivo usa el tiempo de vuelo de SANT·SIM (una muestra por segundo de vuelo) y ya no se vacía si se reinicia la simulación de la placa; solo «Borrar» lo vacía.',
+    'El indicador «Viento est.» del panel usa solo el último vuelo, como el mapa.'] },
   { v: '1.6', fecha: '17 de diciembre de 2026 (noche)', titulo: 'Foco lineal para el incendio forestal', items: [
     'Mapa de contaminación: nuevo «Tipo de foco» con foco lineal (frente de fuego). Busca el centro, la longitud (100 m a 1 km), la altura del humo y un giro de hasta 30° respecto a la perpendicular al viento, y lo dibuja como una línea con su cono.',
     'En «Automático» usa el foco lineal con los vuelos del nuevo escenario «Incendio forestal» de SANT·SIM y el puntual en los demás.'

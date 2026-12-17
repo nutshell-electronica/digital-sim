@@ -2,6 +2,12 @@
 
 El mismo historial está dentro del simulador, en **Ayuda → Novedades**.
 
+## Versión 1.6.1 · El registro en vivo sigue grabando en segundo plano (17 de diciembre de 2026, noche)
+
+- Con SANT·SIM en vivo, el registro ya no se detiene cuando vuelves a la pestaña del simulador de vuelo: cada muestra se graba al llegar el paquete, aunque esta pestaña esté oculta. Antes el navegador paraba esta pestaña, no se grababa nada y, al volver, el vuelo quedaba partido en dos (el mapa enseñaba un trozo casi vacío).
+- El registro en vivo usa el tiempo de vuelo de SANT·SIM (una muestra por segundo de vuelo) y ya no se vacía si se reinicia la simulación de la placa; solo «Borrar» lo vacía.
+- El indicador «Viento est.» del panel usa solo el último vuelo, como el mapa.
+
 ## Versión 1.6 · Foco lineal para el incendio forestal (17 de diciembre de 2026, noche)
 
 - Mapa de contaminación: nuevo «Tipo de foco» con foco lineal (frente de fuego). Busca el centro, la longitud (100 m a 1 km), la altura del humo y un giro de hasta 30° respecto a la perpendicular al viento, y lo dibuja como una línea con su cono.
