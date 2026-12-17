@@ -30,13 +30,13 @@ VT.liveModel = function (s, p) {
   const v = Math.max(0, k.va || 0), rho = k.rho || 1.225;
   st.cur = { vk: v * 3.6, v, alt: k.alt, h: k.agl, T: k.T, RH: clamp(k.hum, 0, 100), co2: k.co2, pm25: k.pm25, pm10: k.pm10, pm1: k.pm1, sats: k.sats, hdg: k.crs, qnh: k.qnh, p: k.pr * 100, rho, dp: 0.5 * rho * v * v,
     plume: clamp(k.pl || 0, 0, 1), tf: k.t, ph: ({ ground: 'En tierra', flying: 'En vuelo', crashed: 'Accidente' }[k.st] || k.st || '—') + (k.pz ? ' (pausa)' : ''), fl: k.agl > 1 || k.gs > 1,
-    lat: k.lat, lon: k.lon, gsk: k.gs * 3.6, fix: k.fix, pit: k.pit, rol: k.rol, bat: k.bp, bv: k.bv, bi: k.bi, ws: k.ws, live: 1 };
+    lat: k.lat, lon: k.lon, gsk: k.gs * 3.6, fix: k.fix, pit: k.pit, rol: k.rol, bat: k.bp, bv: k.bv, bi: k.bi, ws: k.ws, wd: k.wd, live: 1 };
   VT.logTick(s, p); return true; };
 
 /* ---------- registrador (1 muestra por segundo de simulación) ---------- */
 const LOG = VT.log = { rec: true, rows: [], prev: [], lastT: -1e9, t0: null };
 const COLS = [['t', 't (s)', 1], ['tv', 't vuelo (s)', 1], ['ph', 'fase', 0], ['lat', 'latitud (°)', 6], ['lon', 'longitud (°)', 6], ['alt', 'altitud (m)', 1], ['agl', 'altura s/suelo (m)', 1], ['ias', 'IAS (km/h)', 1], ['gs', 'vel. suelo (km/h)', 1], ['hdg', 'rumbo (°)', 0],
-  ['pit', 'cabeceo (°)', 1], ['rol', 'alabeo (°)', 1], ['T', 'T (°C)', 1], ['RH', 'HR (%)', 0], ['p', 'P (hPa)', 1], ['co2', 'CO₂ (ppm)', 0], ['pm1', 'PM1 (µg/m³)', 1], ['pm25', 'PM2,5 (µg/m³)', 1], ['pm10', 'PM10 (µg/m³)', 1], ['sats', 'satélites', 0], ['fix', 'fix GPS', 0], ['bat', 'batería (%)', 0], ['bv', 'batería (V)', 1], ['bi', 'corriente (A)', 1], ['ws', 'viento (m/s)', 1]];
+  ['pit', 'cabeceo (°)', 1], ['rol', 'alabeo (°)', 1], ['T', 'T (°C)', 1], ['RH', 'HR (%)', 0], ['p', 'P (hPa)', 1], ['co2', 'CO₂ (ppm)', 0], ['pm1', 'PM1 (µg/m³)', 1], ['pm25', 'PM2,5 (µg/m³)', 1], ['pm10', 'PM10 (µg/m³)', 1], ['sats', 'satélites', 0], ['fix', 'fix GPS', 0], ['bat', 'batería (%)', 0], ['bv', 'batería (V)', 1], ['bi', 'corriente (A)', 1], ['ws', 'viento (m/s)', 1], ['wd', 'viento de (°)', 0]];
 VT.logCols = COLS;
 VT.logTick = function (s, p) {
   if (!LOG.rec) return; const c = p.st.cur; if (!c) return; if (p.o && p.o.fuente === LIVE && !c.live) return;
@@ -44,7 +44,7 @@ VT.logTick = function (s, p) {
   if (s.t - LOG.lastT < 1) return; LOG.lastT = s.t;
   let lat = c.lat, lon = c.lon, fix = c.fix; const g = s.parts && s.parts.find(q => q.kind === 'GPS');
   if (lat == null && g && g.st && g.st.fix) { lat = g.st.lat; lon = g.st.lon; fix = 1; }
-  if (LOG.rows.length < 20000) LOG.rows.push({ t: s.t, tv: c.live ? c.tf : c.tf < 0 ? null : c.tf, ph: c.ph, lat, lon, alt: c.alt, agl: c.h, ias: c.vk, gs: c.gsk != null ? c.gsk : c.vk, hdg: c.hdg, pit: c.pit, rol: c.rol, T: c.T, RH: c.RH, p: c.p / 100, co2: c.co2, pm1: c.pm1, pm25: c.pm25, pm10: c.pm10, sats: c.sats, fix, bat: c.bat, bv: c.bv, bi: c.bi, ws: c.ws }); };
+  if (LOG.rows.length < 20000) LOG.rows.push({ t: s.t, tv: c.live ? c.tf : c.tf < 0 ? null : c.tf, ph: c.ph, lat, lon, alt: c.alt, agl: c.h, ias: c.vk, gs: c.gsk != null ? c.gsk : c.vk, hdg: c.hdg, pit: c.pit, rol: c.rol, T: c.T, RH: c.RH, p: c.p / 100, co2: c.co2, pm1: c.pm1, pm25: c.pm25, pm10: c.pm10, sats: c.sats, fix, bat: c.bat, bv: c.bv, bi: c.bi, ws: c.ws, wd: c.wd }); };
 
 const rowsAll = () => LOG.rows;
 function stats(R) {
@@ -164,7 +164,7 @@ VT.panelInit = function (App) {
   if (P.el) return; const hx = document.querySelector('#hsx'); if (!hx) return;
   const btn = document.createElement('button'); btn.className = 'b sm'; btn.id = 'hdat'; btn.hidden = true; btn.textContent = '▤ Datos'; btn.title = 'Panel gráfico con los datos recogidos durante el vuelo'; hx.insertAdjacentElement('afterend', btn);
   const el = P.el = document.createElement('div'); el.id = 'vtp'; el.hidden = true;
-  el.innerHTML = `<div class="vh"><b>Datos del vuelo</b><span class="vs" id="vts"></span><span class="sp"></span><button class="b sm" id="vtr" title="Pausa o reanuda el registro">● Grabando</button><button class="b sm" id="vtc">Borrar</button><button class="b sm" id="vtv">⬇ CSV</button><button class="b sm" id="vth">⬇ Informe PDF</button><span class="vm"><button class="b sm" id="vtd">⬇ SD ▾</button><div id="vtm" hidden></div></span><button class="b sm" id="vtn" title="Contraer">▁</button><button class="b sm" id="vtx" title="Cerrar">✕</button></div>
+  el.innerHTML = `<div class="vh"><b>Datos del vuelo</b><span class="vs" id="vts"></span><span class="sp"></span><button class="b sm" id="vtr" title="Pausa o reanuda el registro">● Grabando</button><button class="b sm" id="vtc">Borrar</button><button class="b sm" id="vtv">⬇ CSV</button><button class="b sm" id="vth">⬇ Informe PDF</button><button class="b sm" id="vtw" title="Viento estimado con los giros y mapa 2D de contaminación por alturas (página HTML)">🗺 Mapa y viento</button><span class="vm"><button class="b sm" id="vtd">⬇ SD ▾</button><div id="vtm" hidden></div></span><button class="b sm" id="vtn" title="Contraer">▁</button><button class="b sm" id="vtx" title="Cerrar">✕</button></div>
   <div class="vk" id="vtk"></div><div class="vg"><canvas id="vc1"></canvas><canvas id="vc2"></canvas><canvas id="vc3"></canvas><canvas id="vc4"></canvas><canvas id="vc5"></canvas></div>`;
   document.body.appendChild(el);
   const $ = (s) => el.querySelector(s), setOpen = (o) => { P.open = o; P.n = -1; el.hidden = !o; btn.classList.toggle('on', o); };
@@ -174,6 +174,7 @@ VT.panelInit = function (App) {
   $('#vtc').onclick = () => { if (LOG.rows.length > 5 && !confirm('Se borrarán los datos registrados. ¿Continuar?')) return; LOG.rows = []; LOG.prev = []; LOG.lastT = -1e9; P.n = -1; };
   $('#vtv').onclick = () => { if (!LOG.rows.length) return App.toast('Aún no hay datos registrados.'); dl(`vuelo_${stamp()}.csv`, VT.csv(), 'text/csv;charset=utf-8'); };
   $('#vth').onclick = async () => { if (LOG.rows.length < 2) return App.toast('Aún no hay datos suficientes para el informe.'); try { dl(`informe_vuelo_${stamp()}.pdf`, await pdfReport(App), 'application/pdf'); } catch (e) { console.error(e); App.toast('No se pudo generar el PDF.'); } };
+  $('#vtw').onclick = () => { try { VT.mapOpen && VT.mapOpen(App); } catch (e) { console.error(e); App.toast('No se pudo generar el mapa.'); } };
   $('#vtd').onclick = () => { const m = $('#vtm'), f = sdFiles(App); if (!m.hidden) { m.hidden = true; return; } m.innerHTML = f.length ? f.map((x, i) => `<button class="b sm" data-i="${i}">⬇ ${esc(x.name)} <span class="mut">${x.text.length} B</span></button>`).join('') : '<span class="mut">La tarjeta SD no tiene archivos todavía.</span>'; m.hidden = false;
     m.onclick = (e) => { const b = e.target.closest('[data-i]'); if (!b) return; const x = f[+b.dataset.i]; dl(x.name, x.text, 'text/plain;charset=utf-8'); m.hidden = true; }; };
   P.btn = btn; };
@@ -184,16 +185,17 @@ VT.panelFrame = function (App) {
   const el = P_.el, pr = document.querySelector('.mcp'), vis = pr && pr.offsetParent !== null && !App.board.mcuHide, right = vis ? Math.round(innerWidth - pr.getBoundingClientRect().left + 8) : 8;
   el.style.right = right + 'px'; const sig = right + ':' + LOG.rows.length + ':' + P_.mini + ':' + innerWidth + 'x' + innerHeight + ':' + (App.boardEd.sim.parts.find(p => p.kind === 'ENV') || { st: {} }).st.cur;
   const R = rowsAll(), $ = (s) => el.querySelector(s), env = App.boardEd.sim.parts.find(p => p.kind === 'ENV'), c = env && env.st.cur, lv = env && env.st.live;
-  $('#vts').textContent = lv ? lv.st : (env && env.o && env.o.fuente === LIVE ? '' : 'Vuelo de ejemplo del simulador digital (cambia la fuente en la pieza «Entorno de vuelo»)');
+  $('#vts').textContent = lv ? lv.st : (env && env.o && env.o.fuente === LIVE ? '' : env && env.o && env.o.fuente === VT.SURVEY ? 'Prospección con viento del simulador digital: pulsa «▶ Vuelo» en la pieza «Entorno de vuelo»; al terminar, abre «🗺 Mapa y viento»' : 'Vuelo de ejemplo del simulador digital (cambia la fuente en la pieza «Entorno de vuelo»)');
   const now = performance.now(); if (now - P_.tick < 500) return; P_.tick = now;
   const tile = (l, v, u) => `<div class="kt"><span>${l}</span><b>${v}</b><i>${u}</i></div>`;
-  $('#vtk').innerHTML = c ? tile('PM2,5', fx(c.pm25, 0), 'µg/m³') + tile('CO₂', fx(c.co2, 0), 'ppm') + tile('T', fx(c.T, 1), '°C') + tile('HR', fx(c.RH, 0), '%') + tile('Altura', fx(c.h, 0), 'm') + tile('IAS', fx(c.vk, 0), 'km/h') + tile('Sat.', fx(c.sats, 0), '') + tile('Muestras', R.length, '') : '<span class="mut">Arranca la simulación para ver datos.</span>';
-  if (P_.mini) return; if (sig === P_.sig && R.length === P_.n) return; P_.sig = sig; P_.n = R.length;
+  const LW = VT.windNow ? VT.windNow() : null, w = LW && LW.w, windTile = () => w && w.ok ? tile('Viento est.', fx(w.spd * 3.6, 0), 'km/h del ' + w.rumbo) : tile('Viento est.', '—', 'haz un giro');
+  $('#vtk').innerHTML = c ? tile('PM2,5', fx(c.pm25, 0), 'µg/m³') + tile('CO₂', fx(c.co2, 0), 'ppm') + tile('T', fx(c.T, 1), '°C') + tile('HR', fx(c.RH, 0), '%') + tile('Altura', fx(c.h, 0), 'm') + tile('IAS', fx(c.vk, 0), 'km/h') + tile('Sat.', fx(c.sats, 0), '') + windTile() + tile('Muestras', R.length, '') : '<span class="mut">Arranca la simulación para ver datos.</span>';
+  if (P_.mini) return; if (sig === P_.sig && R.length === P_.n && (!LW || LW.at === P_.lwat)) return; P_.sig = sig; P_.n = R.length; P_.lwat = LW && LW.at;
   chart($('#vc1'), R, [{ k: 'agl', c: AC, l: 'altura (m)' }, { k: 'ias', c: SG, l: 'IAS (km/h)' }], { title: 'Altura y velocidad', min: 0 });
   chart($('#vc2'), R, [{ k: 'pm25', c: AC, l: 'PM2,5' }, { k: 'pm10', c: SG, l: 'PM10' }, { k: 'pm1', c: SOFT, l: 'PM1' }], { title: 'Partículas (µg/m³)', min: 0, minSpan: 20, band: 25 });
   chart($('#vc3'), R, [{ k: 'co2', c: AC, l: 'ppm' }], { title: 'CO₂', minSpan: 60 });
   chart($('#vc4'), R, [{ k: 'T', c: AC, l: 'T °C' }, { k: 'RH', c: SG, l: 'HR %' }], { title: 'Temperatura y humedad' });
-  trackMap($('#vc5'), R); };
+  if (VT.WD && LW && LW.G && LW.G.pts.length > 1) { const cv = $('#vc5'); VT.WD.map(cv, LW.G, VT.W.grid(LW.G, 'pm25', { air: true }), { wind: w, title: 'PM2,5 por celdas', legend: false }); } else trackMap($('#vc5'), R); };
 
 /* ---------- arranque con ?dron=1: monta el pod completo con la fuente en vivo ---------- */
 VT.bootDron = function (App) {
