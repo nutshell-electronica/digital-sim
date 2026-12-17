@@ -2,6 +2,13 @@
 
 El mismo historial está dentro del simulador, en **Ayuda → Novedades**.
 
+## Versión 1.4 · Viento y mapa de contaminación del dron (17 de diciembre de 2026)
+
+- Estimación del viento con los giros del dron: GPS (velocidad sobre el suelo) + Pitot (velocidad en el aire); indicador «Viento est.» en el panel de datos.
+- Botón «🗺 Mapa y viento» en el panel de datos: página HTML descargable con desplegable de objeto de estudio (PM2,5, PM10, PM1, CO₂, temperatura, humedad), capas de altura, cuadrícula ajustada a la traza GPS, perfil vertical, corte a lo largo del viento y celdas más cargadas.
+- Origen probable del penacho de humo o contaminación (foco, zona probable y cono) con un modelo gaussiano ajustado a las medidas.
+- Nueva fuente del entorno de vuelo: «Prospección con viento», con vuelta de calibración y pasadas a 45 y 90 m sobre un penacho, y viento configurable.
+
 ## Versión 1.3 · Historial de versiones y nuevas placas (11 de diciembre de 2026)
 
 - Historial de versiones dentro de la ayuda (esta sección) y número de versión en la pantalla de inicio.
