@@ -2,6 +2,14 @@
 
 El mismo historial está dentro del simulador, en **Ayuda → Novedades**.
 
+## Versión 1.7 · Vuelos reales: cargar el CSV del pod (17 de diciembre de 2026, noche)
+
+- Vuelos reales: botón «📂 Cargar CSV» en el panel «▤ Datos». Abre el archivo que graba el pod en la microSD (o cualquier CSV con lat, lon y partículas) y lo muestra en las gráficas, el informe PDF y «🗺 Mapa y viento». El registro queda en pausa para no mezclarlo con la simulación.
+- Visor en blanco: la página de Mapa y viento sin datos, con «📂 Cargar CSV» y arrastrar y soltar. Se descarga desde el mapa («⬇ Visor en blanco») y está en la web como visor.html.
+- Mapa y viento: nuevo desplegable «Retardo del PM» para corregir lo que tarda el PMS5003 en dar la medida. En el vuelo de ejemplo, el foco pasa de salir a unos 220 m del real a unos 60 m.
+- El ejemplo «POD COMPLETO» graba en la SD las mismas columnas que lee el visor (t, lat, lon, alt, agl, ias, gs, hdg, T, RH, p, co2, pm1, pm25, pm10, sats, fix).
+- Nuevos en el repositorio: ficha del formato (docs/FORMATO_CSV.md), firmware del pod para ESP32-S3 (ejemplos/pod_esp32) y un vuelo de ejemplo generado con los defectos de los sensores reales.
+
 ## Versión 1.6.2 · Mapa y viento: ya no sale en blanco al reabrirlo (17 de diciembre de 2026, noche)
 
 - Mapa y viento: al cerrarlo y volver a abrirlo salía en blanco (sin botones ni nada) en Chrome. Ahora se crea de nuevo cada vez que se abre.
