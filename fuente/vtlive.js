@@ -30,7 +30,7 @@ VT.liveModel = function (s, p) {
   const v = Math.max(0, k.va || 0), rho = k.rho || 1.225;
   st.cur = { vk: v * 3.6, v, alt: k.alt, h: k.agl, T: k.T, RH: clamp(k.hum, 0, 100), co2: k.co2, pm25: k.pm25, pm10: k.pm10, pm1: k.pm1, sats: k.sats, hdg: k.crs, qnh: k.qnh, p: k.pr * 100, rho, dp: 0.5 * rho * v * v,
     plume: clamp(k.pl || 0, 0, 1), tf: k.t, ph: ({ ground: 'En tierra', flying: 'En vuelo', crashed: 'Accidente' }[k.st] || k.st || '—') + (k.pz ? ' (pausa)' : ''), fl: k.agl > 1 || k.gs > 1,
-    lat: k.lat, lon: k.lon, gsk: k.gs * 3.6, fix: k.fix, pit: k.pit, rol: k.rol, bat: k.bp, bv: k.bv, bi: k.bi, ws: k.ws, wd: k.wd, live: 1 };
+    lat: k.lat, lon: k.lon, gsk: k.gs * 3.6, fix: k.fix, pit: k.pit, rol: k.rol, bat: k.bp, bv: k.bv, bi: k.bi, ws: k.ws, wd: (k.wx != null && k.wz != null && (k.wx || k.wz)) ? ((Math.atan2(-k.wx, k.wz) * 180 / Math.PI) + 360) % 360 : k.wd, tas: v * 3.6, vz: k.vz, scn: k.scn, yaw: k.hdg, live: 1 };
   VT.logTick(s, p); return true; };
 
 /* ---------- registrador (1 muestra por segundo de simulación) ---------- */
@@ -44,7 +44,7 @@ VT.logTick = function (s, p) {
   if (s.t - LOG.lastT < 1) return; LOG.lastT = s.t;
   let lat = c.lat, lon = c.lon, fix = c.fix; const g = s.parts && s.parts.find(q => q.kind === 'GPS');
   if (lat == null && g && g.st && g.st.fix) { lat = g.st.lat; lon = g.st.lon; fix = 1; }
-  if (LOG.rows.length < 20000) LOG.rows.push({ t: s.t, tv: c.live ? c.tf : c.tf < 0 ? null : c.tf, ph: c.ph, lat, lon, alt: c.alt, agl: c.h, ias: c.vk, gs: c.gsk != null ? c.gsk : c.vk, hdg: c.hdg, pit: c.pit, rol: c.rol, T: c.T, RH: c.RH, p: c.p / 100, co2: c.co2, pm1: c.pm1, pm25: c.pm25, pm10: c.pm10, sats: c.sats, fix, bat: c.bat, bv: c.bv, bi: c.bi, ws: c.ws, wd: c.wd }); };
+  if (LOG.rows.length < 20000) LOG.rows.push({ t: s.t, tv: c.live ? c.tf : c.tf < 0 ? null : c.tf, ph: c.ph, lat, lon, alt: c.alt, agl: c.h, ias: c.vk, gs: c.gsk != null ? c.gsk : c.vk, hdg: c.hdg, pit: c.pit, rol: c.rol, T: c.T, RH: c.RH, p: c.p / 100, co2: c.co2, pm1: c.pm1, pm25: c.pm25, pm10: c.pm10, sats: c.sats, fix, bat: c.bat, bv: c.bv, bi: c.bi, ws: c.ws, wd: c.wd, tas: c.tas, vz: c.vz, scn: c.scn }); };
 
 const rowsAll = () => LOG.rows;
 function stats(R) {
@@ -195,7 +195,7 @@ VT.panelFrame = function (App) {
   chart($('#vc2'), R, [{ k: 'pm25', c: AC, l: 'PM2,5' }, { k: 'pm10', c: SG, l: 'PM10' }, { k: 'pm1', c: SOFT, l: 'PM1' }], { title: 'Partículas (µg/m³)', min: 0, minSpan: 20, band: 25 });
   chart($('#vc3'), R, [{ k: 'co2', c: AC, l: 'ppm' }], { title: 'CO₂', minSpan: 60 });
   chart($('#vc4'), R, [{ k: 'T', c: AC, l: 'T °C' }, { k: 'RH', c: SG, l: 'HR %' }], { title: 'Temperatura y humedad' });
-  if (VT.WD && LW && LW.G && LW.G.pts.length > 1) { const cv = $('#vc5'); VT.WD.map(cv, LW.G, VT.W.grid(LW.G, 'pm25', { air: true }), { wind: w, title: 'PM2,5 por celdas', legend: false }); } else trackMap($('#vc5'), R); };
+  if (VT.WD && LW && LW.G && LW.G.pts.length > 1) { const cv = $('#vc5'); VT.WD.map(cv, LW.G, VT.W.grid(LW.G, 'pm25', { air: true }), { wind: w, title: 'PM2,5 por celdas', legend: false, small: true }); } else trackMap($('#vc5'), R); };
 
 /* ---------- arranque con ?dron=1: monta el pod completo con la fuente en vivo ---------- */
 VT.bootDron = function (App) {
