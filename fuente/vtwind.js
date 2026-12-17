@@ -351,12 +351,15 @@ function WVIEW(C, DR, DATA) {
   $('#ffl').onchange = (e) => { st.fl = +e.target.value; st.follow = st.fl === C.pickFlight(FL); load(rowsAll); render(); };
   $('#fv').onchange = (e) => { st.v = e.target.value; render(); }; $('#fz').onchange = (e) => { st.band = e.target.value; render(); }; $('#fc').onchange = (e) => { st.cell = +e.target.value; render(); }; $('#fa').onchange = (e) => { st.agg = e.target.value; render(); }; $('#fs').onchange = (e) => { st.scale = e.target.value; render(); }; $('#fsk').onchange = (e) => { st.sk = e.target.value; SRC = {}; render(); };
   [['#ff', 'fill'], ['#ft', 'track'], ['#fk', 'cone'], ['#fl', 'zlab']].forEach(x => { $(x[0]).checked = st[x[1]]; $(x[0]).onchange = (e) => { st[x[1]] = e.target.checked; render(); }; });
-  let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 150); });
+  /* se redibuja cuando cambia el ancho útil: al cambiar la ventana y también cuando aparece la barra de desplazamiento tras el primer dibujo
+     (sin esto, en Windows los gráficos salían estirados hasta tocar un desplegable) */
+  let rt = 0, lw = 0; const again = () => { const w = $('main').clientWidth; if (w && w !== lw) { lw = w; clearTimeout(rt); rt = setTimeout(render, 120); } };
+  addEventListener('resize', again); if (typeof ResizeObserver === 'function') new ResizeObserver(again).observe($('main'));
   /* datos nuevos mientras la página está abierta dentro del simulador */
   addEventListener('message', (e) => { const m = e.data; if (m && m.k === 'wdata' && Array.isArray(m.rows)) { load(m.rows); render(); $('#live').textContent = m.live || ''; } });
-  load(DATA.rows); render(); }
+  load(DATA.rows); render(); lw = $('main').clientWidth; requestAnimationFrame(again); addEventListener('load', again); }
 
-const CSS = `*{box-sizing:border-box}body{margin:0;background:#F9F8F6;color:#1F2421;font:14px/1.5 Arial,Helvetica,sans-serif}header{display:flex;align-items:center;gap:12px;padding:14px 24px;border-bottom:1px solid #E2DFD8}header img{width:40px;height:40px;border-radius:50%;object-fit:cover}header .who{font-weight:700}header .sub{color:#696C69;font-size:12px}
+const CSS = `*{box-sizing:border-box}html{overflow-y:scroll}body{margin:0;background:#F9F8F6;color:#1F2421;font:14px/1.5 Arial,Helvetica,sans-serif}header{display:flex;align-items:center;gap:12px;padding:14px 24px;border-bottom:1px solid #E2DFD8}header img{width:40px;height:40px;border-radius:50%;object-fit:cover}header .who{font-weight:700}header .sub{color:#696C69;font-size:12px}
 main{max-width:1180px;margin:0 auto;padding:16px 24px 40px}h1{font-size:26px;margin:6px 0 2px}h2{font-size:17px;color:#B85D34;margin:26px 0 8px;padding-top:8px;border-top:2px solid #6A7B6C;display:inline-block}.mut{color:#696C69}
 .bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;padding:10px 12px;background:#fff;border:1px solid #E2DFD8;border-radius:8px;margin:12px 0;position:sticky;top:0;z-index:3}.bar label{display:flex;flex-direction:column;font-size:11px;color:#696C69;text-transform:uppercase;letter-spacing:.05em;gap:3px}.bar label.ck{flex-direction:row;align-items:center;text-transform:none;letter-spacing:0;font-size:13px;color:#1F2421}
 select{font:inherit;font-size:14px;padding:5px 8px;border:1px solid #C9C4B8;border-radius:6px;background:#FBFAF8;color:#1F2421}#fv{font-weight:700;min-width:220px}
@@ -396,15 +399,19 @@ const C=(${String(WCORE)})();const DR=(${String(WDRAW)})(C);(${String(WVIEW)})(C
 VT.mapOpen = function (App) {
   if ((VT.log.rows || []).length < 5) return App.toast('Aún no hay datos suficientes: deja volar el dron unos segundos.');
   const html = VT.mapHtml(App); let ov = document.getElementById('vtmap');
-  if (!ov) { ov = document.createElement('div'); ov.id = 'vtmap'; ov.innerHTML = `<div class="vmh"><b>Mapa de contaminación y viento</b><span class="sp"></span><button class="b sm" id="vtmd">⬇ Descargar HTML</button><button class="b sm" id="vtmx" title="Cerrar (Esc)">✕</button></div><iframe sandbox="allow-scripts" title="Mapa de contaminación y viento"></iframe>`; document.body.appendChild(ov);
-    ov.querySelector('#vtmx').onclick = () => { ov.hidden = true; }; document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !ov.hidden) ov.hidden = true; }); }
+  if (!ov) { ov = document.createElement('div'); ov.id = 'vtmap'; ov.innerHTML = `<div class="vmh"><b>Mapa de contaminación y viento</b><span class="sp"></span><button class="b sm" id="vtmd">⬇ Descargar HTML</button><button class="b sm" id="vtmx" title="Cerrar (Esc)">✕</button></div>`; document.body.appendChild(ov);
+    ov.querySelector('#vtmx').onclick = () => VT.mapClose(); document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !ov.hidden) VT.mapClose(); }); }
   const d = new Date(), z = (n) => String(n).padStart(2, '0'), name = `mapa_contaminacion_${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}.html`;
   ov.querySelector('#vtmd').onclick = () => { const html = VT.mapHtml(App), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); };
-  const fr = ov.querySelector('iframe'); fr.srcdoc = html; ov.hidden = false;
+  /* iframe nuevo cada vez, creado ya con la ventana visible: Chrome dejaba en blanco el que se reutilizaba tras ocultarlo */
+  const old = ov.querySelector('iframe'); if (old) old.remove(); ov.hidden = false;
+  const fr = document.createElement('iframe'); fr.setAttribute('sandbox', 'allow-scripts'); fr.title = 'Mapa de contaminación y viento'; ov.appendChild(fr); fr.srcdoc = html;
   /* mientras está abierta, le pasa los datos nuevos cada 3 s (conserva lo que hayas elegido en los desplegables) */
   clearInterval(VT._mapTimer); let n = VT.log.rows.length;
   VT._mapTimer = setInterval(() => { if (ov.hidden) { clearInterval(VT._mapTimer); return; } const R = VT.log.rows; if (R.length === n) return; n = R.length;
     try { fr.contentWindow.postMessage({ k: 'wdata', rows: compact(R), live: '● actualizándose en vivo' }, '*'); } catch (e) { } }, 3000); };
+
+VT.mapClose = function () { const ov = document.getElementById('vtmap'); if (!ov) return; clearInterval(VT._mapTimer); const fr = ov.querySelector('iframe'); if (fr) fr.remove(); ov.hidden = true; };
 
 /* estimación en vivo para el panel de datos (cada 2 s como mucho) */
 const LIVEW = { at: 0, n: -1, w: null };
