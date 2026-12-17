@@ -408,7 +408,7 @@ VT.mapOpen = function (App) {
 
 /* estimación en vivo para el panel de datos (cada 2 s como mucho) */
 const LIVEW = { at: 0, n: -1, w: null };
-VT.windNow = function () { const R = VT.log.rows, now = performance.now(); if (R.length !== LIVEW.n && now - LIVEW.at > 2000) { LIVEW.at = now; LIVEW.n = R.length; try { const G = C.prep(R); LIVEW.G = G; LIVEW.w = C.wind(G); } catch (e) { LIVEW.w = null; } } return LIVEW; };
+VT.windNow = function () { const R = VT.log.rows, now = performance.now(); if (R.length !== LIVEW.n && now - LIVEW.at > 2000) { LIVEW.at = now; LIVEW.n = R.length; try { const FL = C.flights(R), i = C.pickFlight(FL), G = C.prep(i >= 0 ? FL[i].rows : R); LIVEW.G = G; LIVEW.w = C.wind(G); } catch (e) { LIVEW.w = null; } } return LIVEW; };
 
 /* =================================== vuelo de prospección con viento =================================== */
 VT.SURVEY = 'Prospección con viento';
