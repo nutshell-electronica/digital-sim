@@ -4,6 +4,11 @@
 (function (root) {
 'use strict';
 const LISTA = [
+  { v: '1.5', fecha: '17 de diciembre de 2026 (tarde)', titulo: 'Mapa en vivo y viento más fiable', items: [
+    'Mapa de contaminación: se actualiza en vivo mientras está abierto y separa los vuelos del registro (reinicios, cambio de escenario o saltos de posición) con un desplegable «Vuelo»; antes los mezclaba y el mapa salía casi vacío.',
+    'Viento: usa la velocidad y el rumbo sobre el suelo que da el GPS y la velocidad aérea (TAS) del simulador de vuelo, sin depender del reloj del registro; descarta giros que dan un viento más rápido que el dron (como los 163 km/h).',
+    'Mapa más visual: rampa de color amarillo-naranja-rojo-granate, escala lineal o raíz (para el humo disperso) y flechas azules del viento sobre todo el mapa.'
+  ] },
   { v: '1.4', fecha: '17 de diciembre de 2026', titulo: 'Viento y mapa de contaminación del dron', items: [
     'Estimación del viento con los giros del dron: GPS (velocidad sobre el suelo) + Pitot (velocidad en el aire); indicador «Viento est.» en el panel de datos.',
     'Botón «🗺 Mapa y viento» en el panel de datos: página HTML descargable con desplegable de objeto de estudio (PM2,5, PM10, PM1, CO₂, temperatura, humedad), capas de altura, cuadrícula ajustada a la traza GPS, perfil vertical, corte a lo largo del viento y celdas más cargadas.',

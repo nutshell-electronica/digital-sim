@@ -28,17 +28,34 @@ function WCORE() {
   const rumbo = (a) => RUMBOS[Math.round(ang(a) / 22.5) % 16];
   const nice = (x, L) => (L || [5, 10, 20, 25, 50, 100, 200, 250, 500]).find(v => v >= x) || 1000;
 
-  /* filas del registrador → puntos en metros (x al este, y al norte) respecto a la primera posición con fix */
+  /* el registro puede juntar varios vuelos (reinicios en SANT·SIM, cambio de escenario, saltos de posición): se separan */
+  function flights(R) {
+    const P = (R || []).filter(r => ok(r.lat) && ok(r.lon) && (r.lat || r.lon)), F = []; let cur = null, pr = null;
+    P.forEach((r, i) => { let cut = !pr;
+      if (pr) { const dy = (r.lat - pr.lat) * 111320, dx = (r.lon - pr.lon) * 111320 * Math.cos(r.lat * D), d = Math.hypot(dx, dy), dt = Math.max(1, Math.abs(r.t - pr.t)), v = Math.max(ok(r.gs) ? r.gs / 3.6 : 0, ok(pr.gs) ? pr.gs / 3.6 : 0, 30);
+        if (d > 80 + 2 * v * dt) cut = true; if ((r.scn || '') !== (pr.scn || '')) cut = true; if (ok(r.tv) && ok(pr.tv) && r.tv < pr.tv - 2) cut = true; }
+      if (cut) { cur = { rows: [], scn: r.scn || '', t0: r.t }; F.push(cur); } cur.rows.push(r); pr = r; });
+    F.forEach(f => { f.n = f.rows.length; f.t1 = f.rows[f.n - 1].t; f.air = f.rows.filter(r => ok(r.agl) ? r.agl > 2 : true).length; });
+    return F.filter(f => f.n >= 3); }
+  function pickFlight(F) { const ok2 = F.filter(f => f.air >= 15); return ok2.length ? F.indexOf(ok2[ok2.length - 1]) : F.reduce((b, f, i) => (b < 0 || f.n > F[b].n) ? i : b, -1); }
+  /* filas de un vuelo → puntos en metros (x al este, y al norte) respecto a su primera posición */
   function prep(R) {
-    const P = (R || []).filter(r => ok(r.lat) && ok(r.lon) && r.fix !== 0 && (r.lat || r.lon));
+    const P = (R || []).filter(r => ok(r.lat) && ok(r.lon) && (r.lat || r.lon));
     const G = { pts: [], la0: 0, lo0: 0, k: 111320 }; if (P.length < 2) return G;
     G.la0 = P[0].lat; G.lo0 = P[0].lon; G.k = Math.cos(G.la0 * D) * 111320;
     G.pts = P.map(r => { const o = { t: r.t, tv: r.tv, x: (r.lon - G.lo0) * G.k, y: (r.lat - G.la0) * 111320, z: ok(r.agl) ? r.agl : (ok(r.alt) && ok(P[0].alt) ? r.alt - P[0].alt : null), alt: r.alt, lat: r.lat, lon: r.lon, ias: r.ias, ph: r.ph, ws: r.ws, wd: r.wd };
       ORDER.forEach(v => { o[v] = ok(r[v]) ? +r[v] : null; });
-      const rho = (ok(r.p) && r.p > 300 && ok(r.T)) ? r.p * 100 / (287.05 * (r.T + 273.15)) : 1.225; o.tas = ok(r.ias) ? r.ias / 3.6 * Math.sqrt(1.225 / rho) : null; return o; });
+      /* velocidad respecto al aire: la que da el simulador de vuelo (TAS) o, si no, la IAS del Pitot corregida con la densidad; solo la parte horizontal */
+      const rho = (ok(r.p) && r.p > 300 && ok(r.T)) ? r.p * 100 / (287.05 * (r.T + 273.15)) : 1.225, a = ok(r.tas) ? r.tas / 3.6 : ok(r.ias) ? r.ias / 3.6 * Math.sqrt(1.225 / rho) : null;
+      o.tas = a == null ? null : Math.sqrt(Math.max(0, a * a - (ok(r.vz) ? r.vz * r.vz : 0)));
+      /* velocidad respecto al suelo: módulo y rumbo que da el GPS (no depende del reloj del registro) */
+      if (ok(r.gs) && ok(r.hdg)) { const g = r.gs / 3.6; o.vx = g * Math.sin(r.hdg * D); o.vy = g * Math.cos(r.hdg * D); o.vsrc = 1; }
+      return o; });
+    /* si no hay rumbo y velocidad del GPS, se sacan de las posiciones */
     const dtOf = (a, b) => { const d1 = (ok(a.tv) && ok(b.tv)) ? b.tv - a.tv : NaN; return d1 > 0 && d1 < 10 ? d1 : b.t - a.t; };
-    for (let i = 0; i < G.pts.length; i++) { const a = G.pts[Math.max(0, i - 1)], b = G.pts[Math.min(G.pts.length - 1, i + 1)], dt = dtOf(a, b);
+    for (let i = 0; i < G.pts.length; i++) { if (G.pts[i].vsrc) continue; const a = G.pts[Math.max(0, i - 1)], b = G.pts[Math.min(G.pts.length - 1, i + 1)], dt = dtOf(a, b);
       if (a !== b && dt > 0.2 && dt <= 6) { G.pts[i].vx = (b.x - a.x) / dt; G.pts[i].vy = (b.y - a.y) / dt; } }
+    G.pts.forEach(p => { if (ok(p.vx) && Math.hypot(p.vx, p.vy) > 90) { p.vx = null; p.vy = null; } });
     return G; }
   const toLL = (G, x, y) => ({ lat: G.la0 + y / 111320, lon: G.lo0 + x / G.k });
 
@@ -75,6 +92,7 @@ function WCORE() {
     close();
     segs.forEach((g, j) => { const S = F.slice(g.i0, g.i1 + 1), cov = coverage(S); if (cov < 120) return; const f = pack(fitCircle(S, cov >= 220));
       if (cov >= 220 && (f.k < 0.75 || f.k > 1.3)) Object.assign(f, pack(fitCircle(S, false)));
+      const am = S.reduce((q, p) => q + p.tas, 0) / S.length; if (!(f.spd < 0.85 * am && f.spd < 40 && f.rms < 2.5)) { out.rej = (out.rej || 0) + 1; return; }   /* viento más rápido que el dron o ajuste malo: se descarta */
       S.forEach(p => { p.turn = out.turns.length + 1; });
       out.turns.push(Object.assign(f, { n: S.length, cov, t0: S[0].t, t1: S[S.length - 1].t, z: S.reduce((a, p) => a + (p.z || 0), 0) / S.length })); });
     if (out.turns.length) { let sw = 0, wx = 0, wy = 0, k = 0, sk = 0; out.turns.forEach(t => { const w = t.n * t.cov / 360 / (t.rms * t.rms + 0.25); t.w = w; sw += w; wx += w * t.wx; wy += w * t.wy; if (t.cov >= 220) { k += w * t.k; sk += w; } });
@@ -82,8 +100,9 @@ function WCORE() {
       let sd = 0; out.turns.forEach(t => { sd += t.w * ((t.wx - out.wx) ** 2 + (t.wy - out.wy) ** 2); }); out.sd = out.turns.length > 1 ? Math.sqrt(sd / sw) : null;
       out.rms = Math.sqrt(out.turns.reduce((a, t) => a + t.w * t.rms * t.rms, 0) / sw); }
     else { const cov = coverage(F.filter(p => Math.hypot(p.vx, p.vy) > 2));
-      if (cov >= 120 && F.length >= 10) { Object.assign(out, pack(fitCircle(F, false)), { ok: true, method: 'todo el vuelo (sin giros claros)', k: 1, weak: true }); }
-      else out.why = 'Haz un giro de al menos media vuelta (mejor una vuelta completa) a velocidad constante para estimar el viento.'; }
+      const f = cov >= 120 && F.length >= 10 ? pack(fitCircle(F, false)) : null, am = F.reduce((q, p) => q + p.tas, 0) / F.length;
+      if (f && f.spd < 0.85 * am && f.spd < 40 && f.rms < 2.5) { Object.assign(out, f, { ok: true, method: 'todo el vuelo (sin giros claros)', k: 1, weak: true }); }
+      else out.why = out.rej ? 'Los giros de este vuelo no dan un viento creíble (sale más rápido que el propio dron o el ajuste es malo). Haz una vuelta completa a velocidad y altura constantes.' : 'Haz un giro de al menos media vuelta (mejor una vuelta completa) a velocidad constante para estimar el viento.'; }
     const W = F.filter(p => ok(p.ws)); if (W.length) { out.real = { spd: W[W.length - 1].ws, dir: ok(W[W.length - 1].wd) ? W[W.length - 1].wd : null }; }
     return out; }
 
@@ -136,13 +155,14 @@ function WCORE() {
     return { ok: true, x: fine.x, y: fine.y, H: fine.H, r2: fine.r2, Q: fine.Q, lat: ll.lat, lon: ll.lon, edge: fine.edge, zone, cs: [sx, sy], ux, uy, dmax: Math.max(dmax, 100), bg, dist, brg: ang(Math.atan2(fine.x, fine.y) / D) }; }
   /* celdas más cargadas */
   function hot(G, gr, n) { return gr.C.filter(c => c && !c.est).sort((a, b) => b.v - a.v).slice(0, n || 8).map(c => { const cx = gr.x0 + (c.i + 0.5) * gr.cell, cy = gr.y0 + (c.j + 0.5) * gr.cell; return Object.assign({ cx, cy }, toLL(G, cx, cy), c); }); }
-  return { VARS, ORDER, fx, ang, rumbo, prep, wind, frame, bands, grid, profile, stats, source, hot, toLL, sig, ok }; }
+  return { VARS, ORDER, fx, ang, rumbo, flights, pickFlight, prep, wind, frame, bands, grid, profile, stats, source, hot, toLL, sig, ok }; }
 
 /* =================================== dibujo (canvas) =================================== */
 function WDRAW(C) {
   const INK = '#1F2421', AC = '#B85D34', SG = '#6A7B6C', GR = '#E2DFD8', T2 = '#696C69', BG = '#FBFAF8';
-  const R0 = [244, 233, 225], R1 = [184, 93, 52], R2 = [92, 36, 14];
-  const ramp = (t) => { t = Math.max(0, Math.min(1, t)); const a = t < 0.5 ? R0 : R1, b = t < 0.5 ? R1 : R2, k = t < 0.5 ? t * 2 : (t - 0.5) * 2; return 'rgb(' + a.map((x, i) => Math.round(x + (b[i] - x) * k)).join(',') + ')'; };
+  /* rampa de calor de varios tonos (amarillo claro → naranja → rojo → granate oscuro): los focos destacan mucho más que con un solo tono */
+  const STOPS = [[255, 252, 196], [254, 224, 120], [253, 174, 67], [246, 112, 40], [222, 45, 38], [165, 15, 45], [84, 10, 52]], WIND = '#1D5FA8';
+  const ramp = (t) => { t = Math.max(0, Math.min(1, t)) * (STOPS.length - 1); const i = Math.min(STOPS.length - 2, Math.floor(t)), k = t - i, a = STOPS[i], b = STOPS[i + 1]; return 'rgb(' + a.map((x, j) => Math.round(x + (b[j] - x) * k)).join(',') + ')'; };
   const setup = (cv, o) => { const dpr = o.dpr || Math.min(2, (typeof devicePixelRatio !== 'undefined' && devicePixelRatio) || 1), W = o.w || cv.clientWidth || 300, H = o.h || cv.clientHeight || 200; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = BG; g.fillRect(0, 0, W, H); g.textBaseline = 'middle'; g.font = '11px Arial'; return { g, W, H }; };
   const title = (g, t) => { g.fillStyle = INK; g.font = 'bold 12px Arial'; g.textAlign = 'left'; g.fillText(t, 8, 11); g.font = '11px Arial'; };
   const empty = (g, W, H, t) => { g.fillStyle = T2; g.textAlign = 'center'; g.font = '11px Arial'; g.fillText(t, W / 2, H / 2); };
@@ -155,12 +175,15 @@ function WDRAW(C) {
     let x0 = gr.x0, x1 = gr.x0 + gr.nx * gr.cell, y0 = gr.y0, y1 = gr.y0 + gr.ny * gr.cell; const S = o.src && o.src.ok ? o.src : null;
     if (S) { x0 = Math.min(x0, S.x - gr.cell); x1 = Math.max(x1, S.x + gr.cell); y0 = Math.min(y0, S.y - gr.cell); y1 = Math.max(y1, S.y + gr.cell); }
     const top = 22, bot = o.legend === false ? 8 : 30, m = 10, sc = Math.min((W - 2 * m) / (x1 - x0), (H - top - bot) / (y1 - y0)), ox = (W - (x1 - x0) * sc) / 2 - x0 * sc, oy = top + ((H - top - bot) + (y1 - y0) * sc) / 2 + y0 * sc;
-    const X = (x) => ox + x * sc, Y = (y) => oy - y * sc, span = Math.max(1e-9, gr.hi - gr.lo), tv = (v) => (v - gr.lo) / span;
+    const X = (x) => ox + x * sc, Y = (y) => oy - y * sc, span = Math.max(1e-9, gr.hi - gr.lo), tv = (v) => o.sqrt ? Math.sqrt(Math.max(0, (v - gr.lo) / span)) : (v - gr.lo) / span;
     /* zona probable del foco */
     if (S && o.cone !== false) { g.fillStyle = 'rgba(31,36,33,.10)'; S.zone.forEach(z => g.fillRect(X(z[0] - S.cs[0] / 2), Y(z[1] + S.cs[1] / 2), S.cs[0] * sc, S.cs[1] * sc)); }
     /* celdas */
     gr.C.forEach(c => { if (!c) return; g.globalAlpha = c.est ? 0.45 : 1; g.fillStyle = ramp(tv(c.v)); g.fillRect(X(gr.x0 + c.i * gr.cell) + 0.5, Y(gr.y0 + (c.j + 1) * gr.cell) + 0.5, gr.cell * sc - 1, gr.cell * sc - 1); }); g.globalAlpha = 1;
     g.strokeStyle = GR; g.lineWidth = 0.5; g.strokeRect(X(gr.x0), Y(gr.y0 + gr.ny * gr.cell), gr.nx * gr.cell * sc, gr.ny * gr.cell * sc);
+    /* campo de flechas del viento sobre todo el mapa */
+    if (o.wind && o.wind.ok && o.arrows !== false) { const st = o.small ? 46 : 64, L = (o.small ? 9 : 13) * Math.min(1.6, 0.6 + o.wind.spd / 8), ax = Math.sin(o.wind.to * Math.PI / 180), ay = -Math.cos(o.wind.to * Math.PI / 180); g.globalAlpha = 0.55;
+      for (let py = top + st / 2; py < H - bot; py += st) for (let px = st / 2; px < W; px += st) arrow(g, px - ax * L, py - ay * L, px + ax * L, py + ay * L, WIND, o.small ? 1.3 : 1.8); g.globalAlpha = 1; }
     /* altura del máximo en cada celda (si caben los números) */
     if (o.zlab && gr.cell * sc >= 26) { g.font = '9px Arial'; g.textAlign = 'center'; gr.C.forEach(c => { if (!c || c.est || !C.ok(c.zmax)) return; g.fillStyle = tv(c.v) > 0.55 ? '#fff' : INK; g.fillText(Math.round(c.zmax) + ' m', X(gr.x0 + (c.i + 0.5) * gr.cell), Y(gr.y0 + (c.j + 0.5) * gr.cell)); }); g.font = '11px Arial'; }
     else if (o.zlab) { /* celdas pequeñas: solo las 5 más cargadas, con etiqueta y sin solaparse */ const used = []; g.font = 'bold 10px Arial'; g.textAlign = 'left'; gr.C.filter(c => c && !c.est && C.ok(c.zmax)).sort((a, b) => b.v - a.v).slice(0, 8).forEach(c => { const x = X(gr.x0 + (c.i + 1) * gr.cell) + 2, y = Y(gr.y0 + (c.j + 1) * gr.cell) - 2, t = Math.round(c.zmax) + ' m', w = g.measureText(t).width + 6;
@@ -178,14 +201,14 @@ function WDRAW(C) {
     if (o.top) { g.strokeStyle = INK; g.lineWidth = 1.5; g.beginPath(); g.arc(X(o.top.x), Y(o.top.y), 6, 0, 7); g.stroke(); }
     /* viento */
     const Wd = o.wind; if (Wd && Wd.ok) { const cx = W - 34, cy = top + 26; g.fillStyle = 'rgba(251,250,248,.9)'; g.fillRect(cx - 30, cy - 24, 60, 62); g.strokeStyle = GR; g.lineWidth = 1; g.strokeRect(cx - 30, cy - 24, 60, 62);
-      const L = 18, ax = Math.sin(Wd.to * Math.PI / 180), ay = -Math.cos(Wd.to * Math.PI / 180); arrow(g, cx - ax * L, cy - ay * L, cx + ax * L, cy + ay * L, AC, 2.5);
-      g.fillStyle = INK; g.textAlign = 'center'; g.font = 'bold 10px Arial'; g.fillText(C.fx(Wd.spd * 3.6, 0) + ' km/h', cx, cy + 24); g.font = '10px Arial'; g.fillStyle = T2; g.fillText('del ' + Wd.rumbo, cx, cy + 34); g.font = '11px Arial'; }
+      const L = 18, ax = Math.sin(Wd.to * Math.PI / 180), ay = -Math.cos(Wd.to * Math.PI / 180); arrow(g, cx - ax * L, cy - ay * L, cx + ax * L, cy + ay * L, WIND, 3.5);
+      g.fillStyle = INK; g.textAlign = 'center'; g.font = 'bold 10px Arial'; g.fillText(C.fx(Wd.spd * 3.6, 0) + ' km/h', cx, cy + 24); g.font = '10px Arial'; g.fillStyle = T2; g.fillText('viene del ' + Wd.rumbo, cx, cy + 34); g.font = '11px Arial'; }
     /* norte y escala */
     g.fillStyle = INK; g.textAlign = 'center'; arrow(g, 18, top + 30, 18, top + 12, INK, 1.5); g.font = 'bold 10px Arial'; g.fillText('N', 18, top + 38); g.font = '11px Arial';
     const sl = [10, 20, 50, 100, 200, 500, 1000, 2000].filter(v => v * sc < W * 0.3).pop() || 10; g.fillStyle = INK; g.fillRect(W - m - sl * sc, H - bot + (o.legend === false ? -8 : 10), sl * sc, 2); g.textAlign = 'right'; g.fillStyle = T2; g.fillText(sl + ' m', W - m, H - bot + (o.legend === false ? -16 : 20));
     /* leyenda (rampa) */
     if (o.legend !== false) { const lw = Math.min(180, W * 0.4), lx = m, ly = H - bot + 8; for (let i = 0; i < lw; i++) { g.fillStyle = ramp(i / lw); g.fillRect(lx + i, ly, 1.2, 8); }
-      g.fillStyle = T2; g.textAlign = 'left'; g.font = '10px Arial'; g.fillText(C.fx(gr.lo, V.d), lx, ly + 16); g.textAlign = 'right'; g.fillText(C.fx(gr.hi, V.d) + ' ' + V.u, lx + lw, ly + 16); g.font = '11px Arial'; }
+      g.fillStyle = T2; g.textAlign = 'left'; g.font = '10px Arial'; g.fillText(C.fx(gr.lo, V.d), lx, ly + 16); g.textAlign = 'right'; g.fillText(C.fx(gr.hi, V.d) + ' ' + V.u + (o.sqrt ? ' (escala raíz)' : ''), lx + lw, ly + 16); g.font = '11px Arial'; }
     return { X, Y, inv: (px, py) => ({ x: (px - ox) / sc, y: (oy - py) / sc }), sc }; }
 
   /* hodógrafo: velocidades sobre el suelo y circunferencia ajustada */
@@ -198,7 +221,7 @@ function WDRAW(C) {
     F.forEach(p => { g.fillStyle = p.turn ? 'rgba(31,36,33,.75)' : 'rgba(150,145,135,.35)'; g.beginPath(); g.arc(cx + p.vx * sc, cy - p.vy * sc, p.turn ? 2.4 : 1.8, 0, 7); g.fill(); });
     if (Wd.ok) { const a = F.filter(p => p.turn).reduce((s, p) => s + p.tas, 0) / Math.max(1, F.filter(p => p.turn).length) || F.reduce((s, p) => s + p.tas, 0) / F.length;
       g.strokeStyle = AC; g.lineWidth = 2; g.beginPath(); g.arc(cx + Wd.wx * sc, cy - Wd.wy * sc, a * (Wd.k || 1) * sc, 0, 7); g.stroke();
-      arrow(g, cx, cy, cx + Wd.wx * sc, cy - Wd.wy * sc, AC, 2.5); g.fillStyle = INK; g.textAlign = 'left'; g.font = 'bold 11px Arial'; g.fillText('W', cx + Wd.wx * sc + 6, cy - Wd.wy * sc - 8); g.font = '11px Arial'; }
+      arrow(g, cx, cy, cx + Wd.wx * sc, cy - Wd.wy * sc, WIND, 2.5); g.fillStyle = INK; g.textAlign = 'left'; g.font = 'bold 11px Arial'; g.fillText('W', cx + Wd.wx * sc + 6, cy - Wd.wy * sc - 8); g.font = '11px Arial'; }
     g.fillStyle = T2; g.textAlign = 'left'; g.font = '10px Arial'; g.fillText('● en un giro · ○ resto · círculo de radio TAS centrado en W', 8, H - 7); }
 
   /* perfil vertical: valor medio y máximo por tramo de altura */
@@ -233,16 +256,26 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&
 
 /* =================================== página exportada =================================== */
 function WVIEW(C, DR, DATA) {
-  const $ = (s) => document.querySelector(s), G = C.prep(DATA.rows), Wd = C.wind(G), fx = C.fx, V = C.VARS, SRC = {};
-  const avail = C.ORDER.filter(v => G.pts.some(p => C.ok(p[v])));
-  const st = { v: avail[0] || 'pm25', band: '', cell: 0, agg: 'mean', fill: true, track: true, cone: true, zlab: true };
+  const $ = (s) => document.querySelector(s), fx = C.fx, V = C.VARS; let G, Wd, SRC, BD, FL = [], rowsAll = [];
+  const st = { scale: 'lin', v: 'pm25', band: '', cell: 0, agg: 'mean', fill: true, track: true, cone: true, zlab: true, fl: -1, follow: true };
   const sel = (id, opts, val) => { const s = $(id); s.innerHTML = opts.map(o => `<option value="${o[0]}"${String(o[0]) === String(val) ? ' selected' : ''}>${o[1]}</option>`).join(''); };
-  sel('#fv', avail.map(v => [v, V[v].l + ' (' + V[v].u + ')']), st.v);
-  const BD = C.bands(G); sel('#fz', [['', 'Todas las alturas']].concat(BD.B.map(b => [b.z0 + '-' + b.z1, `De ${b.z0} a ${b.z1} m sobre el suelo (${b.n} muestras)`])), '');
-  sel('#fc', [[0, 'Automático']].concat([10, 20, 25, 50, 100].map(c => [c, c + ' m'])), 0); sel('#fa', [['mean', 'Media de la celda'], ['max', 'Máximo de la celda']], 'mean');
+  /* carga (o recarga en vivo) los datos: separa los vuelos y analiza el elegido */
+  function load(rows) {
+    rowsAll = rows || []; FL = C.flights(rowsAll); const auto = C.pickFlight(FL);
+    if (st.follow || st.fl < 0 || st.fl >= FL.length) st.fl = auto;
+    sel('#ffl', FL.map((f, i) => [i, `Vuelo ${i + 1}${f.scn ? ' · ' + f.scn : ''} · ${f.n} muestras${i === auto ? ' (último)' : ''}`]), st.fl);
+    $('#ffl').disabled = FL.length < 2; const F = FL[st.fl];
+    G = C.prep(F ? F.rows : []); Wd = C.wind(G); SRC = {}; BD = C.bands(G);
+    const avail = C.ORDER.filter(v => G.pts.some(p => C.ok(p[v]))); if (avail.length && avail.indexOf(st.v) < 0) st.v = avail[0];
+    sel('#fv', avail.map(v => [v, V[v].l + ' (' + V[v].u + ')']), st.v);
+    if (st.band && !BD.B.some(b => b.z0 + '-' + b.z1 === st.band)) st.band = '';
+    sel('#fz', [['', 'Todas las alturas']].concat(BD.B.map(b => [b.z0 + '-' + b.z1, `De ${b.z0} a ${b.z1} m sobre el suelo (${b.n} muestras)`])), st.band);
+    $('#nrows').textContent = `${rowsAll.length} muestras (1 por segundo)` + (FL.length > 1 ? ` en ${FL.length} vuelos` : ''); }
+  sel('#fc', [[0, 'Automático']].concat([10, 20, 25, 50, 100].map(c => [c, c + ' m'])), 0); sel('#fa', [['mean', 'Media de la celda'], ['max', 'Máximo de la celda']], 'mean'); sel('#fs', [['lin', 'Lineal (resalta los focos)'], ['sqrt', 'Raíz (resalta el humo disperso)']], 'lin');
   const srcOf = (v) => (v in SRC) ? SRC[v] : (SRC[v] = C.source(G, Wd, v));
   let hov = null, GRID = null;
   function render() {
+    $('#empty').hidden = G.pts.length > 1; $('#body').hidden = G.pts.length < 2; if (G.pts.length < 2) return;
     const v = st.v, Vv = V[v], z = st.band ? st.band.split('-').map(Number) : null, S = C.stats(G, v), src = srcOf(v);
     GRID = C.grid(G, v, { cell: st.cell || 0, z0: z ? z[0] : null, z1: z ? z[1] : null, agg: st.agg, fill: st.fill, air: true });
     $('#vdesc').textContent = Vv.txt + (z ? ` · capa de ${z[0]} a ${z[1]} m sobre el suelo` : ' · todas las alturas') + (GRID ? ` · celdas de ${GRID.cell} m` : '');
@@ -254,7 +287,7 @@ function WVIEW(C, DR, DATA) {
       tile('Foco estimado', src.ok ? fx(src.dist, 0) + ' m' : '—', src.ok ? `al ${C.rumbo(src.brg)} del despegue` : (Vv.pol ? 'no determinado' : 'no aplica'));
     const cv = $('#map'), w = cv.clientWidth, h = Math.max(360, Math.min(640, Math.round(w * 0.72)));
     cv.style.height = h + 'px';
-    const tr = DR.map(cv, G, GRID, { w, h, wind: Wd, src: st.cone ? src : null, track: st.track, cone: st.cone, zlab: st.zlab, top: S && S.top, title: `${Vv.l} (${st.agg === 'max' ? 'máximo' : 'media'} por celda, ${Vv.u})` }); hov = tr;
+    const tr = DR.map(cv, G, GRID, { w, h, sqrt: st.scale === 'sqrt', wind: Wd, src: st.cone ? src : null, track: st.track, cone: st.cone, zlab: st.zlab, top: S && S.top, title: `${Vv.l} (${st.agg === 'max' ? 'máximo' : 'media'} por celda, ${Vv.u})` }); hov = tr;
     DR.hodo($('#hodo'), Wd, { h: 300 }); DR.prof($('#prof'), G, v, { h: 300, th: Math.max(5, BD.th / 2) }); DR.side($('#side'), G, v, Wd, src, { h: 300 });
     /* explicación del viento */
     const real = Wd.real ? `<p class="mut">Viento real del simulador de vuelo: ${fx(Wd.real.spd * 3.6, 0)} km/h${C.ok(Wd.real.dir) ? ' del ' + C.rumbo(Wd.real.dir) + ' (' + fx(Wd.real.dir, 0) + '°)' : ''}. Compáralo con la estimación.</p>` : '';
@@ -271,11 +304,13 @@ function WVIEW(C, DR, DATA) {
     const c = i >= 0 && j >= 0 && i < GRID.nx && j < GRID.ny ? GRID.C[j * GRID.nx + i] : null; if (!c) { tip.hidden = true; return; } const Vv = V[st.v], ll = C.toLL(G, GRID.x0 + (i + 0.5) * GRID.cell, GRID.y0 + (j + 0.5) * GRID.cell);
     tip.innerHTML = c.est ? `<b>${fx(c.v, Vv.d)} ${Vv.u}</b><br>estimado (sin medidas en la celda)` : `<b>${fx(c.v, Vv.d)} ${Vv.u}</b> (${st.agg === 'max' ? 'máximo' : 'media'})<br>${c.n} muestras · máx. ${fx(c.max, Vv.d)} a ${fx(c.zmax, 0)} m<br>${fx(ll.lat, 5)}°, ${fx(ll.lon, 5)}°`;
     tip.hidden = false; tip.style.left = (e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; }); $('#map').addEventListener('mouseleave', () => { tip.hidden = true; });
-  $('#fv').onchange = (e) => { st.v = e.target.value; render(); }; $('#fz').onchange = (e) => { st.band = e.target.value; render(); }; $('#fc').onchange = (e) => { st.cell = +e.target.value; render(); }; $('#fa').onchange = (e) => { st.agg = e.target.value; render(); };
+  $('#ffl').onchange = (e) => { st.fl = +e.target.value; st.follow = st.fl === C.pickFlight(FL); load(rowsAll); render(); };
+  $('#fv').onchange = (e) => { st.v = e.target.value; render(); }; $('#fz').onchange = (e) => { st.band = e.target.value; render(); }; $('#fc').onchange = (e) => { st.cell = +e.target.value; render(); }; $('#fa').onchange = (e) => { st.agg = e.target.value; render(); }; $('#fs').onchange = (e) => { st.scale = e.target.value; render(); };
   [['#ff', 'fill'], ['#ft', 'track'], ['#fk', 'cone'], ['#fl', 'zlab']].forEach(x => { $(x[0]).checked = st[x[1]]; $(x[0]).onchange = (e) => { st[x[1]] = e.target.checked; render(); }; });
   let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 150); });
-  if (!G.pts.length) { document.querySelector('main').innerHTML = '<p>No hay posiciones GPS en los datos: no se puede dibujar el mapa.</p>'; return; }
-  render(); }
+  /* datos nuevos mientras la página está abierta dentro del simulador */
+  addEventListener('message', (e) => { const m = e.data; if (m && m.k === 'wdata' && Array.isArray(m.rows)) { load(m.rows); render(); $('#live').textContent = m.live || ''; } });
+  load(DATA.rows); render(); }
 
 const CSS = `*{box-sizing:border-box}body{margin:0;background:#F9F8F6;color:#1F2421;font:14px/1.5 Arial,Helvetica,sans-serif}header{display:flex;align-items:center;gap:12px;padding:14px 24px;border-bottom:1px solid #E2DFD8}header img{width:40px;height:40px;border-radius:50%;object-fit:cover}header .who{font-weight:700}header .sub{color:#696C69;font-size:12px}
 main{max-width:1180px;margin:0 auto;padding:16px 24px 40px}h1{font-size:26px;margin:6px 0 2px}h2{font-size:17px;color:#B85D34;margin:26px 0 8px;padding-top:8px;border-top:2px solid #6A7B6C;display:inline-block}.mut{color:#696C69}
@@ -284,31 +319,32 @@ select{font:inherit;font-size:14px;padding:5px 8px;border:1px solid #C9C4B8;bord
 .tiles{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.kt{border:1px solid #E2DFD8;border-radius:8px;padding:6px 12px;background:#fff;display:flex;flex-direction:column;min-width:130px}.kt span{font-size:10px;color:#696C69;text-transform:uppercase;letter-spacing:.06em}.kt b{font-size:22px;font-variant-numeric:tabular-nums}.kt i{font-size:11px;color:#696C69;font-style:normal}
 canvas{width:100%;display:block;border:1px solid #E2DFD8;border-radius:8px;background:#FBFAF8}.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;margin-top:10px}
 table{border-collapse:collapse;font-size:13px;margin:6px 0;font-variant-numeric:tabular-nums}td,th{padding:4px 10px;border-bottom:1px solid #E2DFD8;text-align:right}th{color:#696C69;font-weight:600;font-size:12px}td:first-child,th:first-child{text-align:left}
-#tip{position:fixed;background:#1F2421;color:#F9F8F6;font-size:12px;padding:6px 9px;border-radius:6px;pointer-events:none;z-index:9;max-width:260px}#tip[hidden]{display:none}.note{background:#E9EDE8;border-left:3px solid #6A7B6C;padding:8px 12px;border-radius:4px;font-size:13px}
+  .lv{color:#B85D34;font-weight:600}#tip{position:fixed;background:#1F2421;color:#F9F8F6;font-size:12px;padding:6px 9px;border-radius:6px;pointer-events:none;z-index:9;max-width:260px}#tip[hidden]{display:none}.note{background:#E9EDE8;border-left:3px solid #6A7B6C;padding:8px 12px;border-radius:4px;font-size:13px}
 footer{display:flex;justify-content:space-between;color:#696C69;font-size:12px;border-top:1px solid #E2DFD8;padding:10px 24px}@media print{.bar{position:static}}`;
 
+/* filas del registro → objetos con solo lo que usa el mapa (y redondeados) */
+const KEYS = ['t', 'tv', 'ph', 'scn', 'lat', 'lon', 'alt', 'agl', 'ias', 'tas', 'gs', 'hdg', 'vz', 'T', 'RH', 'p', 'co2', 'pm1', 'pm25', 'pm10', 'fix', 'ws', 'wd'];
+function compact(R) { return R.map(r => { const o = {}; KEYS.forEach(k => { const v = r[k]; if (v == null || (typeof v === 'number' && !isFinite(v))) return; o[k] = typeof v === 'number' ? +v.toFixed(k === 'lat' || k === 'lon' ? 7 : 3) : v; }); return o; }); }
 VT.mapHtml = function (App, rows) {
   const R = rows || VT.log.rows, now = new Date(), live = !!(R.length && VT.live && VT.live.pkt), env = App && App.boardEd && App.boardEd.sim && App.boardEd.sim.parts.find(p => p.kind === 'ENV');
-  const K = ['t', 'tv', 'ph', 'lat', 'lon', 'alt', 'agl', 'ias', 'T', 'RH', 'p', 'co2', 'pm1', 'pm25', 'pm10', 'fix', 'ws', 'wd'];
-  const rr = R.map(r => K.map(k => { const v = r[k]; return v == null || (typeof v === 'number' && !isFinite(v)) ? null : typeof v === 'number' ? +v.toFixed(k === 'lat' || k === 'lon' ? 7 : 3) : v; }));
   const origin = live ? 'SANT·SIM en vivo' : env && env.o && env.o.fuente === VT.SURVEY ? 'vuelo de prospección con viento del simulador digital' : 'vuelo de ejemplo del simulador digital';
   const fecha = now.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) + ' · ' + now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
   const av = root.__AVATAR__ ? `<img src="${root.__AVATAR__}" alt="">` : '';
   return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mapa de contaminación y viento · DIGITAL-SIM</title><style>${CSS}</style></head><body>
 <header>${av}<div><div class="who">José Luis Guerrero Marín</div><div class="sub">DIGITAL-SIM · Equipos Microprogramables</div></div></header>
-<main><h1>Mapa de contaminación y viento</h1><div class="mut">${esc(fecha)} · datos: ${esc(origin)} · ${R.length} muestras (1 por segundo)</div>
-<div class="bar"><label>Objeto de estudio<select id="fv"></select></label><label>Capa de altura<select id="fz"></select></label><label>Valor de la celda<select id="fa"></select></label><label>Tamaño de celda<select id="fc"></select></label>
+<main><h1>Mapa de contaminación y viento</h1><div class="mut">${esc(fecha)} · datos: ${esc(origin)} · <span id="nrows"></span> <b id="live" class="lv"></b></div>
+<div class="bar"><label>Vuelo<select id="ffl"></select></label><label>Objeto de estudio<select id="fv"></select></label><label>Capa de altura<select id="fz"></select></label><label>Valor de la celda<select id="fa"></select></label><label>Tamaño de celda<select id="fc"></select></label><label>Escala de color<select id="fs"></select></label>
 <label class="ck"><input type="checkbox" id="ff"> Rellenar huecos</label><label class="ck"><input type="checkbox" id="ft"> Traza</label><label class="ck"><input type="checkbox" id="fk"> Foco y cono</label><label class="ck"><input type="checkbox" id="fl"> Altura del máximo</label></div>
-<div class="mut" id="vdesc"></div><div class="tiles" id="tiles"></div>
-<canvas id="map"></canvas><p class="mut" style="font-size:12px">Cuadrícula de interés ajustada a la traza GPS. Celdas claras = poco, oscuras = mucho; las celdas translúcidas no tienen medidas (se estiman con las vecinas). Las etiquetas «45 m» dan la altura sobre el suelo a la que se midió el máximo de la celda (con celdas pequeñas, solo en las cinco más cargadas). Cuadrado = despegue, punto = última posición, círculo = máximo absoluto, ✕ = foco estimado y líneas discontinuas = cono del penacho (±2σ). Pasa el ratón por una celda para ver sus datos.</p>
+<p id="empty" class="note" hidden>No hay posiciones GPS en este vuelo: no se puede dibujar el mapa. Comprueba que el GPS tiene fix y que el registro está grabando.</p><div id="body"><div class="mut" id="vdesc"></div><div class="tiles" id="tiles"></div>
+<canvas id="map"></canvas><p class="mut" style="font-size:12px">Cuadrícula de interés ajustada a la traza GPS. Amarillo claro = poco, rojo y granate = mucho; las flechas azules marcan hacia dónde sopla el viento estimado; las celdas translúcidas no tienen medidas (se estiman con las vecinas). Las etiquetas «45 m» dan la altura sobre el suelo a la que se midió el máximo de la celda (con celdas pequeñas, solo en las cinco más cargadas). Cuadrado = despegue, punto = última posición, círculo = máximo absoluto, ✕ = foco estimado y líneas discontinuas = cono del penacho (±2σ). Pasa el ratón por una celda para ver sus datos.</p>
 <h2>Viento</h2><div id="wtxt"></div><h2>Origen del penacho</h2><div id="stxt"></div>
 <div class="g3"><canvas id="hodo"></canvas><canvas id="prof"></canvas><canvas id="side"></canvas></div>
 <h2>Celdas con más concentración</h2><div id="hot"></div>
-<h2>Cómo se ha calculado</h2><div class="note"><p><b>Viento.</b> El GPS da la velocidad respecto al suelo (Vs) y la sonda Pitot la velocidad respecto al aire (TAS, corregida con la densidad del BME280). Como Vs = Vaire + W, en un giro a velocidad constante los vectores Vs dibujan una circunferencia de radio TAS cuyo centro es el viento W (gráfica «Cómo se estima el viento»). Se detectan los giros de más de 150° y se ajusta |Vs − W| = TAS por mínimos cuadrados; con una vuelta completa también se calcula un factor de corrección del Pitot.</p>
+</div><h2>Cómo se ha calculado</h2><div class="note"><p><b>Viento.</b> El GPS da la velocidad respecto al suelo (Vs) y la sonda Pitot la velocidad respecto al aire (TAS, corregida con la densidad del BME280). Como Vs = Vaire + W, en un giro a velocidad constante los vectores Vs dibujan una circunferencia de radio TAS cuyo centro es el viento W (gráfica «Cómo se estima el viento»). Se detectan los giros de más de 150° y se ajusta |Vs − W| = TAS por mínimos cuadrados; con una vuelta completa también se calcula un factor de corrección del Pitot.</p>
 <p><b>Origen.</b> Se resta el fondo (percentil 15) y se prueba una malla de posibles focos a su alrededor y a barlovento, con varias alturas de emisión. Para cada foco se calcula el penacho gaussiano que dejaría el viento estimado (estabilidad C, con reflexión en el suelo) y se ve cuánto se parece a lo medido (R²). Gana el que mejor encaja. La posición a lo largo del viento es lo menos preciso: si el penacho real se abre más o menos que el modelo, el foco sale algo más cerca o más lejos.</p>
 <p><b>Límites.</b> Es una estimación didáctica: supone viento uniforme y un solo foco continuo. Con pocos pasos a través del penacho o con viento racheado el resultado puede alejarse bastante del real.</p></div>
 </main><footer><span>José Luis Guerrero Marín</span><span>DIGITAL-SIM · mapa de contaminación</span></footer><div id="tip" hidden></div>
-<script>"use strict";const DATA=${JSON.stringify({ rows: rr.map(a => { const o = {}; K.forEach((k, i) => { if (a[i] != null) o[k] = a[i]; }); return o; }) }).replace(/</g, '\\u003c')};
+<script>"use strict";const DATA=${JSON.stringify({ rows: compact(R) }).replace(/</g, '\\u003c')};
 const C=(${String(WCORE)})();const DR=(${String(WDRAW)})(C);(${String(WVIEW)})(C,DR,DATA);<\/script></body></html>`; };
 
 /* vista previa dentro del simulador (iframe aislado) con botón de descarga */
@@ -318,8 +354,12 @@ VT.mapOpen = function (App) {
   if (!ov) { ov = document.createElement('div'); ov.id = 'vtmap'; ov.innerHTML = `<div class="vmh"><b>Mapa de contaminación y viento</b><span class="sp"></span><button class="b sm" id="vtmd">⬇ Descargar HTML</button><button class="b sm" id="vtmx" title="Cerrar (Esc)">✕</button></div><iframe sandbox="allow-scripts" title="Mapa de contaminación y viento"></iframe>`; document.body.appendChild(ov);
     ov.querySelector('#vtmx').onclick = () => { ov.hidden = true; }; document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !ov.hidden) ov.hidden = true; }); }
   const d = new Date(), z = (n) => String(n).padStart(2, '0'), name = `mapa_contaminacion_${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}.html`;
-  ov.querySelector('#vtmd').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); };
-  ov.querySelector('iframe').srcdoc = html; ov.hidden = false; };
+  ov.querySelector('#vtmd').onclick = () => { const html = VT.mapHtml(App), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); };
+  const fr = ov.querySelector('iframe'); fr.srcdoc = html; ov.hidden = false;
+  /* mientras está abierta, le pasa los datos nuevos cada 3 s (conserva lo que hayas elegido en los desplegables) */
+  clearInterval(VT._mapTimer); let n = VT.log.rows.length;
+  VT._mapTimer = setInterval(() => { if (ov.hidden) { clearInterval(VT._mapTimer); return; } const R = VT.log.rows; if (R.length === n) return; n = R.length;
+    try { fr.contentWindow.postMessage({ k: 'wdata', rows: compact(R), live: '● actualizándose en vivo' }, '*'); } catch (e) { } }, 3000); };
 
 /* estimación en vivo para el panel de datos (cada 2 s como mucho) */
 const LIVEW = { at: 0, n: -1, w: null };
@@ -374,6 +414,6 @@ VT.surveyModel = function (s, p) {
   const tas = fl ? k.tas : 0, ias = tas * Math.sqrt(rho / 1.225), v = ias, gs = fl ? Math.hypot(k.vx, k.vy) : 0, crs = gs > 0.5 ? ((Math.atan2(k.vx, k.vy) / D) + 360) % 360 : ((k.psi / D) + 360) % 360;
   const n1 = VT.nz(s, 31, 1.2), pm25 = Math.max(0, q.pm25 + 160 * F + n1);
   st.cur = { vk: ias * 3.6, v, alt, h, T, RH: Math.max(0, Math.min(100, q.hum + 4 * F)), co2: q.co2 + 650 * F + VT.nz(s, 37, 6), pm25, pm10: pm25 * 1.35 + 1.5, pm1: pm25 * 0.65, sats: q.sats, hdg: crs, qnh: q.qnh, p: pa, rho, dp: 0.5 * rho * v * v,
-    plume: Math.min(1, F), tf, ph: tf < 0 ? 'Prospección preparada: pulsa «▶ Vuelo»' : fl ? k.ph : 'En tierra, vuelo terminado', fl, lat, lon, gsk: gs * 3.6, fix: 1, ws: S.ws, wd: wd, yaw: ((k.psi / D) + 360) % 360 };
+    plume: Math.min(1, F), tf, ph: tf < 0 ? 'Prospección preparada: pulsa «▶ Vuelo»' : fl ? k.ph : 'En tierra, vuelo terminado', fl, lat, lon, gsk: gs * 3.6, fix: 1, ws: S.ws, wd: wd, tas: tas * 3.6, scn: 'prospeccion', yaw: ((k.psi / D) + 360) % 360 };
   VT.logTick && VT.logTick(s, p); return true; };
 })(typeof window !== 'undefined' ? window : globalThis);

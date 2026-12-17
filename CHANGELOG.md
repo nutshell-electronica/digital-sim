@@ -2,6 +2,12 @@
 
 El mismo historial está dentro del simulador, en **Ayuda → Novedades**.
 
+## Versión 1.5 · Mapa en vivo y viento más fiable (17 de diciembre de 2026, tarde)
+
+- Mapa de contaminación: se actualiza en vivo mientras está abierto y separa los vuelos del registro (reinicios, cambio de escenario o saltos de posición) con un desplegable «Vuelo»; antes los mezclaba y el mapa salía casi vacío.
+- Viento: usa la velocidad y el rumbo sobre el suelo que da el GPS y la velocidad aérea (TAS) del simulador de vuelo, sin depender del reloj del registro; descarta giros que dan un viento más rápido que el dron (como los 163 km/h).
+- Mapa más visual: rampa de color amarillo-naranja-rojo-granate, escala lineal o raíz (para el humo disperso) y flechas azules del viento sobre todo el mapa.
+
 ## Versión 1.4 · Viento y mapa de contaminación del dron (17 de diciembre de 2026)
 
 - Estimación del viento con los giros del dron: GPS (velocidad sobre el suelo) + Pitot (velocidad en el aire); indicador «Viento est.» en el panel de datos.
