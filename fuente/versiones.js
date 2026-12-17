@@ -4,6 +4,9 @@
 (function (root) {
 'use strict';
 const LISTA = [
+  { v: '1.6.2', fecha: '17 de diciembre de 2026 (noche)', titulo: 'Mapa y viento: ya no sale en blanco al reabrirlo', items: [
+    'Mapa y viento: al cerrarlo y volver a abrirlo salía en blanco (sin botones ni nada) en Chrome. Ahora se crea de nuevo cada vez que se abre.',
+    'Mapa y viento: la primera vez que se abría, los gráficos salían estirados hasta que se tocaba un desplegable (al aparecer la barra de desplazamiento cambiaba el ancho). Ahora se redibujan solos cuando cambia el ancho.'] },
   { v: '1.6.1', fecha: '17 de diciembre de 2026 (noche)', titulo: 'El registro en vivo sigue grabando en segundo plano', items: [
     'Con SANT·SIM en vivo, el registro ya no se detiene cuando vuelves a la pestaña del simulador de vuelo: cada muestra se graba al llegar el paquete, aunque esta pestaña esté oculta. Antes el navegador paraba esta pestaña, no se grababa nada y, al volver, el vuelo quedaba partido en dos (el mapa enseñaba un trozo casi vacío).',
     'El registro en vivo usa el tiempo de vuelo de SANT·SIM (una muestra por segundo de vuelo) y ya no se vacía si se reinicia la simulación de la placa; solo «Borrar» lo vacía.',

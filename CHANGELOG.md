@@ -2,6 +2,11 @@
 
 El mismo historial está dentro del simulador, en **Ayuda → Novedades**.
 
+## Versión 1.6.2 · Mapa y viento: ya no sale en blanco al reabrirlo (17 de diciembre de 2026, noche)
+
+- Mapa y viento: al cerrarlo y volver a abrirlo salía en blanco (sin botones ni nada) en Chrome. Ahora se crea de nuevo cada vez que se abre.
+- Mapa y viento: la primera vez que se abría, los gráficos salían estirados hasta que se tocaba un desplegable (al aparecer la barra de desplazamiento cambiaba el ancho). Ahora se redibujan solos cuando cambia el ancho.
+
 ## Versión 1.6.1 · El registro en vivo sigue grabando en segundo plano (17 de diciembre de 2026, noche)
 
 - Con SANT·SIM en vivo, el registro ya no se detiene cuando vuelves a la pestaña del simulador de vuelo: cada muestra se graba al llegar el paquete, aunque esta pestaña esté oculta. Antes el navegador paraba esta pestaña, no se grababa nada y, al volver, el vuelo quedaba partido en dos (el mapa enseñaba un trozo casi vacío).
