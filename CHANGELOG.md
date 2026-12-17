@@ -2,6 +2,11 @@
 
 El mismo historial está dentro del simulador, en **Ayuda → Novedades**.
 
+## Versión 1.6 · Foco lineal para el incendio forestal (17 de diciembre de 2026, noche)
+
+- Mapa de contaminación: nuevo «Tipo de foco» con foco lineal (frente de fuego). Busca el centro, la longitud (100 m a 1 km), la altura del humo y un giro de hasta 30° respecto a la perpendicular al viento, y lo dibuja como una línea con su cono.
+- En «Automático» usa el foco lineal con los vuelos del nuevo escenario «Incendio forestal» de SANT·SIM y el puntual en los demás.
+
 ## Versión 1.5 · Mapa en vivo y viento más fiable (17 de diciembre de 2026, tarde)
 
 - Mapa de contaminación: se actualiza en vivo mientras está abierto y separa los vuelos del registro (reinicios, cambio de escenario o saltos de posición) con un desplegable «Vuelo»; antes los mezclaba y el mapa salía casi vacío.

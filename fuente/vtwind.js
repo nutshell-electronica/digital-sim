@@ -136,26 +136,64 @@ function WCORE() {
   const sig = (d) => [0.11 * d / Math.sqrt(1 + 1e-4 * d), 0.08 * d / Math.sqrt(1 + 2e-4 * d)];
   function plumeG(dx, dy, z, H, ux, uy) { const d = dx * ux + dy * uy; if (d <= 5) return 0; const c = -dx * uy + dy * ux, s = sig(d);
     return Math.exp(-c * c / (2 * s[0] * s[0])) / (s[0] * s[1]) * (Math.exp(-(z - H) * (z - H) / (2 * s[1] * s[1])) + Math.exp(-(z + H) * (z + H) / (2 * s[1] * s[1]))); }
-  function source(G, W, v) {
+  /* datos comunes a las dos búsquedas de foco: muestras en vuelo, exceso sobre el fondo y malla de búsqueda */
+  function srcData(G, W, v) {
     const V = VARS[v]; if (!V || !V.pol) return { ok: false, why: 'El origen solo se estima para contaminantes (partículas y CO₂).' };
     if (!W || !W.ok || W.spd < 0.7) return { ok: false, why: W && W.ok ? 'Viento casi en calma: el penacho no tiene una dirección clara.' : 'Primero hace falta estimar el viento (haz un giro).' };
     const P = G.pts.filter(p => ok(p[v]) && ok(p.z) && p.z > 2); if (P.length < 15) return { ok: false, why: 'Pocas muestras en vuelo.' };
     const S = stats(G, v), bg = S.bg; if (S.max - bg < Math.max(V.thr, 0.25 * Math.abs(bg))) return { ok: false, why: 'No se ve penacho: los valores apenas suben sobre el fondo (' + fx(bg, V.d) + ' ' + V.u + ').' };
     const E = P.map(p => Math.max(0, p[v] - bg)); let ee = 0; E.forEach(e => { ee += e * e; });
     const ux = W.wx / W.spd, uy = W.wy / W.spd; let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; P.forEach(p => { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); });
-    const span = Math.max(x1 - x0, y1 - y0, 200), m = span, X0 = x0 - m, Y0 = y0 - m, N = 40, sx = (x1 - x0 + 2 * m) / N, sy = (y1 - y0 + 2 * m) / N, HS = [0, 10, 25, 50];
+    const span = Math.max(x1 - x0, y1 - y0, 200), m = span, X0 = x0 - m, Y0 = y0 - m, N = 40, sx = (x1 - x0 + 2 * m) / N, sy = (y1 - y0 + 2 * m) / N;
+    return { ok: true, P, E, ee, bg, ux, uy, X0, Y0, N, sx, sy }; }
+  function srcOut(G, A, fine, extra) { let dmax = 0; A.P.forEach(p => { dmax = Math.max(dmax, (p.x - fine.x) * A.ux + (p.y - fine.y) * A.uy); });
+    const ll = toLL(G, fine.x, fine.y), dist = Math.hypot(fine.x, fine.y);
+    return Object.assign({ ok: true, x: fine.x, y: fine.y, H: fine.H, r2: fine.r2, Q: fine.Q, lat: ll.lat, lon: ll.lon, edge: fine.edge, cs: [A.sx, A.sy], ux: A.ux, uy: A.uy, dmax: Math.max(dmax, 100), bg: A.bg, dist, brg: ang(Math.atan2(fine.x, fine.y) / D) }, extra); }
+  function source(G, W, v) {
+    const A = srcData(G, W, v); if (!A.ok) return A;
+    const { P, E, ee, ux, uy, X0, Y0, N, sx, sy } = A, HS = [0, 10, 25, 50];
     const score = (cx, cy, H) => { let eg = 0, gg = 0; for (let i = 0; i < P.length; i++) { const g = plumeG(P[i].x - cx, P[i].y - cy, P[i].z, H, ux, uy); eg += E[i] * g; gg += g * g; } return gg > 0 && eg > 0 ? { r2: eg * eg / (gg * ee), Q: eg / gg } : { r2: 0, Q: 0 }; };
     let best = { r2: -1 }; const cand = [];
     for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const cx = X0 + i * sx, cy = Y0 + j * sy; let b = { r2: -1 }; HS.forEach(H => { const s = score(cx, cy, H); if (s.r2 > b.r2) b = Object.assign(s, { H }); });
       b.x = cx; b.y = cy; b.edge = i === 0 || j === 0 || i === N || j === N; cand.push(b); if (b.r2 > best.r2) best = b; }
     if (best.r2 <= 0.05) return { ok: false, why: 'Los datos no encajan con un penacho que venga de un solo foco.' };
     let fine = best; for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) { const cx = best.x + i * sx / 4, cy = best.y + j * sy / 4; for (let H = Math.max(0, best.H - 15); H <= best.H + 15; H += 5) { const s = score(cx, cy, H); if (s.r2 > fine.r2) fine = Object.assign(s, { H, x: cx, y: cy, edge: best.edge }); } }
-    const zone = cand.filter(c => c.r2 >= fine.r2 - 0.08).map(c => [c.x, c.y]); let dmax = 0; P.forEach(p => { dmax = Math.max(dmax, (p.x - fine.x) * ux + (p.y - fine.y) * uy); });
-    const ll = toLL(G, fine.x, fine.y), dist = Math.hypot(fine.x, fine.y);
-    return { ok: true, x: fine.x, y: fine.y, H: fine.H, r2: fine.r2, Q: fine.Q, lat: ll.lat, lon: ll.lon, edge: fine.edge, zone, cs: [sx, sy], ux, uy, dmax: Math.max(dmax, 100), bg, dist, brg: ang(Math.atan2(fine.x, fine.y) / D) }; }
+    const zone = cand.filter(c => c.r2 >= fine.r2 - 0.08).map(c => [c.x, c.y]);
+    return srcOut(G, A, fine, { kind: 'pt', zone }); }
+  /* foco lineal (frente de fuego): segmento de longitud L, en principio perpendicular al viento, que emite lo mismo por cada metro.
+     Perpendicular al viento tiene solución cerrada (integral del penacho gaussiano a lo largo del segmento → diferencia de funciones error);
+     girado se aproxima sumando 15 focos puntuales repartidos por el segmento. */
+  const erf = (x) => { const t = 1 / (1 + 0.3275911 * Math.abs(x)), y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return x >= 0 ? y : -y; };
+  function lineG(dx, dy, z, H, ux, uy, L) { const d = dx * ux + dy * uy; if (d <= 5) return 0; const c = -dx * uy + dy * ux, s = sig(d), k = Math.SQRT2 * s[0];
+    return 0.5 * (erf((c + L / 2) / k) - erf((c - L / 2) / k)) * Math.sqrt(2 * Math.PI) / s[1] * (Math.exp(-(z - H) * (z - H) / (2 * s[1] * s[1])) + Math.exp(-(z + H) * (z + H) / (2 * s[1] * s[1]))) / L; }
+  function lineRotG(dx, dy, z, H, ux, uy, L, rot) { const tx = -uy * Math.cos(rot) - ux * Math.sin(rot), ty = ux * Math.cos(rot) - uy * Math.sin(rot), K = 15; let g = 0;
+    for (let k = 0; k < K; k++) { const a = (k + 0.5) / K * L - L / 2; g += plumeG(dx - a * tx, dy - a * ty, z, H, ux, uy); } return g * L / K / L; }
+  function sourceLine(G, W, v) {
+    const A = srcData(G, W, v); if (!A.ok) return A;
+    const { E: E0, ee: ee0, ux, uy, X0, Y0, sx, sy } = A, st = Math.max(1, Math.ceil(A.P.length / 450)), P = A.P.filter((p, i) => i % st === 0), E = E0.filter((e, i) => i % st === 0);
+    let ee = 0; E.forEach(e => { ee += e * e; });
+    const sc = (gf) => { let eg = 0, gg = 0; for (let i = 0; i < P.length; i++) { const g = gf(P[i]); eg += E[i] * g; gg += g * g; } return gg > 0 && eg > 0 ? { r2: eg * eg / (gg * ee), Q: eg / gg } : { r2: 0, Q: 0 }; };
+    const score = (cx, cy, H, L) => sc(p => lineG(p.x - cx, p.y - cy, p.z, H, ux, uy, L)), LS = [100, 200, 300, 450, 600, 800, 1000], HS = [0, 20, 40, 60, 90, 130], N = 24, gx = A.sx * A.N / N, gy = A.sy * A.N / N;
+    let best = { r2: -1 }; const cand = [];
+    for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const cx = X0 + i * gx, cy = Y0 + j * gy; let b = { r2: -1 };
+      LS.forEach(L => HS.forEach(H => { const s = score(cx, cy, H, L); if (s.r2 > b.r2) b = Object.assign(s, { H, L }); }));
+      b.x = cx; b.y = cy; b.edge = i === 0 || j === 0 || i === N || j === N; cand.push(b); if (b.r2 > best.r2) best = b; }
+    if (best.r2 <= 0.05) return { ok: false, why: 'Los datos no encajan con un penacho que venga de un frente.' };
+    /* refinado en tres pasadas cada vez más finas: posición, longitud y altura a la vez (altura y distancia se compensan entre sí) */
+    /* se refinan los cuatro mejores candidatos de la malla (la altura y la distancia se compensan y hay máximos locales), en tres pasadas cada vez más finas */
+    const top = cand.slice().sort((a, b) => b.r2 - a.r2).slice(0, 4);
+    let fine = best; top.forEach(c1 => { let f1 = c1; [4, 8, 16].forEach(q => { const c0 = f1; for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { const cx = c0.x + i * gx / q, cy = c0.y + j * gy / q;
+      [0.85, 1, 1.18].forEach(f => { const L = c0.L * f; for (let H = Math.max(0, c0.H - 120 / q); H <= c0.H + 120 / q; H += 40 / q) { const s = score(cx, cy, H, L); if (s.r2 > f1.r2) f1 = Object.assign(s, { H, L, x: cx, y: cy, edge: c1.edge }); } }); } });
+      if (f1.r2 > fine.r2) fine = f1; });
+    fine.rot = 0; if (fine.L >= 150) [-30, -20, -10, 10, 20, 30].forEach(r => { const s = sc(p => lineRotG(p.x - fine.x, p.y - fine.y, p.z, fine.H, ux, uy, fine.L, r * D)); if (s.r2 > fine.r2 + 0.005) fine = Object.assign({}, fine, s, { rot: r }); });
+    const rr = fine.rot * D, tx = -uy * Math.cos(rr) - ux * Math.sin(rr), ty = ux * Math.cos(rr) - uy * Math.sin(rr), h = fine.L / 2;
+    const zone = cand.filter(c => c.r2 >= fine.r2 - 0.08).map(c => [c.x, c.y]), ends = [[fine.x - h * tx, fine.y - h * ty], [fine.x + h * tx, fine.y + h * ty]];
+    return srcOut(G, A, fine, { kind: 'line', L: fine.L, rot: fine.rot, ends, tx, ty, zone, cs: [gx, gy], orient: ang(Math.atan2(tx, ty) / D) }); }
+  /* tipo de foco: 'pt' (chimenea), 'line' (frente de fuego) o 'auto' (lineal si el vuelo es del escenario «incendio» de SANT·SIM, puntual en los demás) */
+  function sourceAuto(G, W, v, mode, scn) { return (mode === 'line' || (mode !== 'pt' && /incendio/.test(scn || ''))) ? sourceLine(G, W, v) : source(G, W, v); }
   /* celdas más cargadas */
   function hot(G, gr, n) { return gr.C.filter(c => c && !c.est).sort((a, b) => b.v - a.v).slice(0, n || 8).map(c => { const cx = gr.x0 + (c.i + 0.5) * gr.cell, cy = gr.y0 + (c.j + 0.5) * gr.cell; return Object.assign({ cx, cy }, toLL(G, cx, cy), c); }); }
-  return { VARS, ORDER, fx, ang, rumbo, flights, pickFlight, prep, wind, frame, bands, grid, profile, stats, source, hot, toLL, sig, ok }; }
+  return { VARS, ORDER, fx, ang, rumbo, flights, pickFlight, prep, wind, frame, bands, grid, profile, stats, source, sourceLine, sourceAuto, hot, toLL, sig, ok }; }
 
 /* =================================== dibujo (canvas) =================================== */
 function WDRAW(C) {
@@ -173,7 +211,7 @@ function WDRAW(C) {
     o = o || {}; const { g, W, H } = setup(cv, o), V = C.VARS[gr ? gr.v : 'pm25']; title(g, o.title || 'Mapa');
     if (!gr || !G.pts.length) { empty(g, W, H, 'sin traza GPS todavía'); return null; }
     let x0 = gr.x0, x1 = gr.x0 + gr.nx * gr.cell, y0 = gr.y0, y1 = gr.y0 + gr.ny * gr.cell; const S = o.src && o.src.ok ? o.src : null;
-    if (S) { x0 = Math.min(x0, S.x - gr.cell); x1 = Math.max(x1, S.x + gr.cell); y0 = Math.min(y0, S.y - gr.cell); y1 = Math.max(y1, S.y + gr.cell); }
+    if (S) (S.ends || [[S.x, S.y]]).forEach(e => { x0 = Math.min(x0, e[0] - gr.cell); x1 = Math.max(x1, e[0] + gr.cell); y0 = Math.min(y0, e[1] - gr.cell); y1 = Math.max(y1, e[1] + gr.cell); });
     const top = 22, bot = o.legend === false ? 8 : 30, m = 10, sc = Math.min((W - 2 * m) / (x1 - x0), (H - top - bot) / (y1 - y0)), ox = (W - (x1 - x0) * sc) / 2 - x0 * sc, oy = top + ((H - top - bot) + (y1 - y0) * sc) / 2 + y0 * sc;
     const X = (x) => ox + x * sc, Y = (y) => oy - y * sc, span = Math.max(1e-9, gr.hi - gr.lo), tv = (v) => o.sqrt ? Math.sqrt(Math.max(0, (v - gr.lo) / span)) : (v - gr.lo) / span;
     /* zona probable del foco */
@@ -193,7 +231,11 @@ function WDRAW(C) {
     if (o.track !== false) { g.strokeStyle = 'rgba(31,36,33,.55)'; g.lineWidth = 1; g.beginPath(); G.pts.forEach((p, i) => { if (i) g.lineTo(X(p.x), Y(p.y)); else g.moveTo(X(p.x), Y(p.y)); }); g.stroke();
       const p0 = G.pts[0], pn = G.pts[G.pts.length - 1]; g.strokeStyle = INK; g.strokeRect(X(p0.x) - 3, Y(p0.y) - 3, 6, 6); g.fillStyle = INK; g.beginPath(); g.arc(X(pn.x), Y(pn.y), 3.5, 0, 7); g.fill(); }
     /* foco y cono */
-    if (S && o.cone !== false) { const d = S.dmax, n = 24; g.setLineDash([5, 4]); g.strokeStyle = INK; g.lineWidth = 1.2;
+    if (S && o.cone !== false && S.kind === 'line') { const d = S.dmax, n = 24, E = S.ends; g.setLineDash([5, 4]); g.strokeStyle = INK; g.lineWidth = 1.2;
+      [[-1, E[0]], [1, E[1]]].forEach(q => { const sd = q[0], b = q[1]; g.beginPath(); for (let k = 0; k <= n; k++) { const dd = d * k / n, w = 2 * C.sig(Math.max(dd, 1))[0] * sd, x = b[0] + S.ux * dd - S.uy * w, y = b[1] + S.uy * dd + S.ux * w; if (k) g.lineTo(X(x), Y(y)); else g.moveTo(X(x), Y(y)); } g.stroke(); });
+      g.setLineDash([]); g.lineCap = 'round'; g.strokeStyle = BG; g.lineWidth = 9; g.beginPath(); g.moveTo(X(E[0][0]), Y(E[0][1])); g.lineTo(X(E[1][0]), Y(E[1][1])); g.stroke();
+      g.strokeStyle = AC; g.lineWidth = 5; g.stroke(); g.lineCap = 'butt'; g.fillStyle = INK; g.font = 'bold 11px Arial'; g.textAlign = 'left'; const ex = E[1][0] > E[0][0] ? E[1] : E[0]; g.fillText('frente estimado', X(ex[0]) + 8, Y(ex[1]) - 8); g.font = '11px Arial'; }
+    else if (S && o.cone !== false) { const d = S.dmax, n = 24; g.setLineDash([5, 4]); g.strokeStyle = INK; g.lineWidth = 1.2;
       [-1, 1].forEach(sd => { g.beginPath(); for (let k = 0; k <= n; k++) { const dd = d * k / n, w = 2 * C.sig(Math.max(dd, 1))[0] * sd, x = S.x + S.ux * dd - S.uy * w, y = S.y + S.uy * dd + S.ux * w; if (k) g.lineTo(X(x), Y(y)); else g.moveTo(X(x), Y(y)); } g.stroke(); });
       g.setLineDash([]); g.strokeStyle = BG; g.lineWidth = 4; g.beginPath(); g.moveTo(X(S.x) - 6, Y(S.y) - 6); g.lineTo(X(S.x) + 6, Y(S.y) + 6); g.moveTo(X(S.x) + 6, Y(S.y) - 6); g.lineTo(X(S.x) - 6, Y(S.y) + 6); g.stroke();
       g.strokeStyle = INK; g.lineWidth = 2; g.stroke(); g.fillStyle = INK; g.font = 'bold 11px Arial'; g.textAlign = 'left'; g.fillText('foco estimado', X(S.x) + 9, Y(S.y) - 8); g.font = '11px Arial'; }
@@ -247,7 +289,7 @@ function WDRAW(C) {
     g.strokeStyle = GR; g.fillStyle = T2; g.lineWidth = 1; g.font = '10px Arial'; g.textAlign = 'right'; for (let i = 0; i <= 3; i++) { const z = zm * i / 3; g.beginPath(); g.moveTo(ml, Y(z)); g.lineTo(W - mr, Y(z)); g.stroke(); g.fillText(Math.round(z) + ' m', ml - 4, Y(z)); }
     g.textAlign = 'center'; for (let i = 0; i <= 4; i++) { const d = d0 + (d1 - d0) * i / 4; g.fillText(Math.round(d) + ' m', X(d), H - 9); }
     P.sort((a, b) => a.v - b.v).forEach(p => { g.fillStyle = ramp((p.v - lo) / Math.max(1e-9, hi - lo)); g.beginPath(); g.arc(X(p.d), Y(p.z), 3.2, 0, 7); g.fill(); });
-    if (S && S.ok) { g.strokeStyle = INK; g.lineWidth = 2; const x = X(0), y = Y(S.H); g.beginPath(); g.moveTo(x - 5, y - 5); g.lineTo(x + 5, y + 5); g.moveTo(x + 5, y - 5); g.lineTo(x - 5, y + 5); g.stroke(); g.fillStyle = INK; g.textAlign = 'left'; g.fillText('foco', x + 8, y - 6); }
+    if (S && S.ok) { g.strokeStyle = INK; g.lineWidth = 2; const x = X(0), y = Y(S.H); g.beginPath(); g.moveTo(x - 5, y - 5); g.lineTo(x + 5, y + 5); g.moveTo(x + 5, y - 5); g.lineTo(x - 5, y + 5); g.stroke(); g.fillStyle = INK; g.textAlign = 'left'; g.fillText(S.kind === 'line' ? 'frente' : 'foco', x + 8, y - 6); }
     g.fillStyle = T2; g.textAlign = 'right'; g.fillText('→ hacia donde sopla el viento', W - mr, mt - 6); }
   return { map, hodo, prof, side, ramp }; }
 
@@ -257,7 +299,7 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&
 /* =================================== página exportada =================================== */
 function WVIEW(C, DR, DATA) {
   const $ = (s) => document.querySelector(s), fx = C.fx, V = C.VARS; let G, Wd, SRC, BD, FL = [], rowsAll = [];
-  const st = { scale: 'lin', v: 'pm25', band: '', cell: 0, agg: 'mean', fill: true, track: true, cone: true, zlab: true, fl: -1, follow: true };
+  const st = { scale: 'lin', v: 'pm25', band: '', cell: 0, agg: 'mean', fill: true, track: true, cone: true, zlab: true, fl: -1, follow: true, sk: 'auto' };
   const sel = (id, opts, val) => { const s = $(id); s.innerHTML = opts.map(o => `<option value="${o[0]}"${String(o[0]) === String(val) ? ' selected' : ''}>${o[1]}</option>`).join(''); };
   /* carga (o recarga en vivo) los datos: separa los vuelos y analiza el elegido */
   function load(rows) {
@@ -272,7 +314,8 @@ function WVIEW(C, DR, DATA) {
     sel('#fz', [['', 'Todas las alturas']].concat(BD.B.map(b => [b.z0 + '-' + b.z1, `De ${b.z0} a ${b.z1} m sobre el suelo (${b.n} muestras)`])), st.band);
     $('#nrows').textContent = `${rowsAll.length} muestras (1 por segundo)` + (FL.length > 1 ? ` en ${FL.length} vuelos` : ''); }
   sel('#fc', [[0, 'Automático']].concat([10, 20, 25, 50, 100].map(c => [c, c + ' m'])), 0); sel('#fa', [['mean', 'Media de la celda'], ['max', 'Máximo de la celda']], 'mean'); sel('#fs', [['lin', 'Lineal (resalta los focos)'], ['sqrt', 'Raíz (resalta el humo disperso)']], 'lin');
-  const srcOf = (v) => (v in SRC) ? SRC[v] : (SRC[v] = C.source(G, Wd, v));
+  const srcOf = (v) => (v in SRC) ? SRC[v] : (SRC[v] = C.sourceAuto(G, Wd, v, st.sk, FL[st.fl] && FL[st.fl].scn));
+  sel('#fsk', [['auto', 'Automático (lineal en el incendio)'], ['pt', 'Puntual (chimenea)'], ['line', 'Lineal (frente de fuego)']], 'auto');
   let hov = null, GRID = null;
   function render() {
     $('#empty').hidden = G.pts.length > 1; $('#body').hidden = G.pts.length < 2; if (G.pts.length < 2) return;
@@ -284,7 +327,7 @@ function WVIEW(C, DR, DATA) {
       tile('Máximo', fx(S.max, Vv.d), `${Vv.u} · a ${fx(S.top.z, 0)} m de altura`) + tile('Fondo', fx(S.bg, Vv.d), Vv.u + ' (percentil 15)') + tile('Media en vuelo', fx(S.mean, Vv.d), Vv.u) +
       (Vv.lim ? tile('Por encima de ' + Vv.lim, S.over, `muestras de ${S.n} (${fx(100 * S.over / S.n, 0)} %)`) : '') +
       tile('Viento estimado', Wd.ok ? fx(Wd.spd * 3.6, 0) + ' km/h' : '—', Wd.ok ? `del ${Wd.rumbo} (${fx(Wd.dir, 0)}°)` : 'gira para estimarlo') +
-      tile('Foco estimado', src.ok ? fx(src.dist, 0) + ' m' : '—', src.ok ? `al ${C.rumbo(src.brg)} del despegue` : (Vv.pol ? 'no determinado' : 'no aplica'));
+      tile(src.kind === 'line' ? 'Frente estimado' : 'Foco estimado', src.ok ? fx(src.dist, 0) + ' m' : '—', src.ok ? `al ${C.rumbo(src.brg)} del despegue` + (src.kind === 'line' ? ` · ${fx(src.L, 0)} m de largo` : '') : (Vv.pol ? 'no determinado' : 'no aplica'));
     const cv = $('#map'), w = cv.clientWidth, h = Math.max(360, Math.min(640, Math.round(w * 0.72)));
     cv.style.height = h + 'px';
     const tr = DR.map(cv, G, GRID, { w, h, sqrt: st.scale === 'sqrt', wind: Wd, src: st.cone ? src : null, track: st.track, cone: st.cone, zlab: st.zlab, top: S && S.top, title: `${Vv.l} (${st.agg === 'max' ? 'máximo' : 'media'} por celda, ${Vv.u})` }); hov = tr;
@@ -294,7 +337,8 @@ function WVIEW(C, DR, DATA) {
     $('#wtxt').innerHTML = Wd.ok ? `<p><b>${fx(Wd.spd, 1)} m/s (${fx(Wd.spd * 3.6, 0)} km/h) del ${Wd.rumbo} (${fx(Wd.dir, 0)}°)</b>, es decir, sopla hacia el ${C.rumbo(Wd.to)}. Método: ${Wd.method}${Wd.sd != null ? ` · dispersión entre giros ±${fx(Wd.sd, 1)} m/s` : ''} · error de ajuste ${fx(Wd.rms, 2)} m/s${Wd.k && Math.abs(Wd.k - 1) > 0.03 ? ` · el Pitot parece medir un ${fx(Math.abs(Wd.k - 1) * 100, 0)} % ${Wd.k > 1 ? 'de menos' : 'de más'}` : ''}.${Wd.weak ? ' <b>Estimación débil:</b> no hubo un giro claro; haz una vuelta completa para mejorarla.' : ''}</p>${real}` +
       (Wd.turns.length ? `<table><tr><th>Giro</th><th>Tiempo</th><th>Altura media</th><th>Rumbos cubiertos</th><th>Viento</th><th>Error</th></tr>${Wd.turns.map((t, i) => `<tr><td>${i + 1}</td><td>${fx(t.t0 - G.pts[0].t, 0)}–${fx(t.t1 - G.pts[0].t, 0)} s</td><td>${fx(t.z, 0)} m</td><td>${fx(t.cov, 0)}°</td><td>${fx(t.spd * 3.6, 0)} km/h del ${t.rumbo} (${fx(t.dir, 0)}°)</td><td>${fx(t.rms, 2)} m/s</td></tr>`).join('')}</table>` : '')
       : `<p>${Wd.why}</p>${real}`;
-    $('#stxt').innerHTML = src.ok ? `<p><b>Foco probable en ${fx(src.lat, 5)}°, ${fx(src.lon, 5)}°</b> (a ${fx(src.dist, 0)} m al ${C.rumbo(src.brg)} del punto de despegue), emitiendo a unos ${fx(src.H, 0)} m de altura. Encaje del modelo con las medidas: R² = ${fx(src.r2, 2)}${src.r2 < 0.5 ? ' (bajo: tómalo con cautela)' : ''}. La zona sombreada del mapa reúne los focos que encajan casi igual de bien.${src.edge ? ' <b>Ojo:</b> el mejor foco queda en el borde de la zona buscada; puede estar aún más a barlovento: vuela más hacia el ' + C.rumbo(Wd.dir) + '.' : ''}</p>`
+    $('#stxt').innerHTML = src.ok && src.kind === 'line' ? `<p><b>Frente probable de unos ${fx(src.L, 0)} m</b>, centrado en ${fx(src.lat, 5)}°, ${fx(src.lon, 5)}° (a ${fx(src.dist, 0)} m al ${C.rumbo(src.brg)} del punto de despegue), orientado ${C.rumbo(src.orient)}–${C.rumbo(src.orient + 180)}${src.rot ? ` (girado ${fx(Math.abs(src.rot), 0)}° respecto a la perpendicular al viento)` : ', perpendicular al viento'} y con el humo saliendo a unos ${fx(src.H, 0)} m de altura. Encaje del modelo con las medidas: R² = ${fx(src.r2, 2)}${src.r2 < 0.5 ? ' (bajo: tómalo con cautela)' : ''}. La zona sombreada reúne los centros del frente que encajan casi igual de bien.${src.edge ? ' <b>Ojo:</b> el mejor frente queda en el borde de la zona buscada; puede estar aún más a barlovento: vuela más hacia el ' + C.rumbo(Wd.dir) + '.' : ''}</p>`
+      : src.ok ? `<p><b>Foco probable en ${fx(src.lat, 5)}°, ${fx(src.lon, 5)}°</b> (a ${fx(src.dist, 0)} m al ${C.rumbo(src.brg)} del punto de despegue), emitiendo a unos ${fx(src.H, 0)} m de altura. Encaje del modelo con las medidas: R² = ${fx(src.r2, 2)}${src.r2 < 0.5 ? ' (bajo: tómalo con cautela)' : ''}. La zona sombreada del mapa reúne los focos que encajan casi igual de bien.${src.edge ? ' <b>Ojo:</b> el mejor foco queda en el borde de la zona buscada; puede estar aún más a barlovento: vuela más hacia el ' + C.rumbo(Wd.dir) + '.' : ''}</p>`
       : `<p>${src.why}</p>`;
     /* celdas más cargadas */
     const H8 = GRID ? C.hot(G, GRID, 8) : [];
@@ -305,7 +349,7 @@ function WVIEW(C, DR, DATA) {
     tip.innerHTML = c.est ? `<b>${fx(c.v, Vv.d)} ${Vv.u}</b><br>estimado (sin medidas en la celda)` : `<b>${fx(c.v, Vv.d)} ${Vv.u}</b> (${st.agg === 'max' ? 'máximo' : 'media'})<br>${c.n} muestras · máx. ${fx(c.max, Vv.d)} a ${fx(c.zmax, 0)} m<br>${fx(ll.lat, 5)}°, ${fx(ll.lon, 5)}°`;
     tip.hidden = false; tip.style.left = (e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; }); $('#map').addEventListener('mouseleave', () => { tip.hidden = true; });
   $('#ffl').onchange = (e) => { st.fl = +e.target.value; st.follow = st.fl === C.pickFlight(FL); load(rowsAll); render(); };
-  $('#fv').onchange = (e) => { st.v = e.target.value; render(); }; $('#fz').onchange = (e) => { st.band = e.target.value; render(); }; $('#fc').onchange = (e) => { st.cell = +e.target.value; render(); }; $('#fa').onchange = (e) => { st.agg = e.target.value; render(); }; $('#fs').onchange = (e) => { st.scale = e.target.value; render(); };
+  $('#fv').onchange = (e) => { st.v = e.target.value; render(); }; $('#fz').onchange = (e) => { st.band = e.target.value; render(); }; $('#fc').onchange = (e) => { st.cell = +e.target.value; render(); }; $('#fa').onchange = (e) => { st.agg = e.target.value; render(); }; $('#fs').onchange = (e) => { st.scale = e.target.value; render(); }; $('#fsk').onchange = (e) => { st.sk = e.target.value; SRC = {}; render(); };
   [['#ff', 'fill'], ['#ft', 'track'], ['#fk', 'cone'], ['#fl', 'zlab']].forEach(x => { $(x[0]).checked = st[x[1]]; $(x[0]).onchange = (e) => { st[x[1]] = e.target.checked; render(); }; });
   let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 150); });
   /* datos nuevos mientras la página está abierta dentro del simulador */
@@ -333,16 +377,17 @@ VT.mapHtml = function (App, rows) {
   return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mapa de contaminación y viento · DIGITAL-SIM</title><style>${CSS}</style></head><body>
 <header>${av}<div><div class="who">José Luis Guerrero Marín</div><div class="sub">DIGITAL-SIM · Equipos Microprogramables</div></div></header>
 <main><h1>Mapa de contaminación y viento</h1><div class="mut">${esc(fecha)} · datos: ${esc(origin)} · <span id="nrows"></span> <b id="live" class="lv"></b></div>
-<div class="bar"><label>Vuelo<select id="ffl"></select></label><label>Objeto de estudio<select id="fv"></select></label><label>Capa de altura<select id="fz"></select></label><label>Valor de la celda<select id="fa"></select></label><label>Tamaño de celda<select id="fc"></select></label><label>Escala de color<select id="fs"></select></label>
+<div class="bar"><label>Vuelo<select id="ffl"></select></label><label>Objeto de estudio<select id="fv"></select></label><label>Capa de altura<select id="fz"></select></label><label>Valor de la celda<select id="fa"></select></label><label>Tamaño de celda<select id="fc"></select></label><label>Escala de color<select id="fs"></select></label><label>Tipo de foco<select id="fsk"></select></label>
 <label class="ck"><input type="checkbox" id="ff"> Rellenar huecos</label><label class="ck"><input type="checkbox" id="ft"> Traza</label><label class="ck"><input type="checkbox" id="fk"> Foco y cono</label><label class="ck"><input type="checkbox" id="fl"> Altura del máximo</label></div>
 <p id="empty" class="note" hidden>No hay posiciones GPS en este vuelo: no se puede dibujar el mapa. Comprueba que el GPS tiene fix y que el registro está grabando.</p><div id="body"><div class="mut" id="vdesc"></div><div class="tiles" id="tiles"></div>
-<canvas id="map"></canvas><p class="mut" style="font-size:12px">Cuadrícula de interés ajustada a la traza GPS. Amarillo claro = poco, rojo y granate = mucho; las flechas azules marcan hacia dónde sopla el viento estimado; las celdas translúcidas no tienen medidas (se estiman con las vecinas). Las etiquetas «45 m» dan la altura sobre el suelo a la que se midió el máximo de la celda (con celdas pequeñas, solo en las cinco más cargadas). Cuadrado = despegue, punto = última posición, círculo = máximo absoluto, ✕ = foco estimado y líneas discontinuas = cono del penacho (±2σ). Pasa el ratón por una celda para ver sus datos.</p>
+<canvas id="map"></canvas><p class="mut" style="font-size:12px">Cuadrícula de interés ajustada a la traza GPS. Amarillo claro = poco, rojo y granate = mucho; las flechas azules marcan hacia dónde sopla el viento estimado; las celdas translúcidas no tienen medidas (se estiman con las vecinas). Las etiquetas «45 m» dan la altura sobre el suelo a la que se midió el máximo de la celda (con celdas pequeñas, solo en las cinco más cargadas). Cuadrado = despegue, punto = última posición, círculo = máximo absoluto, ✕ = foco estimado (o línea terracota = frente estimado, en el incendio) y líneas discontinuas = cono del penacho (±2σ). Pasa el ratón por una celda para ver sus datos.</p>
 <h2>Viento</h2><div id="wtxt"></div><h2>Origen del penacho</h2><div id="stxt"></div>
 <div class="g3"><canvas id="hodo"></canvas><canvas id="prof"></canvas><canvas id="side"></canvas></div>
 <h2>Celdas con más concentración</h2><div id="hot"></div>
 </div><h2>Cómo se ha calculado</h2><div class="note"><p><b>Viento.</b> El GPS da la velocidad respecto al suelo (Vs) y la sonda Pitot la velocidad respecto al aire (TAS, corregida con la densidad del BME280). Como Vs = Vaire + W, en un giro a velocidad constante los vectores Vs dibujan una circunferencia de radio TAS cuyo centro es el viento W (gráfica «Cómo se estima el viento»). Se detectan los giros de más de 150° y se ajusta |Vs − W| = TAS por mínimos cuadrados; con una vuelta completa también se calcula un factor de corrección del Pitot.</p>
 <p><b>Origen.</b> Se resta el fondo (percentil 15) y se prueba una malla de posibles focos a su alrededor y a barlovento, con varias alturas de emisión. Para cada foco se calcula el penacho gaussiano que dejaría el viento estimado (estabilidad C, con reflexión en el suelo) y se ve cuánto se parece a lo medido (R²). Gana el que mejor encaja. La posición a lo largo del viento es lo menos preciso: si el penacho real se abre más o menos que el modelo, el foco sale algo más cerca o más lejos.</p>
-<p><b>Límites.</b> Es una estimación didáctica: supone viento uniforme y un solo foco continuo. Con pocos pasos a través del penacho o con viento racheado el resultado puede alejarse bastante del real.</p></div>
+<p><b>Frente de fuego (foco lineal).</b> En un incendio el humo no sale de un punto sino de una línea de llamas. Se prueba entonces un segmento perpendicular al viento que emite lo mismo en cada metro: su penacho es la suma de los penachos de todos sus puntos (en el modelo, una diferencia de funciones error). Se buscan a la vez el centro, la longitud (de 100 m a 1 km) y la altura del humo, y al final se prueba a girarlo hasta 30°. Con «Tipo de foco» en «Automático» se usa el lineal en el escenario «Incendio forestal» de SANT·SIM y el puntual en los demás.</p>
+<p><b>Límites.</b> Es una estimación didáctica: supone viento uniforme y un solo foco continuo (un punto o un frente recto). Con pocos pasos a través del penacho o con viento racheado el resultado puede alejarse bastante del real.</p></div>
 </main><footer><span>José Luis Guerrero Marín</span><span>DIGITAL-SIM · mapa de contaminación</span></footer><div id="tip" hidden></div>
 <script>"use strict";const DATA=${JSON.stringify({ rows: compact(R) }).replace(/</g, '\\u003c')};
 const C=(${String(WCORE)})();const DR=(${String(WDRAW)})(C);(${String(WVIEW)})(C,DR,DATA);<\/script></body></html>`; };
