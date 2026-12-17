@@ -6534,8 +6534,8 @@ PMS pms(Serial1);
 PMS::DATA pm;
 TinyGPSPlus gps;
 ` + MAV_CORE.replace(/^\/\/ MAVLink 2[^\n]*\n/, '// --- MAVLink 2 ---\n') + `
-float cero = 0, co2 = 0, tc = 0, hum = 0, pres = 0, ias = 0;
-int pm25 = 0;
+float cero = 0, co2 = 0, tc = 0, hum = 0, pres = 0, ias = 0, p0 = 0;
+int pm1 = 0, pm25 = 0, pm10 = 0;
 unsigned long t1 = 0, t2 = 0;
 float leerPa() {
   Wire.requestFrom(0x28, 4);
@@ -6557,16 +6557,18 @@ void setup() {
   MAV.begin(57600, SERIAL_8N1, 4, 5);
   SPI.begin(12, 13, 11, 10);
   bool sd = SD.begin(10);
-  if (sd) { File f = SD.open("/vuelo.csv", FILE_WRITE); f.print("t_s,ias_kmh,alt_m,temp_C,pres_hPa,co2_ppm,pm25,sat,lat,lon\\r\\n"); f.close(); }
+  // mismas columnas que lee «Cargar CSV» de Mapa y viento (docs/FORMATO_CSV.md)
+  if (sd) { File f = SD.open("/vuelo.csv", FILE_WRITE); f.print("t,lat,lon,alt,agl,ias,gs,hdg,T,RH,p,co2,pm1,pm25,pm10,sats,fix\\r\\n"); f.close(); }
   Serial.println(sd ? "pod listo" : "pod listo (SIN tarjeta SD)");
   delay(200);
   float s = 0;
   for (int i = 0; i < 20; i++) { s += leerPa(); delay(10); }
   cero = s / 20;                                   // offset del Pitot en reposo
+  p0 = bme.readPressure() / 100.0;                 // presión en el suelo: altura con el barómetro
 }
 void loop() {
   while (Serial2.available()) gps.encode(Serial2.read());
-  if (pms.read(pm)) pm25 = pm.PM_AE_UG_2_5;
+  if (pms.read(pm)) { pm1 = pm.PM_AE_UG_1_0; pm25 = pm.PM_AE_UG_2_5; pm10 = pm.PM_AE_UG_10_0; }
   bool listo = false;
   scd.getDataReadyStatus(listo);
   if (listo) { uint16_t c; float t, h; scd.readMeasurement(c, t, h); co2 = c; }
@@ -6586,8 +6588,10 @@ void loop() {
     mavNamedFloat("TEMP", tc);
     File f = SD.open("/vuelo.csv", FILE_APPEND);
     if (f) {
-      f.printf("%.0f,%.1f,%.0f,%.1f,%.1f,%.0f,%d,%d,%.5f,%.5f\\r\\n", millis() / 1000.0, ias, gps.altitude.meters(), tc, pres, co2, pm25,
-               gps.satellites.value(), gps.location.lat(), gps.location.lng());
+      float agl = 44330.0 * (1.0 - pow(pres / p0, 0.1903));
+      int fix = gps.location.isValid() ? 1 : 0;
+      f.printf("%.1f,%.6f,%.6f,%.1f,%.1f,%.1f,%.1f,%.0f,%.1f,%.0f,%.1f,%.0f,%d,%d,%d,%d,%d\\r\\n", millis() / 1000.0, gps.location.lat(), gps.location.lng(),
+               gps.altitude.meters(), agl, ias, gps.speed.kmph(), gps.course.deg(), tc, hum, pres, co2, pm1, pm25, pm10, gps.satellites.value(), fix);
       f.close();
     }
     Serial.printf("IAS=%.0f km/h  alt=%.0f m  CO2=%.0f  PM2.5=%d  sat=%d  T=%.1f\\n", ias, gps.altitude.meters(), co2, pm25, gps.satellites.value(), tc);
@@ -6685,7 +6689,7 @@ VT.liveModel = function (s, p) {
   VT.logTick(s, p); return true; };
 
 /* ---------- registrador (1 muestra por segundo de simulación) ---------- */
-const LOG = VT.log = { rec: true, rows: [], prev: [], lastT: -1e9, t0: null, lastTv: null, tb: 0 };
+const LOG = VT.log = { rec: true, rows: [], prev: [], lastT: -1e9, t0: null, lastTv: null, tb: 0, file: '' };
 const COLS = [['t', 't (s)', 1], ['tv', 't vuelo (s)', 1], ['ph', 'fase', 0], ['lat', 'latitud (°)', 6], ['lon', 'longitud (°)', 6], ['alt', 'altitud (m)', 1], ['agl', 'altura s/suelo (m)', 1], ['ias', 'IAS (km/h)', 1], ['gs', 'vel. suelo (km/h)', 1], ['hdg', 'rumbo (°)', 0],
   ['pit', 'cabeceo (°)', 1], ['rol', 'alabeo (°)', 1], ['T', 'T (°C)', 1], ['RH', 'HR (%)', 0], ['p', 'P (hPa)', 1], ['co2', 'CO₂ (ppm)', 0], ['pm1', 'PM1 (µg/m³)', 1], ['pm25', 'PM2,5 (µg/m³)', 1], ['pm10', 'PM10 (µg/m³)', 1], ['sats', 'satélites', 0], ['fix', 'fix GPS', 0], ['bat', 'batería (%)', 0], ['bv', 'batería (V)', 1], ['bi', 'corriente (A)', 1], ['ws', 'viento (m/s)', 1], ['wd', 'viento de (°)', 0]];
 VT.logCols = COLS;
@@ -6780,7 +6784,7 @@ async function pdfReport(App) {
   T(M + 38, y + 19, 'José Luis Guerrero Marín', 11, { f: 'F2' }); y += 62;
   T(M, y, 'DIGITAL-SIM · EQUIPOS MICROPROGRAMABLES', 7.5, { c: T2 }); y += 30;
   T(M, y, 'Informe de vuelo y toma de datos', 24, { f: 'F2' }); y += 20;
-  T(M, y, `${now.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })} · ${now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })} · origen de los datos: ${live ? 'SANT·SIM en vivo' : 'vuelo de ejemplo del simulador digital'}`, 9, { c: T2 }); y += 8;
+  T(M, y, `${now.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })} · ${now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })} · origen de los datos: ${LOG.file ? 'archivo ' + LOG.file : live ? 'SANT·SIM en vivo' : 'vuelo de ejemplo del simulador digital'}`, 9, { c: T2 }); y += 8;
   /* resumen */
   const MM = (o, u, d) => o ? `${fx(o.min, d)} ... ${fx(o.max, d)} ${u}` : '-';
   const kv = [['Duración registrada', S.n ? `${fx(S.dur, 0)} s (${S.n} muestras, 1 por segundo)` : '-'], ['Distancia recorrida (GPS)', S.dist ? fx(S.dist / 1000, 2) + ' km' : '-'], ['Altura sobre el suelo', MM(S.agl, 'm', 0)], ['Velocidad aerodinámica', MM(S.ias, 'km/h', 0)],
@@ -6830,14 +6834,17 @@ VT.panelInit = function (App) {
   if (P.el) return; const hx = document.querySelector('#hsx'); if (!hx) return;
   const btn = document.createElement('button'); btn.className = 'b sm'; btn.id = 'hdat'; btn.hidden = true; btn.textContent = '▤ Datos'; btn.title = 'Panel gráfico con los datos recogidos durante el vuelo'; hx.insertAdjacentElement('afterend', btn);
   const el = P.el = document.createElement('div'); el.id = 'vtp'; el.hidden = true;
-  el.innerHTML = `<div class="vh"><b>Datos del vuelo</b><span class="vs" id="vts"></span><span class="sp"></span><button class="b sm" id="vtr" title="Pausa o reanuda el registro">● Grabando</button><button class="b sm" id="vtc">Borrar</button><button class="b sm" id="vtv">⬇ CSV</button><button class="b sm" id="vth">⬇ Informe PDF</button><button class="b sm" id="vtw" title="Viento estimado con los giros y mapa 2D de contaminación por alturas (página HTML)">🗺 Mapa y viento</button><span class="vm"><button class="b sm" id="vtd">⬇ SD ▾</button><div id="vtm" hidden></div></span><button class="b sm" id="vtn" title="Contraer">▁</button><button class="b sm" id="vtx" title="Cerrar">✕</button></div>
+  el.innerHTML = `<div class="vh"><b>Datos del vuelo</b><span class="vs" id="vts"></span><span class="sp"></span><button class="b sm" id="vtr" title="Pausa o reanuda el registro">● Grabando</button><button class="b sm" id="vtc">Borrar</button><button class="b sm" id="vtl" title="Abre el CSV de un vuelo real (el que graba el pod en la microSD) para verlo aquí y en «Mapa y viento»">📂 Cargar CSV</button><input type="file" id="vtlf" accept=".csv,.txt,text/csv" hidden><button class="b sm" id="vtv">⬇ CSV</button><button class="b sm" id="vth">⬇ Informe PDF</button><button class="b sm" id="vtw" title="Viento estimado con los giros y mapa 2D de contaminación por alturas (página HTML)">🗺 Mapa y viento</button><span class="vm"><button class="b sm" id="vtd">⬇ SD ▾</button><div id="vtm" hidden></div></span><button class="b sm" id="vtn" title="Contraer">▁</button><button class="b sm" id="vtx" title="Cerrar">✕</button></div>
   <div class="vk" id="vtk"></div><div class="vg"><canvas id="vc1"></canvas><canvas id="vc2"></canvas><canvas id="vc3"></canvas><canvas id="vc4"></canvas><canvas id="vc5"></canvas></div>`;
   document.body.appendChild(el);
   const $ = (s) => el.querySelector(s), setOpen = (o) => { P.open = o; P.n = -1; el.hidden = !o; btn.classList.toggle('on', o); };
   VT.panelOpen = setOpen; btn.onclick = () => setOpen(!P.open); $('#vtx').onclick = () => setOpen(false);
   $('#vtn').onclick = () => { P.mini = !P.mini; el.classList.toggle('mini', P.mini); $('#vtn').textContent = P.mini ? '▔' : '▁'; P.n = -1; };
-  $('#vtr').onclick = () => { LOG.rec = !LOG.rec; $('#vtr').textContent = LOG.rec ? '● Grabando' : '○ En pausa'; $('#vtr').classList.toggle('off', !LOG.rec); };
-  $('#vtc').onclick = () => { if (LOG.rows.length > 5 && !confirm('Se borrarán los datos registrados. ¿Continuar?')) return; LOG.rows = []; LOG.prev = []; LOG.lastT = -1e9; LOG.lastTv = null; LOG.tb = 0; P.n = -1; };
+  $('#vtr').onclick = () => { if (!LOG.rec && LOG.file) { if (!confirm(`Se quitará el vuelo cargado («${LOG.file}») para volver a grabar la simulación. ¿Continuar?`)) return; LOG.rows = []; LOG.prev = []; LOG.file = ''; LOG.lastT = -1e9; LOG.lastTv = null; LOG.tb = 0; P.n = -1; }
+    LOG.rec = !LOG.rec; $('#vtr').textContent = LOG.rec ? '● Grabando' : '○ En pausa'; $('#vtr').classList.toggle('off', !LOG.rec); };
+  $('#vtc').onclick = () => { if (LOG.rows.length > 5 && !confirm('Se borrarán los datos registrados. ¿Continuar?')) return; LOG.rows = []; LOG.prev = []; LOG.lastT = -1e9; LOG.lastTv = null; LOG.tb = 0; LOG.file = ''; P.n = -1; };
+  $('#vtl').onclick = () => $('#vtlf').click();
+  $('#vtlf').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) VT.loadCsvFile(App, f); };
   $('#vtv').onclick = () => { if (!LOG.rows.length) return App.toast('Aún no hay datos registrados.'); dl(`vuelo_${stamp()}.csv`, VT.csv(), 'text/csv;charset=utf-8'); };
   $('#vth').onclick = async () => { if (LOG.rows.length < 2) return App.toast('Aún no hay datos suficientes para el informe.'); try { dl(`informe_vuelo_${stamp()}.pdf`, await pdfReport(App), 'application/pdf'); } catch (e) { console.error(e); App.toast('No se pudo generar el PDF.'); } };
   $('#vtw').onclick = () => { try { VT.mapOpen && VT.mapOpen(App); } catch (e) { console.error(e); App.toast('No se pudo generar el mapa.'); } };
@@ -6850,8 +6857,8 @@ VT.panelFrame = function (App) {
   P_.btn.hidden = !on || (hx && hx.hidden); if (!on) { P_.el.hidden = true; return; } P_.el.hidden = !P_.open; if (!P_.open) return;
   const el = P_.el, pr = document.querySelector('.mcp'), vis = pr && pr.offsetParent !== null && !App.board.mcuHide, right = vis ? Math.round(innerWidth - pr.getBoundingClientRect().left + 8) : 8;
   el.style.right = right + 'px'; const sig = right + ':' + LOG.rows.length + ':' + P_.mini + ':' + innerWidth + 'x' + innerHeight + ':' + (App.boardEd.sim.parts.find(p => p.kind === 'ENV') || { st: {} }).st.cur;
-  const R = rowsAll(), $ = (s) => el.querySelector(s), env = App.boardEd.sim.parts.find(p => p.kind === 'ENV'), c = env && env.st.cur, lv = env && env.st.live;
-  $('#vts').textContent = lv ? lv.st : (env && env.o && env.o.fuente === LIVE ? '' : env && env.o && env.o.fuente === VT.SURVEY ? 'Prospección con viento del simulador digital: pulsa «▶ Vuelo» en la pieza «Entorno de vuelo»; al terminar, abre «🗺 Mapa y viento»' : 'Vuelo de ejemplo del simulador digital (cambia la fuente en la pieza «Entorno de vuelo»)');
+  const R = rowsAll(), $ = (s) => el.querySelector(s), env = App.boardEd.sim.parts.find(p => p.kind === 'ENV'), lr = LOG.file && R[R.length - 1], c = lr ? { pm25: lr.pm25, co2: lr.co2, T: lr.T, RH: lr.RH, h: lr.agl, vk: lr.ias, sats: lr.sats } : env && env.st.cur, lv = env && env.st.live;
+  $('#vts').textContent = LOG.file ? `Vuelo real cargado desde «${LOG.file}» (${LOG.rows.length} filas). El registro está en pausa; «● Grabando» lo quita y vuelve a la simulación.` : lv ? lv.st : (env && env.o && env.o.fuente === LIVE ? '' : env && env.o && env.o.fuente === VT.SURVEY ? 'Prospección con viento del simulador digital: pulsa «▶ Vuelo» en la pieza «Entorno de vuelo»; al terminar, abre «🗺 Mapa y viento»' : 'Vuelo de ejemplo del simulador digital (cambia la fuente en la pieza «Entorno de vuelo»)');
   const now = performance.now(); if (now - P_.tick < 500) return; P_.tick = now;
   const tile = (l, v, u) => `<div class="kt"><span>${l}</span><b>${v}</b><i>${u}</i></div>`;
   const LW = VT.windNow ? VT.windNow() : null, w = LW && LW.w, windTile = () => w && w.ok ? tile('Viento est.', fx(w.spd * 3.6, 0), 'km/h del ' + w.rumbo) : tile('Viento est.', '—', 'haz un giro');
@@ -6862,6 +6869,17 @@ VT.panelFrame = function (App) {
   chart($('#vc3'), R, [{ k: 'co2', c: AC, l: 'ppm' }], { title: 'CO₂', minSpan: 60 });
   chart($('#vc4'), R, [{ k: 'T', c: AC, l: 'T °C' }, { k: 'RH', c: SG, l: 'HR %' }], { title: 'Temperatura y humedad' });
   if (VT.WD && LW && LW.G && LW.G.pts.length > 1) { const cv = $('#vc5'); VT.WD.map(cv, LW.G, VT.W.grid(LW.G, 'pm25', { air: true }), { wind: w, title: 'PM2,5 por celdas', legend: false, small: true }); } else trackMap($('#vc5'), R); };
+
+/* ---------- vuelo real: carga un CSV en el registro (el de la microSD del pod o uno exportado) ---------- */
+VT.loadCsv = function (App, text, name) {
+  const r = VT.W.parseCsv(text), ng = r.rows.filter(x => x.lat != null).length;
+  if (ng < 5) { App.toast(`«${name}» no sirve: ${r.warn[0] || 'tiene menos de 5 filas con posición GPS.'}`); return false; }
+  if (LOG.rows.length > 5 && !LOG.file && !confirm('Se sustituirán los datos registrados por los del archivo. ¿Continuar?')) return false;
+  LOG.rows = r.rows; LOG.prev = []; LOG.rec = false; LOG.file = name; LOG.lastT = -1e9; LOG.lastTv = null; LOG.tb = 0; P.n = -1;
+  if (P.el) { const b = P.el.querySelector('#vtr'); b.textContent = '○ En pausa'; b.classList.add('off'); }
+  App.toast(`Cargado «${name}»: ${r.n} filas (${ng} con GPS). El registro queda en pausa para no mezclarlo con la simulación.` + (r.warn.length ? ' Aviso: ' + r.warn[0] : ''));
+  return r; };
+VT.loadCsvFile = function (App, f) { const rd = new FileReader(); rd.onload = () => { try { VT.loadCsv(App, rd.result, f.name); } catch (e) { console.error(e); App.toast('No se pudo leer el CSV.'); } }; rd.readAsText(f); };
 
 /* ---------- arranque con ?dron=1: monta el pod completo con la fuente en vivo ---------- */
 VT.bootDron = function (App) {
@@ -7065,9 +7083,70 @@ function WCORE() {
     return srcOut(G, A, fine, { kind: 'line', L: fine.L, rot: fine.rot, ends, tx, ty, zone, cs: [gx, gy], orient: ang(Math.atan2(tx, ty) / D) }); }
   /* tipo de foco: 'pt' (chimenea), 'line' (frente de fuego) o 'auto' (lineal si el vuelo es del escenario «incendio» de SANT·SIM, puntual en los demás) */
   function sourceAuto(G, W, v, mode, scn) { return (mode === 'line' || (mode !== 'pt' && /incendio/.test(scn || ''))) ? sourceLine(G, W, v) : source(G, W, v); }
+  /* ---------- vuelos reales: lectura de CSV ----------
+     Acepta el CSV que exporta DIGITAL-SIM (punto y coma, coma decimal, cabeceras «latitud (°)»…), el del pod real (claves cortas lat, lon, pm25…, coma y punto decimal)
+     y cabeceras parecidas en inglés. Las líneas que empiezan por # son comentarios. Devuelve { rows, keys, warn }. */
+  const NAMES = { tiempo: 't', time: 't', tseg: 't', segundos: 't', ms: 't', millis: 't', tv: 'tv', tvuelo: 'tv', fase: 'ph', ph: 'ph', scn: 'scn', escenario: 'scn',
+    lat: 'lat', latitud: 'lat', latitude: 'lat', lon: 'lon', lng: 'lon', long: 'lon', longitud: 'lon', longitude: 'lon',
+    alt: 'alt', altitud: 'alt', altitude: 'alt', altmsl: 'alt', agl: 'agl', alturassuelo: 'agl', altura: 'agl', relalt: 'agl', height: 'agl',
+    ias: 'ias', velaire: 'ias', airspeed: 'ias', vaire: 'ias', tas: 'tas', gs: 'gs', velsuelo: 'gs', groundspeed: 'gs', vsuelo: 'gs',
+    hdg: 'hdg', rumbo: 'hdg', crs: 'hdg', derrota: 'hdg', course: 'hdg', cog: 'hdg', vz: 'vz', pit: 'pit', cabeceo: 'pit', pitch: 'pit', rol: 'rol', alabeo: 'rol', roll: 'rol',
+    temp: 'T', temperatura: 'T', temperature: 'T', rh: 'RH', hr: 'RH', humedad: 'RH', hum: 'RH', humidity: 'RH', p: 'p', presion: 'p', pressure: 'p', pres: 'p',
+    co2: 'co2', pm1: 'pm1', pm25: 'pm25', pm10: 'pm10', sats: 'sats', sat: 'sats', satelites: 'sats', satellites: 'sats', nsats: 'sats', fix: 'fix', fixgps: 'fix',
+    bat: 'bat', bateria: 'bat', bv: 'bv', bi: 'bi', corriente: 'bi', ws: 'ws', viento: 'ws', wd: 'wd', vientode: 'wd' };
+  const TXT = { ph: 1, scn: 1 };
+  function parseCsv(text) {
+    const L = String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim() && !/^\s*#/.test(l)), warn = [];
+    if (L.length < 2) return { rows: [], keys: [], warn: ['El archivo no tiene filas de datos.'] };
+    const h0 = L[0], cnt = (c) => h0.split(c).length - 1, sep = cnt(';') >= Math.max(1, cnt(',')) ? ';' : cnt('\t') > cnt(',') ? '\t' : ',', dec = sep === ';';
+    const split = (l) => { const o = []; let cur = '', q = false; for (let i = 0; i < l.length; i++) { const ch = l[i]; if (q) { if (ch === '"') { if (l[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; } else if (ch === '"') q = true; else if (ch === sep) { o.push(cur); cur = ''; } else cur += ch; } o.push(cur); return o.map(s => s.trim()); };
+    const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/₂/g, '2').replace(/[^a-z0-9]/g, '');
+    const cols = split(h0).map(hd => { const m = hd.match(/^([^(\[]*)[(\[]?([^)\]]*)/); let raw = (m ? m[1] : hd).trim(), unit = norm(m ? m[2] : '');
+      if (!unit && /_/.test(raw) && !NAMES[norm(raw)]) { const i = raw.indexOf('_'); unit = norm(raw.slice(i + 1)); raw = raw.slice(0, i); }   /* t_s, ias_kmh, temp_C… */
+      let n = norm(raw), k = NAMES[n] || null, f = 1;
+      if (n === 't') k = raw === 'T' || unit === 'c' ? 'T' : 't'; if (n === 'tc') k = 'T';
+      if (!k && /^pm2/.test(n)) k = 'pm25';
+      if (k === 'bat' && unit === 'v') k = 'bv';
+      if (k === 't' && (unit === 'ms' || n === 'ms' || n === 'millis')) f = 0.001;
+      if ((k === 'ias' || k === 'tas' || k === 'gs') && unit === 'ms') f = 3.6;
+      if (k === 'ws' && unit === 'kmh') f = 1 / 3.6;
+      if (k === 'p' && unit === 'pa') f = 0.01;
+      return { k, f, hd }; });
+    const seen = {}; cols.forEach(c => { if (c.k) { if (seen[c.k]) c.k = null; else seen[c.k] = 1; } });
+    const num = (s) => { if (s === '' || s == null) return null; const v = Number(dec ? s.replace(',', '.') : s); return isFinite(v) ? v : NaN; };
+    const rows = [], tstr = []; let bad = 0;
+    for (let i = 1; i < L.length; i++) { const v = split(L[i]), r = {}; let any = false;
+      cols.forEach((c, j) => { if (!c.k) return; const s = v[j]; if (s == null || s === '') return;
+        if (TXT[c.k]) { r[c.k] = s; return; }
+        if (c.k === 't') { const x = num(s); if (isFinite(x)) { r.t = x * c.f; any = true; } else { tstr[rows.length] = s; any = true; } return; }
+        const x = num(s); if (x == null) return; if (!isFinite(x)) { bad++; return; } r[c.k] = x * c.f; any = true; });
+      if (any) rows.push(r); }
+    /* tiempo: segundos; si viene como hora (hh:mm:ss o fecha ISO) se pasa a segundos desde la primera fila; si falta, una fila por segundo */
+    if (tstr.length) { let t0 = null; rows.forEach((r, i) => { const s = tstr[i]; if (s == null) return; let x = NaN; const m = s.match(/(\d{1,2}):(\d{2}):(\d{2}(?:[.,]\d+)?)/);
+      if (/\d{4}-\d{2}-\d{2}/.test(s)) x = Date.parse(s) / 1000; else if (m) x = +m[1] * 3600 + +m[2] * 60 + +m[3].replace(',', '.');
+      if (isFinite(x)) { if (t0 == null) t0 = x; let d = x - t0; if (d < -43200) d += 86400; r.t = d; } }); }
+    if (!seen.t) warn.push('No hay columna de tiempo: se supone una fila por segundo.');
+    rows.forEach((r, i) => { if (!ok(r.t)) r.t = i > 0 && ok(rows[i - 1].t) ? rows[i - 1].t + 1 : i; });
+    /* presión en Pa sin unidad en la cabecera */
+    const P = rows.map(r => r.p).filter(ok).sort((a, b) => a - b); if (P.length && P[P.length >> 1] > 2000) rows.forEach(r => { if (ok(r.p)) r.p /= 100; });
+    rows.forEach(r => { const g = ok(r.lat) && ok(r.lon) && (r.lat || r.lon) && Math.abs(r.lat) <= 90 && Math.abs(r.lon) <= 180; if (!g) { delete r.lat; delete r.lon; r.fix = 0; } else if (!ok(r.fix)) r.fix = 1; });
+    const keys = Object.keys(seen);
+    if (!seen.lat || !seen.lon) warn.push('Faltan las columnas de latitud y longitud: sin GPS no se puede dibujar el mapa.');
+    if (!['pm25', 'pm10', 'pm1', 'co2'].some(k => seen[k])) warn.push('No hay ninguna columna de contaminación (pm25, pm10, pm1 o co2).');
+    if (!seen.ias && !seen.tas) warn.push('No hay velocidad aerodinámica (ias o tas): el viento no se podrá estimar.');
+    if (!seen.gs || !seen.hdg) warn.push('Sin velocidad sobre el suelo (gs) o derrota (hdg) del GPS: se calcularán con las posiciones.');
+    if (bad) warn.push(`${bad} valores no numéricos se han ignorado.`);
+    const ign = cols.filter(c => !c.k).map(c => c.hd).filter(Boolean); if (ign.length) warn.push('Columnas que no se usan: ' + ign.slice(0, 8).join(', ') + (ign.length > 8 ? '…' : '') + '.');
+    return { rows, keys, warn, n: rows.length }; }
+  /* retardo del sensor: el valor medido a los t + s segundos corresponde al aire de la posición del instante t */
+  function lag(R, s, K) { R = R || []; if (!(s > 0) || R.length < 2) return R; K = K || ['pm1', 'pm25', 'pm10']; let j = 0;
+    return R.map((r, i) => { const o = Object.assign({}, r), tt = r.t + s; while (j < R.length - 1 && R[j + 1].t <= tt) j++; if (j < i) j = i;
+      const a = R[j], b = R[Math.min(R.length - 1, j + 1)];
+      K.forEach(k => { if (a.t > tt + 0.01 || (b === a && a.t < tt - 1.5)) { o[k] = null; return; } const va = a[k], vb = b[k];
+        o[k] = !ok(va) ? null : (!ok(vb) || b.t <= a.t) ? va : va + (vb - va) * Math.max(0, Math.min(1, (tt - a.t) / (b.t - a.t))); }); return o; }); }
   /* celdas más cargadas */
   function hot(G, gr, n) { return gr.C.filter(c => c && !c.est).sort((a, b) => b.v - a.v).slice(0, n || 8).map(c => { const cx = gr.x0 + (c.i + 0.5) * gr.cell, cy = gr.y0 + (c.j + 0.5) * gr.cell; return Object.assign({ cx, cy }, toLL(G, cx, cy), c); }); }
-  return { VARS, ORDER, fx, ang, rumbo, flights, pickFlight, prep, wind, frame, bands, grid, profile, stats, source, sourceLine, sourceAuto, hot, toLL, sig, ok }; }
+  return { VARS, ORDER, fx, ang, rumbo, parseCsv, lag, flights, pickFlight, prep, wind, frame, bands, grid, profile, stats, source, sourceLine, sourceAuto, hot, toLL, sig, ok }; }
 
 /* =================================== dibujo (canvas) =================================== */
 function WDRAW(C) {
@@ -7173,11 +7252,11 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&
 /* =================================== página exportada =================================== */
 function WVIEW(C, DR, DATA) {
   const $ = (s) => document.querySelector(s), fx = C.fx, V = C.VARS; let G, Wd, SRC, BD, FL = [], rowsAll = [];
-  const st = { scale: 'lin', v: 'pm25', band: '', cell: 0, agg: 'mean', fill: true, track: true, cone: true, zlab: true, fl: -1, follow: true, sk: 'auto' };
+  const st = { scale: 'lin', v: 'pm25', band: '', cell: 0, agg: 'mean', fill: true, track: true, cone: true, zlab: true, fl: -1, follow: true, sk: 'auto', lag: DATA.lag || 0 };
   const sel = (id, opts, val) => { const s = $(id); s.innerHTML = opts.map(o => `<option value="${o[0]}"${String(o[0]) === String(val) ? ' selected' : ''}>${o[1]}</option>`).join(''); };
   /* carga (o recarga en vivo) los datos: separa los vuelos y analiza el elegido */
   function load(rows) {
-    rowsAll = rows || []; FL = C.flights(rowsAll); const auto = C.pickFlight(FL);
+    rowsAll = rows || []; FL = C.flights(C.lag(rowsAll, st.lag)); const auto = C.pickFlight(FL);
     if (st.follow || st.fl < 0 || st.fl >= FL.length) st.fl = auto;
     sel('#ffl', FL.map((f, i) => [i, `Vuelo ${i + 1}${f.scn ? ' · ' + f.scn : ''} · ${f.n} muestras${i === auto ? ' (último)' : ''}`]), st.fl);
     $('#ffl').disabled = FL.length < 2; const F = FL[st.fl];
@@ -7189,10 +7268,22 @@ function WVIEW(C, DR, DATA) {
     $('#nrows').textContent = `${rowsAll.length} muestras (1 por segundo)` + (FL.length > 1 ? ` en ${FL.length} vuelos` : ''); }
   sel('#fc', [[0, 'Automático']].concat([10, 20, 25, 50, 100].map(c => [c, c + ' m'])), 0); sel('#fa', [['mean', 'Media de la celda'], ['max', 'Máximo de la celda']], 'mean'); sel('#fs', [['lin', 'Lineal (resalta los focos)'], ['sqrt', 'Raíz (resalta el humo disperso)']], 'lin');
   const srcOf = (v) => (v in SRC) ? SRC[v] : (SRC[v] = C.sourceAuto(G, Wd, v, st.sk, FL[st.fl] && FL[st.fl].scn));
+  sel('#flag', [0, 1, 2, 3, 4, 5, 6, 8, 10, 15].map(x => [x, x ? x + ' s' : 'Sin corregir']), st.lag);
+  $('#flag').onchange = (e) => { st.lag = +e.target.value; load(rowsAll); render(); };
+  /* vuelo real: CSV del pod (botón o arrastrar el archivo a la página) */
+  const showMsg = (h) => { const m = $('#cmsg'); m.innerHTML = h || ''; m.hidden = !h; };
+  function readFile(f) { if (!f) return; const rd = new FileReader(); rd.onload = () => { const r = C.parseCsv(rd.result), ng = r.rows.filter(x => C.ok(x.lat)).length;
+      showMsg(`<b>${String(f.name).replace(/[&<>"]/g, '')}</b>: ${r.n} filas, ${ng} con posición GPS.` + (r.warn.length ? '<br>' + r.warn.map(w => '· ' + w).join('<br>') : ''));
+      if (ng < 2) return; $('#src').textContent = 'archivo ' + f.name; $('#live').textContent = ''; st.follow = true; st.band = ''; load(r.rows); render(); };
+    rd.onerror = () => showMsg('No se pudo leer el archivo.'); rd.readAsText(f); }
+  if (DATA.embed) $('#ldw').hidden = true; else {
+    $('#fcsv').onchange = (e) => { readFile(e.target.files[0]); e.target.value = ''; };
+    addEventListener('dragover', (e) => { e.preventDefault(); document.body.classList.add('drop'); }); addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('drop'); });
+    addEventListener('drop', (e) => { e.preventDefault(); document.body.classList.remove('drop'); readFile(e.dataTransfer.files[0]); }); }
   sel('#fsk', [['auto', 'Automático (lineal en el incendio)'], ['pt', 'Puntual (chimenea)'], ['line', 'Lineal (frente de fuego)']], 'auto');
   let hov = null, GRID = null;
   function render() {
-    $('#empty').hidden = G.pts.length > 1; $('#body').hidden = G.pts.length < 2; if (G.pts.length < 2) return;
+    $('#empty').hidden = G.pts.length > 1; $('#body').hidden = G.pts.length < 2; $('#empty0').hidden = rowsAll.length > 0; $('#empty1').hidden = !rowsAll.length; if (G.pts.length < 2) return;
     const v = st.v, Vv = V[v], z = st.band ? st.band.split('-').map(Number) : null, S = C.stats(G, v), src = srcOf(v);
     GRID = C.grid(G, v, { cell: st.cell || 0, z0: z ? z[0] : null, z1: z ? z[1] : null, agg: st.agg, fill: st.fill, air: true });
     $('#vdesc').textContent = Vv.txt + (z ? ` · capa de ${z[0]} a ${z[1]} m sobre el suelo` : ' · todas las alturas') + (GRID ? ` · celdas de ${GRID.cell} m` : '');
@@ -7241,22 +7332,23 @@ select{font:inherit;font-size:14px;padding:5px 8px;border:1px solid #C9C4B8;bord
 canvas{width:100%;display:block;border:1px solid #E2DFD8;border-radius:8px;background:#FBFAF8}.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;margin-top:10px}
 table{border-collapse:collapse;font-size:13px;margin:6px 0;font-variant-numeric:tabular-nums}td,th{padding:4px 10px;border-bottom:1px solid #E2DFD8;text-align:right}th{color:#696C69;font-weight:600;font-size:12px}td:first-child,th:first-child{text-align:left}
   .lv{color:#B85D34;font-weight:600}#tip{position:fixed;background:#1F2421;color:#F9F8F6;font-size:12px;padding:6px 9px;border-radius:6px;pointer-events:none;z-index:9;max-width:260px}#tip[hidden]{display:none}.note{background:#E9EDE8;border-left:3px solid #6A7B6C;padding:8px 12px;border-radius:4px;font-size:13px}
+code{background:#EFECE6;padding:0 4px;border-radius:3px;font-size:12px}.ld .b{display:inline-block;font:inherit;font-size:13px;text-transform:none;letter-spacing:0;color:#1F2421;padding:5px 10px;border:1px solid #C9C4B8;border-radius:6px;background:#fff;cursor:pointer}.ld .b:hover{border-color:#B85D34}#ldw[hidden]{display:none}body.drop main{outline:3px dashed #B85D34;outline-offset:-6px}#empty p{margin:4px 0}
 footer{display:flex;justify-content:space-between;color:#696C69;font-size:12px;border-top:1px solid #E2DFD8;padding:10px 24px}@media print{.bar{position:static}}`;
 
 /* filas del registro → objetos con solo lo que usa el mapa (y redondeados) */
 const KEYS = ['t', 'tv', 'ph', 'scn', 'lat', 'lon', 'alt', 'agl', 'ias', 'tas', 'gs', 'hdg', 'vz', 'T', 'RH', 'p', 'co2', 'pm1', 'pm25', 'pm10', 'fix', 'ws', 'wd'];
 function compact(R) { return R.map(r => { const o = {}; KEYS.forEach(k => { const v = r[k]; if (v == null || (typeof v === 'number' && !isFinite(v))) return; o[k] = typeof v === 'number' ? +v.toFixed(k === 'lat' || k === 'lon' ? 7 : 3) : v; }); return o; }); }
-VT.mapHtml = function (App, rows) {
-  const R = rows || VT.log.rows, now = new Date(), live = !!(R.length && VT.live && VT.live.pkt), env = App && App.boardEd && App.boardEd.sim && App.boardEd.sim.parts.find(p => p.kind === 'ENV');
-  const origin = live ? 'SANT·SIM en vivo' : env && env.o && env.o.fuente === VT.SURVEY ? 'vuelo de prospección con viento del simulador digital' : 'vuelo de ejemplo del simulador digital';
+VT.mapHtml = function (App, rows, opt) {
+  opt = opt || {}; const R = opt.blank ? [] : rows || VT.log.rows, now = new Date(), live = !!(R.length && VT.live && VT.live.pkt), env = App && App.boardEd && App.boardEd.sim && App.boardEd.sim.parts.find(p => p.kind === 'ENV');
+  const origin = opt.blank ? 'ninguno todavía (carga el CSV de un vuelo)' : VT.log.file && R === VT.log.rows ? 'archivo ' + VT.log.file : live ? 'SANT·SIM en vivo' : env && env.o && env.o.fuente === VT.SURVEY ? 'vuelo de prospección con viento del simulador digital' : 'vuelo de ejemplo del simulador digital';
   const fecha = now.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) + ' · ' + now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
   const av = root.__AVATAR__ ? `<img src="${root.__AVATAR__}" alt="">` : '';
   return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mapa de contaminación y viento · DIGITAL-SIM</title><style>${CSS}</style></head><body>
 <header>${av}<div><div class="who">José Luis Guerrero Marín</div><div class="sub">DIGITAL-SIM · Equipos Microprogramables</div></div></header>
-<main><h1>Mapa de contaminación y viento</h1><div class="mut">${esc(fecha)} · datos: ${esc(origin)} · <span id="nrows"></span> <b id="live" class="lv"></b></div>
-<div class="bar"><label>Vuelo<select id="ffl"></select></label><label>Objeto de estudio<select id="fv"></select></label><label>Capa de altura<select id="fz"></select></label><label>Valor de la celda<select id="fa"></select></label><label>Tamaño de celda<select id="fc"></select></label><label>Escala de color<select id="fs"></select></label><label>Tipo de foco<select id="fsk"></select></label>
+<main><h1>Mapa de contaminación y viento</h1><div class="mut">${esc(fecha)} · datos: <span id="src">${esc(origin)}</span> · <span id="nrows"></span> <b id="live" class="lv"></b></div>
+<div class="bar"><label>Vuelo<select id="ffl"></select></label><label>Objeto de estudio<select id="fv"></select></label><label>Capa de altura<select id="fz"></select></label><label>Valor de la celda<select id="fa"></select></label><label>Tamaño de celda<select id="fc"></select></label><label>Escala de color<select id="fs"></select></label><label>Tipo de foco<select id="fsk"></select></label><label title="Tiempo que tarda el sensor de partículas en dar la medida. Con datos reales del PMS5003 suele estar entre 2 y 6 s.">Retardo del PM<select id="flag"></select></label><label id="ldw" class="ld">Vuelo real<span class="b">📂 Cargar CSV<input type="file" id="fcsv" accept=".csv,.txt,text/csv" hidden></span></label>
 <label class="ck"><input type="checkbox" id="ff"> Rellenar huecos</label><label class="ck"><input type="checkbox" id="ft"> Traza</label><label class="ck"><input type="checkbox" id="fk"> Foco y cono</label><label class="ck"><input type="checkbox" id="fl"> Altura del máximo</label></div>
-<p id="empty" class="note" hidden>No hay posiciones GPS en este vuelo: no se puede dibujar el mapa. Comprueba que el GPS tiene fix y que el registro está grabando.</p><div id="body"><div class="mut" id="vdesc"></div><div class="tiles" id="tiles"></div>
+<p id="cmsg" class="note" hidden></p><div id="empty" class="note" hidden><p id="empty1">No hay posiciones GPS en este vuelo: no se puede dibujar el mapa. Comprueba que el GPS tiene fix y que el registro está grabando.</p><div id="empty0"><p><b>Todavía no hay datos.</b> Pulsa «📂 Cargar CSV» o arrastra a esta página el archivo del vuelo (el que graba el pod en la microSD o el que exporta DIGITAL-SIM).</p><p>Columnas mínimas: <code>t</code> (s), <code>lat</code>, <code>lon</code>, <code>agl</code> o <code>alt</code> (m) y al menos una de <code>pm25</code>, <code>pm10</code>, <code>pm1</code> o <code>co2</code>. Para estimar el viento hacen falta además <code>ias</code> (km/h, del Pitot), <code>gs</code> (km/h) y <code>hdg</code> (derrota del GPS, °). Ficha completa y archivo de prueba: <a href="https://github.com/nutshell-electronica/digital-sim/blob/main/docs/FORMATO_CSV.md" target="_blank" rel="noopener">formato del CSV</a> · <a href="https://nutshell-electronica.github.io/digital-sim/ejemplos/vuelo_pod_ejemplo.csv" target="_blank" rel="noopener">vuelo de ejemplo</a>.</p></div></div><div id="body"><div class="mut" id="vdesc"></div><div class="tiles" id="tiles"></div>
 <canvas id="map"></canvas><p class="mut" style="font-size:12px">Cuadrícula de interés ajustada a la traza GPS. Amarillo claro = poco, rojo y granate = mucho; las flechas azules marcan hacia dónde sopla el viento estimado; las celdas translúcidas no tienen medidas (se estiman con las vecinas). Las etiquetas «45 m» dan la altura sobre el suelo a la que se midió el máximo de la celda (con celdas pequeñas, solo en las cinco más cargadas). Cuadrado = despegue, punto = última posición, círculo = máximo absoluto, ✕ = foco estimado (o línea terracota = frente estimado, en el incendio) y líneas discontinuas = cono del penacho (±2σ). Pasa el ratón por una celda para ver sus datos.</p>
 <h2>Viento</h2><div id="wtxt"></div><h2>Origen del penacho</h2><div id="stxt"></div>
 <div class="g3"><canvas id="hodo"></canvas><canvas id="prof"></canvas><canvas id="side"></canvas></div>
@@ -7264,18 +7356,20 @@ VT.mapHtml = function (App, rows) {
 </div><h2>Cómo se ha calculado</h2><div class="note"><p><b>Viento.</b> El GPS da la velocidad respecto al suelo (Vs) y la sonda Pitot la velocidad respecto al aire (TAS, corregida con la densidad del BME280). Como Vs = Vaire + W, en un giro a velocidad constante los vectores Vs dibujan una circunferencia de radio TAS cuyo centro es el viento W (gráfica «Cómo se estima el viento»). Se detectan los giros de más de 150° y se ajusta |Vs − W| = TAS por mínimos cuadrados; con una vuelta completa también se calcula un factor de corrección del Pitot.</p>
 <p><b>Origen.</b> Se resta el fondo (percentil 15) y se prueba una malla de posibles focos a su alrededor y a barlovento, con varias alturas de emisión. Para cada foco se calcula el penacho gaussiano que dejaría el viento estimado (estabilidad C, con reflexión en el suelo) y se ve cuánto se parece a lo medido (R²). Gana el que mejor encaja. La posición a lo largo del viento es lo menos preciso: si el penacho real se abre más o menos que el modelo, el foco sale algo más cerca o más lejos.</p>
 <p><b>Frente de fuego (foco lineal).</b> En un incendio el humo no sale de un punto sino de una línea de llamas. Se prueba entonces un segmento perpendicular al viento que emite lo mismo en cada metro: su penacho es la suma de los penachos de todos sus puntos (en el modelo, una diferencia de funciones error). Se buscan a la vez el centro, la longitud (de 100 m a 1 km) y la altura del humo, y al final se prueba a girarlo hasta 30°. Con «Tipo de foco» en «Automático» se usa el lineal en el escenario «Incendio forestal» de SANT·SIM y el puntual en los demás.</p>
+<p><b>Vuelos reales.</b> Con un CSV del pod se usan las mismas cuentas: posición, velocidad sobre el suelo y derrota del GPS, IAS del Pitot corregida con la presión y la temperatura del BME280, y las partículas del PMS5003. Ese sensor da la medida con unos segundos de retraso, y a 25 m/s cada segundo son 25 m: ajusta «Retardo del PM» hasta que las pasadas en un sentido y en el contrario pongan el máximo en el mismo sitio. El CO₂ del SCD41 es demasiado lento (mide cada 5 s y tarda alrededor de un minuto en estabilizarse) para cartografiar en vuelo: úsalo como valor de fondo.</p>
 <p><b>Límites.</b> Es una estimación didáctica: supone viento uniforme y un solo foco continuo (un punto o un frente recto). Con pocos pasos a través del penacho o con viento racheado el resultado puede alejarse bastante del real.</p></div>
 </main><footer><span>José Luis Guerrero Marín</span><span>DIGITAL-SIM · mapa de contaminación</span></footer><div id="tip" hidden></div>
-<script>"use strict";const DATA=${JSON.stringify({ rows: compact(R) }).replace(/</g, '\\u003c')};
+<script>"use strict";const DATA=${JSON.stringify({ rows: compact(R), embed: opt.embed ? 1 : 0, lag: opt.lag || 0 }).replace(/</g, '\\u003c')};
 const C=(${String(WCORE)})();const DR=(${String(WDRAW)})(C);(${String(WVIEW)})(C,DR,DATA);<\/script></body></html>`; };
 
 /* vista previa dentro del simulador (iframe aislado) con botón de descarga */
 VT.mapOpen = function (App) {
   if ((VT.log.rows || []).length < 5) return App.toast('Aún no hay datos suficientes: deja volar el dron unos segundos.');
-  const html = VT.mapHtml(App); let ov = document.getElementById('vtmap');
-  if (!ov) { ov = document.createElement('div'); ov.id = 'vtmap'; ov.innerHTML = `<div class="vmh"><b>Mapa de contaminación y viento</b><span class="sp"></span><button class="b sm" id="vtmd">⬇ Descargar HTML</button><button class="b sm" id="vtmx" title="Cerrar (Esc)">✕</button></div>`; document.body.appendChild(ov);
+  const html = VT.mapHtml(App, null, { embed: 1 }); let ov = document.getElementById('vtmap');
+  if (!ov) { ov = document.createElement('div'); ov.id = 'vtmap'; ov.innerHTML = `<div class="vmh"><b>Mapa de contaminación y viento</b><span class="sp"></span><button class="b sm" id="vtmb" title="Página del mapa sin datos, con el botón «Cargar CSV» para abrir vuelos reales del pod">⬇ Visor en blanco</button><button class="b sm" id="vtmd">⬇ Descargar HTML</button><button class="b sm" id="vtmx" title="Cerrar (Esc)">✕</button></div>`; document.body.appendChild(ov);
     ov.querySelector('#vtmx').onclick = () => VT.mapClose(); document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !ov.hidden) VT.mapClose(); }); }
   const d = new Date(), z = (n) => String(n).padStart(2, '0'), name = `mapa_contaminacion_${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}.html`;
+  ov.querySelector('#vtmb').onclick = () => VT.mapBlank();
   ov.querySelector('#vtmd').onclick = () => { const html = VT.mapHtml(App), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); };
   /* iframe nuevo cada vez, creado ya con la ventana visible: Chrome dejaba en blanco el que se reutilizaba tras ocultarlo */
   const old = ov.querySelector('iframe'); if (old) old.remove(); ov.hidden = false;
@@ -7285,6 +7379,8 @@ VT.mapOpen = function (App) {
   VT._mapTimer = setInterval(() => { if (ov.hidden) { clearInterval(VT._mapTimer); return; } const R = VT.log.rows; if (R.length === n) return; n = R.length;
     try { fr.contentWindow.postMessage({ k: 'wdata', rows: compact(R), live: '● actualizándose en vivo' }, '*'); } catch (e) { } }, 3000); };
 
+/* visor en blanco: la misma página sin datos, para abrir CSV de vuelos reales sin el simulador */
+VT.mapBlank = function (App) { const html = VT.mapHtml(App || root.App, [], { blank: 1 }), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' })); a.download = 'visor_mapa_y_viento.html'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); };
 VT.mapClose = function () { const ov = document.getElementById('vtmap'); if (!ov) return; clearInterval(VT._mapTimer); const fr = ov.querySelector('iframe'); if (fr) fr.remove(); ov.hidden = true; };
 
 /* estimación en vivo para el panel de datos (cada 2 s como mucho) */
@@ -8724,6 +8820,12 @@ root.FpgaUI = FpgaUI;
 (function (root) {
 'use strict';
 const LISTA = [
+  { v: '1.7', fecha: '17 de diciembre de 2026 (noche)', titulo: 'Vuelos reales: cargar el CSV del pod', items: [
+    'Vuelos reales: botón «📂 Cargar CSV» en el panel «▤ Datos». Abre el archivo que graba el pod en la microSD (o cualquier CSV con lat, lon y partículas) y lo muestra en las gráficas, el informe PDF y «🗺 Mapa y viento». El registro queda en pausa para no mezclarlo con la simulación.',
+    'Visor en blanco: la página de Mapa y viento sin datos, con «📂 Cargar CSV» y arrastrar y soltar. Se descarga desde el mapa («⬇ Visor en blanco») y está en la web como visor.html.',
+    'Mapa y viento: nuevo desplegable «Retardo del PM» para corregir lo que tarda el PMS5003 en dar la medida. En el vuelo de ejemplo, el foco pasa de salir a unos 220 m del real a unos 60 m.',
+    'El ejemplo «POD COMPLETO» graba en la SD las mismas columnas que lee el visor (t, lat, lon, alt, agl, ias, gs, hdg, T, RH, p, co2, pm1, pm25, pm10, sats, fix).',
+    'Nuevos en el repositorio: ficha del formato (docs/FORMATO_CSV.md), firmware del pod para ESP32-S3 (ejemplos/pod_esp32) y un vuelo de ejemplo generado con los defectos de los sensores reales.'] },
   { v: '1.6.2', fecha: '17 de diciembre de 2026 (noche)', titulo: 'Mapa y viento: ya no sale en blanco al reabrirlo', items: [
     'Mapa y viento: al cerrarlo y volver a abrirlo salía en blanco (sin botones ni nada) en Chrome. Ahora se crea de nuevo cada vez que se abre.',
     'Mapa y viento: la primera vez que se abría, los gráficos salían estirados hasta que se tocaba un desplegable (al aparecer la barra de desplazamiento cambiaba el ancho). Ahora se redibujan solos cuando cambia el ancho.'] },

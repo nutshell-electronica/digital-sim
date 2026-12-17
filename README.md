@@ -53,6 +53,15 @@ Al seleccionar la placa, el panel derecho muestra el programa con colores de Ard
 
 El trabajo se autoguarda en el navegador. Para conservarlo, guárdalo en un archivo desde el menú **Archivo**.
 
+## Vuelos reales del dron
+
+El mapa de contaminación y viento también abre vuelos reales. El pod del dron (ESP32-S3 con BME280, SCD41, Pitot MS4525DO, PMS5003, GPS y microSD) graba un CSV por segundo, y ese archivo se carga con «📂 Cargar CSV»:
+
+- en el **visor en blanco**, https://nutshell-electronica.github.io/digital-sim/visor.html (funciona sin internet una vez descargado);
+- o en DIGITAL-SIM, con `?dron=1` → panel «▤ Datos» → «📂 Cargar CSV».
+
+Columnas, avisos de los sensores y cómo volar para que salga bien: [docs/FORMATO_CSV.md](docs/FORMATO_CSV.md). Firmware del pod: [ejemplos/pod_esp32](ejemplos/pod_esp32/pod_esp32.ino). Vuelo de prueba generado: [ejemplos/vuelo_pod_ejemplo.csv](ejemplos/vuelo_pod_ejemplo.csv).
+
 ## Versiones
 
 Lo añadido en cada sesión está en [CHANGELOG.md](CHANGELOG.md) y, dentro del simulador, en **Ayuda → Novedades**.
@@ -67,7 +76,9 @@ Lo añadido en cada sesión está en [CHANGELOG.md](CHANGELOG.md) y, dentro del 
 
 - `index.html`: el simulador completo (lo que sirve GitHub Pages).
 - `fuente/`: código fuente por módulos; `python3 build.py` los concatena en un solo HTML (ajusta las rutas del script a tu copia).
-- `docs/img/`: capturas.
+- `visor.html`: el visor en blanco de Mapa y viento (se regenera desde el simulador: `VT.mapHtml(App, [], { blank: 1 })`).
+- `docs/img/`: capturas. `docs/FORMATO_CSV.md`: formato de los vuelos reales.
+- `ejemplos/`: firmware del pod, vuelo de ejemplo y su generador.
 
 ## Datos de referencia
 

@@ -244,8 +244,8 @@ PMS pms(Serial1);
 PMS::DATA pm;
 TinyGPSPlus gps;
 ` + MAV_CORE.replace(/^\/\/ MAVLink 2[^\n]*\n/, '// --- MAVLink 2 ---\n') + `
-float cero = 0, co2 = 0, tc = 0, hum = 0, pres = 0, ias = 0;
-int pm25 = 0;
+float cero = 0, co2 = 0, tc = 0, hum = 0, pres = 0, ias = 0, p0 = 0;
+int pm1 = 0, pm25 = 0, pm10 = 0;
 unsigned long t1 = 0, t2 = 0;
 float leerPa() {
   Wire.requestFrom(0x28, 4);
@@ -267,16 +267,18 @@ void setup() {
   MAV.begin(57600, SERIAL_8N1, 4, 5);
   SPI.begin(12, 13, 11, 10);
   bool sd = SD.begin(10);
-  if (sd) { File f = SD.open("/vuelo.csv", FILE_WRITE); f.print("t_s,ias_kmh,alt_m,temp_C,pres_hPa,co2_ppm,pm25,sat,lat,lon\\r\\n"); f.close(); }
+  // mismas columnas que lee «Cargar CSV» de Mapa y viento (docs/FORMATO_CSV.md)
+  if (sd) { File f = SD.open("/vuelo.csv", FILE_WRITE); f.print("t,lat,lon,alt,agl,ias,gs,hdg,T,RH,p,co2,pm1,pm25,pm10,sats,fix\\r\\n"); f.close(); }
   Serial.println(sd ? "pod listo" : "pod listo (SIN tarjeta SD)");
   delay(200);
   float s = 0;
   for (int i = 0; i < 20; i++) { s += leerPa(); delay(10); }
   cero = s / 20;                                   // offset del Pitot en reposo
+  p0 = bme.readPressure() / 100.0;                 // presión en el suelo: altura con el barómetro
 }
 void loop() {
   while (Serial2.available()) gps.encode(Serial2.read());
-  if (pms.read(pm)) pm25 = pm.PM_AE_UG_2_5;
+  if (pms.read(pm)) { pm1 = pm.PM_AE_UG_1_0; pm25 = pm.PM_AE_UG_2_5; pm10 = pm.PM_AE_UG_10_0; }
   bool listo = false;
   scd.getDataReadyStatus(listo);
   if (listo) { uint16_t c; float t, h; scd.readMeasurement(c, t, h); co2 = c; }
@@ -296,8 +298,10 @@ void loop() {
     mavNamedFloat("TEMP", tc);
     File f = SD.open("/vuelo.csv", FILE_APPEND);
     if (f) {
-      f.printf("%.0f,%.1f,%.0f,%.1f,%.1f,%.0f,%d,%d,%.5f,%.5f\\r\\n", millis() / 1000.0, ias, gps.altitude.meters(), tc, pres, co2, pm25,
-               gps.satellites.value(), gps.location.lat(), gps.location.lng());
+      float agl = 44330.0 * (1.0 - pow(pres / p0, 0.1903));
+      int fix = gps.location.isValid() ? 1 : 0;
+      f.printf("%.1f,%.6f,%.6f,%.1f,%.1f,%.1f,%.1f,%.0f,%.1f,%.0f,%.1f,%.0f,%d,%d,%d,%d,%d\\r\\n", millis() / 1000.0, gps.location.lat(), gps.location.lng(),
+               gps.altitude.meters(), agl, ias, gps.speed.kmph(), gps.course.deg(), tc, hum, pres, co2, pm1, pm25, pm10, gps.satellites.value(), fix);
       f.close();
     }
     Serial.printf("IAS=%.0f km/h  alt=%.0f m  CO2=%.0f  PM2.5=%d  sat=%d  T=%.1f\\n", ias, gps.altitude.meters(), co2, pm25, gps.satellites.value(), tc);
