@@ -1,6 +1,6 @@
 /* Librerías para las piezas de sensdisp.js: Adafruit_NeoPixel, LiquidCrystal_I2C, RTClib (DS1307 / DS3231, DateTime, TimeSpan)
    y constantes binarias B0101 de Arduino. Cada librería busca su pieza en el circuito: si no está conectada (o no tiene
-   alimentación), el programa no ve nada, como en el taller. Ejemplos 39–42 con su montaje. Se engancha con M.pre y M.rhook. */
+   alimentación), el programa no ve nada, como en el taller. Ejemplos NeoPixel, LCD I²C, encoder y RTC con su montaje. Se engancha con M.pre y M.rhook. */
 (function (root) {
 'use strict';
 const M = root.Mcu; if (!M || !M.pre || !M.rhook) return;

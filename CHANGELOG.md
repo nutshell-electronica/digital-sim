@@ -2,6 +2,11 @@
 
 El mismo historial está dentro del simulador, en **Ayuda → Novedades**.
 
+## Versión 1.7.2 · Ejemplos agrupados por tema (18 de diciembre de 2026)
+
+- Ejemplos del editor de Arduino / ESP32 ordenados en 9 grupos (Primeros pasos, Sensores y entradas, Actuadores y sonido, Monitor serie y texto, Pantallas y displays, Buses I²C y SPI, Interrupciones, temporizadores y memoria, WiFi y Proyecto dron eXploraVTOL), cada uno con su fondo suave y numeración «grupo.n» (por ejemplo, 5.4 · Display de 7 segmentos).
+- El ejemplo de Preferences (contador de arranques del ESP32) ya no aparece dentro del grupo del dron: ahora está en «Interrupciones, temporizadores y memoria», junto a la EEPROM.
+
 ## Versión 1.7.1 · Mapa y viento: flechas con el viento de cada zona (18 de diciembre de 2026)
 
 - Mapa y viento: cada flecha muestra el viento estimado cerca de ella, no una copia del viento medio. En cada punto de la traza se ajusta |Vsuelo − W| = TAS con las muestras de ±6 s, anclado suavemente a la media: en los giros salen las dos componentes y en los tramos rectos la de cara o cola. Así se ven las rachas y las roladas. Lejos de la traza las flechas, tenues, repiten la media.

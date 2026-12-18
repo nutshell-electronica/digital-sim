@@ -121,7 +121,7 @@ M.rhook.push((R, me) => {
 });
 M.mqttMatch = match;
 
-/* ---------- ejemplo 45 ---------- */
+/* ---------- ejemplo MQTT ---------- */
 M.EXAMPLE_LIST.push({ id: 'mqtt', wifi: true, title: '45 · WiFi y MQTT (ESP32): pulsador y LED desde el panel', code: (p) => `// El ESP32 se conecta al WiFi del aula y al bróker MQTT.
 // · Cada vez que pulsas el pulsador (GPIO${p.B}) publica en  emi/mesa1/pulsador
 // · Si publicas ON u OFF en  emi/mesa1/led  desde el panel «WiFi y MQTT», el LED del GPIO${p.L} obedece.
