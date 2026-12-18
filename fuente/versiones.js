@@ -4,6 +4,9 @@
 (function (root) {
 'use strict';
 const LISTA = [
+  { v: '1.7.1', fecha: '18 de diciembre de 2026', titulo: 'Mapa y viento: flechas con el viento de cada zona', items: [
+    'Mapa y viento: cada flecha muestra el viento estimado cerca de ella, no una copia del viento medio. En cada punto de la traza se ajusta |Vsuelo − W| = TAS con las muestras de ±6 s, anclado suavemente a la media: en los giros salen las dos componentes y en los tramos rectos la de cara o cola. Así se ven las rachas y las roladas. Lejos de la traza las flechas, tenues, repiten la media.',
+    'Probado con un vuelo de SANT·SIM con el nuevo viento real del incendio: frente al viento verdadero promediado en 12 s, el error baja de 2,3 m/s (un único vector) a 1,5 m/s (viento local).'] },
   { v: '1.7', fecha: '17 de diciembre de 2026 (noche)', titulo: 'Vuelos reales: cargar el CSV del pod', items: [
     'Vuelos reales: botón «📂 Cargar CSV» en el panel «▤ Datos». Abre el archivo que graba el pod en la microSD (o cualquier CSV con lat, lon y partículas) y lo muestra en las gráficas, el informe PDF y «🗺 Mapa y viento». El registro queda en pausa para no mezclarlo con la simulación.',
     'Visor en blanco: la página de Mapa y viento sin datos, con «📂 Cargar CSV» y arrastrar y soltar. Se descarga desde el mapa («⬇ Visor en blanco») y está en la web como visor.html.',

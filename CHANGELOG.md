@@ -2,6 +2,11 @@
 
 El mismo historial está dentro del simulador, en **Ayuda → Novedades**.
 
+## Versión 1.7.1 · Mapa y viento: flechas con el viento de cada zona (18 de diciembre de 2026)
+
+- Mapa y viento: cada flecha muestra el viento estimado cerca de ella, no una copia del viento medio. En cada punto de la traza se ajusta |Vsuelo − W| = TAS con las muestras de ±6 s, anclado suavemente a la media: en los giros salen las dos componentes y en los tramos rectos la de cara o cola. Así se ven las rachas y las roladas. Lejos de la traza las flechas, tenues, repiten la media.
+- Probado con un vuelo de SANT·SIM con el nuevo viento real del incendio: frente al viento verdadero promediado en 12 s, el error baja de 2,3 m/s (un único vector) a 1,5 m/s (viento local).
+
 ## Versión 1.7 · Vuelos reales: cargar el CSV del pod (17 de diciembre de 2026, noche)
 
 - Vuelos reales: botón «📂 Cargar CSV» en el panel «▤ Datos». Abre el archivo que graba el pod en la microSD (o cualquier CSV con lat, lon y partículas) y lo muestra en las gráficas, el informe PDF y «🗺 Mapa y viento». El registro queda en pausa para no mezclarlo con la simulación.
