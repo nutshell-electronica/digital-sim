@@ -13,7 +13,7 @@ footer{display:flex;justify-content:space-between;color:#696C69;font-size:12px;b
 <div class="bar"><label>Vuelo<select id="ffl"></select></label><label>Objeto de estudio<select id="fv"></select></label><label>Capa de altura<select id="fz"></select></label><label>Valor de la celda<select id="fa"></select></label><label>Tamaño de celda<select id="fc"></select></label><label>Escala de color<select id="fs"></select></label><label>Tipo de foco<select id="fsk"></select></label><label title="Tiempo que tarda el sensor de partículas en dar la medida. Con datos reales del PMS5003 suele estar entre 2 y 6 s.">Retardo del PM<select id="flag"></select></label><label id="ldw" class="ld">Vuelo real<span class="b">📂 Cargar CSV<input type="file" id="fcsv" accept=".csv,.txt,text/csv" hidden></span></label>
 <label class="ck"><input type="checkbox" id="ff"> Rellenar huecos</label><label class="ck"><input type="checkbox" id="ft"> Traza</label><label class="ck"><input type="checkbox" id="fk"> Foco y cono</label><label class="ck"><input type="checkbox" id="fl"> Altura del máximo</label></div>
 <p id="cmsg" class="note" hidden></p><div id="empty" class="note" hidden><p id="empty1">No hay posiciones GPS en este vuelo: no se puede dibujar el mapa. Comprueba que el GPS tiene fix y que el registro está grabando.</p><div id="empty0"><p><b>Todavía no hay datos.</b> Pulsa «📂 Cargar CSV» o arrastra a esta página el archivo del vuelo (el que graba el pod en la microSD o el que exporta DIGITAL-SIM).</p><p>Columnas mínimas: <code>t</code> (s), <code>lat</code>, <code>lon</code>, <code>agl</code> o <code>alt</code> (m) y al menos una de <code>pm25</code>, <code>pm10</code>, <code>pm1</code> o <code>co2</code>. Para estimar el viento hacen falta además <code>ias</code> (km/h, del Pitot), <code>gs</code> (km/h) y <code>hdg</code> (derrota del GPS, °). Ficha completa y archivo de prueba: <a href="https://github.com/nutshell-electronica/digital-sim/blob/main/docs/FORMATO_CSV.md" target="_blank" rel="noopener">formato del CSV</a> · <a href="https://nutshell-electronica.github.io/digital-sim/ejemplos/vuelo_pod_ejemplo.csv" target="_blank" rel="noopener">vuelo de ejemplo</a>.</p></div></div><div id="body"><div class="mut" id="vdesc"></div><div class="tiles" id="tiles"></div>
-<canvas id="map"></canvas><p class="mut" style="font-size:12px">Cuadrícula de interés ajustada a la traza GPS. Amarillo claro = poco, rojo y granate = mucho; las flechas azules marcan hacia dónde sopla el viento estimado; las celdas translúcidas no tienen medidas (se estiman con las vecinas). Las etiquetas «45 m» dan la altura sobre el suelo a la que se midió el máximo de la celda (con celdas pequeñas, solo en las cinco más cargadas). Cuadrado = despegue, punto = última posición, círculo = máximo absoluto, ✕ = foco estimado (o línea terracota = frente estimado, en el incendio) y líneas discontinuas = cono del penacho (±2σ). Pasa el ratón por una celda para ver sus datos.</p>
+<canvas id="map"></canvas><p class="mut" style="font-size:12px">Cuadrícula de interés ajustada a la traza GPS. Amarillo claro = poco, rojo y granate = mucho; las flechas azules marcan hacia dónde sopla el viento estimado en cada zona (su largo crece con la velocidad; las tenues, lejos de la traza, solo repiten la media); las celdas translúcidas no tienen medidas (se estiman con las vecinas). Las etiquetas «45 m» dan la altura sobre el suelo a la que se midió el máximo de la celda (con celdas pequeñas, solo en las cinco más cargadas). Cuadrado = despegue, punto = última posición, círculo = máximo absoluto, ✕ = foco estimado (o línea terracota = frente estimado, en el incendio) y líneas discontinuas = cono del penacho (±2σ). Pasa el ratón por una celda para ver sus datos.</p>
 <h2>Viento</h2><div id="wtxt"></div><h2>Origen del penacho</h2><div id="stxt"></div>
 <div class="g3"><canvas id="hodo"></canvas><canvas id="prof"></canvas><canvas id="side"></canvas></div>
 <h2>Celdas con más concentración</h2><div id="hot"></div>
@@ -118,6 +118,26 @@ const C=(function WCORE() {
       else out.why = out.rej ? 'Los giros de este vuelo no dan un viento creíble (sale más rápido que el propio dron o el ajuste es malo). Haz una vuelta completa a velocidad y altura constantes.' : 'Haz un giro de al menos media vuelta (mejor una vuelta completa) a velocidad constante para estimar el viento.'; }
     const W = F.filter(p => ok(p.ws)); if (W.length) { out.real = { spd: W[W.length - 1].ws, dir: ok(W[W.length - 1].wd) ? W[W.length - 1].wd : null }; }
     return out; }
+
+  /* viento LOCAL a lo largo de la traza: en cada punto, ajuste de |Vsuelo − W| = k·TAS con las muestras de ±win s y un «ancla» suave al viento
+     medio (peso lam). En los giros el ajuste fija las dos componentes; en los tramos rectos solo la de cara/cola, y la de través se queda cerca
+     de la media (sin brújula no se puede medir). Resultado: viento de cada zona y momento (rachas, roladas), no un único vector para todo el mapa. */
+  function localWind(G, W, o) {
+    o = o || {}; if (!W || !W.ok) return []; const F = W.F || [], win = o.win || 6, lam = o.lam || 2, k = W.k || 1, out = [];
+    if (F.length < 6) return out; let j0 = 0, j1 = 0;
+    for (let i = 0; i < F.length; i++) { const c = F[i];
+      while (F[j0].t < c.t - win) j0++; while (j1 + 1 < F.length && F[j1 + 1].t <= c.t + win) j1++;
+      if (j1 - j0 < 3) continue; let wx = W.wx, wy = W.wy;
+      for (let it = 0; it < 8; it++) { let a = lam, b = 0, d = lam, rx = lam * (wx - W.wx), ry = lam * (wy - W.wy);
+        for (let j = j0; j <= j1; j++) { const p = F[j], dx = p.vx - wx, dy = p.vy - wy, n = Math.hypot(dx, dy) || 1e-6, r = n - k * p.tas, jx = -dx / n, jy = -dy / n;
+          a += jx * jx; b += jx * jy; d += jy * jy; rx += jx * r; ry += jy * r; }
+        const det = a * d - b * b; if (Math.abs(det) < 1e-9) break; const sx = -(d * rx - b * ry) / det, sy = -(a * ry - b * rx) / det; wx += sx; wy += sy; if (Math.hypot(sx, sy) < 1e-3) break; }
+      if (!(Math.hypot(wx, wy) < 40)) continue; out.push(pack({ wx, wy, x: c.x, y: c.y, z: c.z, t: c.t })); }
+    return out; }
+  /* viento local en un punto del mapa: media ponderada (inversa de la distancia) de las estimaciones a menos de R metros */
+  function windAt(L, x, y, R) { let sw = 0, wx = 0, wy = 0; const R2 = R * R;
+    for (let i = 0; i < L.length; i++) { const q = L[i], d2 = (q.x - x) ** 2 + (q.y - y) ** 2; if (d2 > R2) continue; const w = 1 / (d2 + R2 * 0.02); sw += w; wx += w * q.wx; wy += w * q.wy; }
+    return sw ? pack({ wx: wx / sw, wy: wy / sw }) : null; }
 
   /* cuadrícula de interés: rectángulo que envuelve la traza en vuelo */
   function frame(G, cell) {
@@ -267,7 +287,7 @@ const C=(function WCORE() {
         o[k] = !ok(va) ? null : (!ok(vb) || b.t <= a.t) ? va : va + (vb - va) * Math.max(0, Math.min(1, (tt - a.t) / (b.t - a.t))); }); return o; }); }
   /* celdas más cargadas */
   function hot(G, gr, n) { return gr.C.filter(c => c && !c.est).sort((a, b) => b.v - a.v).slice(0, n || 8).map(c => { const cx = gr.x0 + (c.i + 0.5) * gr.cell, cy = gr.y0 + (c.j + 0.5) * gr.cell; return Object.assign({ cx, cy }, toLL(G, cx, cy), c); }); }
-  return { VARS, ORDER, fx, ang, rumbo, parseCsv, lag, flights, pickFlight, prep, wind, frame, bands, grid, profile, stats, source, sourceLine, sourceAuto, hot, toLL, sig, ok }; })();const DR=(function WDRAW(C) {
+  return { VARS, ORDER, fx, ang, rumbo, parseCsv, lag, flights, pickFlight, prep, wind, localWind, windAt, frame, bands, grid, profile, stats, source, sourceLine, sourceAuto, hot, toLL, sig, ok }; })();const DR=(function WDRAW(C) {
   const INK = '#1F2421', AC = '#B85D34', SG = '#6A7B6C', GR = '#E2DFD8', T2 = '#696C69', BG = '#FBFAF8';
   /* rampa de calor de varios tonos (amarillo claro → naranja → rojo → granate oscuro): los focos destacan mucho más que con un solo tono */
   const STOPS = [[255, 252, 196], [254, 224, 120], [253, 174, 67], [246, 112, 40], [222, 45, 38], [165, 15, 45], [84, 10, 52]], WIND = '#1D5FA8';
@@ -290,9 +310,13 @@ const C=(function WCORE() {
     /* celdas */
     gr.C.forEach(c => { if (!c) return; g.globalAlpha = c.est ? 0.45 : 1; g.fillStyle = ramp(tv(c.v)); g.fillRect(X(gr.x0 + c.i * gr.cell) + 0.5, Y(gr.y0 + (c.j + 1) * gr.cell) + 0.5, gr.cell * sc - 1, gr.cell * sc - 1); }); g.globalAlpha = 1;
     g.strokeStyle = GR; g.lineWidth = 0.5; g.strokeRect(X(gr.x0), Y(gr.y0 + gr.ny * gr.cell), gr.nx * gr.cell * sc, gr.ny * gr.cell * sc);
-    /* campo de flechas del viento sobre todo el mapa */
-    if (o.wind && o.wind.ok && o.arrows !== false) { const st = o.small ? 46 : 64, L = (o.small ? 9 : 13) * Math.min(1.6, 0.6 + o.wind.spd / 8), ax = Math.sin(o.wind.to * Math.PI / 180), ay = -Math.cos(o.wind.to * Math.PI / 180); g.globalAlpha = 0.55;
-      for (let py = top + st / 2; py < H - bot; py += st) for (let px = st / 2; px < W; px += st) arrow(g, px - ax * L, py - ay * L, px + ax * L, py + ay * L, WIND, o.small ? 1.3 : 1.8); g.globalAlpha = 1; }
+    /* campo de flechas del viento: cada flecha da el viento LOCAL estimado cerca de ella (dirección y velocidad propias);
+       lejos de la traza, donde no hay medidas, solo se pinta la media, más tenue */
+    if (o.wind && o.wind.ok && o.arrows !== false) { const st = o.small ? 46 : 64, L0 = o.small ? 9 : 13, Wm = o.wind;
+      const LW = G._lw && G._lw.W === Wm ? G._lw.L : (G._lw = { W: Wm, L: C.localWind(G, Wm) }).L, R = Math.max(st / sc * 0.75, gr.cell * 1.5);
+      for (let py = top + st / 2; py < H - bot; py += st) for (let px = st / 2; px < W; px += st) {
+        const q = LW.length ? C.windAt(LW, (px - ox) / sc, (oy - py) / sc, R) : null, w = q || Wm, L = L0 * Math.min(1.8, 0.5 + w.spd / 8), ax = Math.sin(w.to * Math.PI / 180), ay = -Math.cos(w.to * Math.PI / 180);
+        g.globalAlpha = q ? 0.8 : 0.22; arrow(g, px - ax * L, py - ay * L, px + ax * L, py + ay * L, WIND, o.small ? 1.3 : 1.8); } g.globalAlpha = 1; }
     /* altura del máximo en cada celda (si caben los números) */
     if (o.zlab && gr.cell * sc >= 26) { g.font = '9px Arial'; g.textAlign = 'center'; gr.C.forEach(c => { if (!c || c.est || !C.ok(c.zmax)) return; g.fillStyle = tv(c.v) > 0.55 ? '#fff' : INK; g.fillText(Math.round(c.zmax) + ' m', X(gr.x0 + (c.i + 0.5) * gr.cell), Y(gr.y0 + (c.j + 0.5) * gr.cell)); }); g.font = '11px Arial'; }
     else if (o.zlab) { /* celdas pequeñas: solo las 5 más cargadas, con etiqueta y sin solaparse */ const used = []; g.font = 'bold 10px Arial'; g.textAlign = 'left'; gr.C.filter(c => c && !c.est && C.ok(c.zmax)).sort((a, b) => b.v - a.v).slice(0, 8).forEach(c => { const x = X(gr.x0 + (c.i + 1) * gr.cell) + 2, y = Y(gr.y0 + (c.j + 1) * gr.cell) - 2, t = Math.round(c.zmax) + ' m', w = g.measureText(t).width + 6;
