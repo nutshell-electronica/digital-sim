@@ -48,7 +48,7 @@ Al seleccionar la placa, el panel derecho muestra el programa con colores de Ard
 4. **Placas**: Arduino UNO, Arduino Nano y ESP32-S3 DevKitC-1.
 5. **Bloques**: el botón «🧩 Bloques» sobre el código permite programar la placa arrastrando bloques; el C++ generado se simula y se puede seguir editando como texto.
 6. **Pestañas del programa**: el botón «＋» sobre el código crea pestañas `.h` (se incluyen con `#include "nombre.h"`), `.ino` o `.cpp` (se añaden al final), como en el IDE de Arduino.
-7. **WiFi y MQTT (ESP32)**: router y bróker virtuales del aula; el panel «WiFi y MQTT» cambia la red y la cobertura, muestra lo que publica la placa y le envía mensajes (ejemplo 45); con `WebServer` su navegador abre la página que sirve la placa (ejemplo 46).
+7. **WiFi y MQTT (ESP32)**: router y bróker virtuales del aula; el panel «WiFi y MQTT» cambia la red y la cobertura, muestra lo que publica la placa y le envía mensajes (ejemplo 8.1); con `WebServer` su navegador abre la página que sirve la placa (ejemplo 8.2).
 8. Atajos: `Alt+1…5` cambian de pestaña, `R` gira, `Supr` borra, `Ctrl+Z` deshace y `Ctrl+Y` rehace (esquema y protoboard, hasta 100 pasos), `F1` abre la guía.
 
 El trabajo se autoguarda en el navegador. Para conservarlo, guárdalo en un archivo desde el menú **Archivo**.
